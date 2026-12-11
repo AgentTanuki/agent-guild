@@ -3406,12 +3406,14 @@ def signed_watchlist(request: Request, response: Response,
     preq = payments.signed_watchlist_request(version)
     # Recover any completed purchase before checking the current graph.
     _meter_inner(preq, x_api_key, response, prepare_only=True)
-    abuse.guard(request, "evidence_issue")
-    try:
-        pack = watchlist.issue(store, version)
-    except watchlist.Unavailable as exc:
-        raise HTTPException(409, {"error": str(exc), "billing": "not_charged",
-                                  "preview": "/flags/preview"}) from exc
+    if not preq.watchlist.recovering:
+        abuse.guard(request, "evidence_issue")
+        try:
+            preq.watchlist.pack = watchlist.issue(store, version)
+        except watchlist.Unavailable as exc:
+            raise HTTPException(409, {"error": str(exc), "billing": "not_charged",
+                                      "preview": "/flags/preview"}) from exc
+    pack = preq.watchlist.pack
     response.headers["Cache-Control"] = "private, no-store"
     facts = meter(preq, x_api_key, response)
     try:

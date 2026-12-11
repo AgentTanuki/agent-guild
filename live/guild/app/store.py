@@ -2431,6 +2431,8 @@ class Store:
             rec = self.x402_payment_ids.get(pid)
             if rec is None:
                 return
+            # The finalized response now contains the same signed export.
+            rec.pop("pending_watchlist", None)
             rec.update({
                 "status": "completed",
                 "result_body": result_body,
