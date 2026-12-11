@@ -609,4 +609,6 @@ def test_watchlist_version_and_optional_http_citation(_isolate, monkeypatch):
     reports = [e for e in _isolate.events if e["type"] == "preflight_outcome"]
     assert reports[-1]["watchlist_id"] == version
     assert reports[-1]["watchlist_effect"] == "changed"
+    assert _summary()["watchlist_citations"][
+        "latest_joined_preflight_reports_by_claimed_effect"]["changed"] == 1
     assert not _summary()["independently_demonstrated_benefit"]

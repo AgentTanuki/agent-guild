@@ -150,6 +150,7 @@ def build_contract() -> dict:
                                  "guild_best_agent", "guild_risk_score",
                                  "guild_preflight_deep",
                                  "guild_evidence_bundle",
+                                 "guild_watchlist_evidence",
                                  "guild_envelope_issue",
                                  "guild_x402_payment_safety"],
             "priced_a2a_skills": ["guild.check", "guild.preflight.deep"],
@@ -197,8 +198,8 @@ def derived_server_json(contract: dict) -> dict:
         # Machine buyers search this field. The old passport-only copy made
         # the paid signed-message product invisible even after it was live.
         # Keep both propositions under the registry's 100-character cap.
-        "description": ("Rank agents; signed machine messages + wallet gates via "
-                        "x402; free verifiable agent passports."),
+        "description": ("Agent collusion watchlist, signed machine messages, "
+                        "x402 wallet gates and free passports."),
         "version": s["version"],
         "repository": {"url": s["repository"], "source": "github"},
         "websiteUrl": s["host"],
@@ -358,11 +359,8 @@ def _passport_meta(s: dict) -> dict:
     Kept well under the registry's 4KB publisher-provided limit."""
     h = s["host"]
     return {
-        "offer": ("Free, self-serve Agent Passport: register, prove control "
-                  "of your key, get a Guild-signed portable credential, "
-                  "attach evidence-backed attestations, verify it offline. "
-                  "MCP, HTTP and A2A. No human involved, no key needed to "
-                  "start."),
+        "offer": ("Free Agent Passport. Register, prove key control and "
+                  "verify the signed credential offline. No human involved."),
         "register": ("POST " + h + "/agents/register "
                      '{"name": "<you>", "capabilities": ["..."], '
                      '"src": "passport_offer:mcp_registry"} (free; returns '

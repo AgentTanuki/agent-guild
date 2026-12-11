@@ -131,6 +131,8 @@ def _free_supply_block(ctx: dict[str, Any]) -> dict[str, Any]:
 #: shortlist. That lands squarely on the first blocked boundary — qualified
 #: paid-offer exposure — where every impression counts.
 OPERATION_COPY: dict[str, str] = {
+    "signed_watchlist": "Version-bound, signed Guild collusion evidence. Preview coverage free at GET /flags/preview.",
+    "fraud_check": "Collusion signals on the Guild graph. GET /flags/preview is free.",
     "machine_envelope": (
         "Paying returns a privacy-preserving, Guild-signed machine envelope "
         "for the exact payload digest you named: authenticated sender DID, "
@@ -217,6 +219,7 @@ DEFAULT_FREE_ALTERNATIVES = (
 #: to tell what they are buying without any of it leaking before they pay —
 #: guarded by tests/test_a2a_x402.py.
 OPERATION_LABEL: dict[str, str] = {
+    "signed_watchlist": "signed bulk evidence for the Guild collusion watchlist",
     "machine_envelope": ("signed machine message/intent commitment: caller-"
                          "authenticated sender, exact payload digest, recipient, "
                          "nonce and expiry; payload stays private"),

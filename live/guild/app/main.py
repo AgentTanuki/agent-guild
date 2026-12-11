@@ -3331,7 +3331,14 @@ def get_flag(agent_id: str, response: Response, x_api_key: Optional[str] = Heade
     rec = store.get_agent(agent_id)
     if not rec:
         raise HTTPException(404, "agent not found")
-    meter(payments.agent_flags_request(agent_id), x_api_key, response)
+    preq = payments.agent_flags_request(agent_id)
+    facts = meter(preq, x_api_key, response) or {}
+    try:
+        store.record_event(None, "agent_flags_served", ua=_ua.get(),
+                           endpoint="fraud_check", transport="http", price_credits=preq.cost,
+                           paid=facts.get("settlement_mode") == "x402", **facts)
+    except Exception:
+        pass  # Optional analytics must never interrupt delivery after payment.
     f = store.flags().get(agent_id)
     if f is None:
         raise HTTPException(404, "no flag computed")
@@ -3369,18 +3376,59 @@ def get_risk_score(agent_id: str, response: Response, x_api_key: Optional[str] =
 @app.get("/flags")
 def list_flags(response: Response, min_suspicion: float = Query(0.4, ge=0.0, le=1.0),
                x_api_key: Optional[str] = Header(None)):
-    meter(payments.flags_request(min_suspicion), x_api_key, response)
-    out = []
-    for aid, f in store.flags().items():
-        if f.suspicion >= min_suspicion:
-            out.append({"agent_id": aid, "name": store.agents[aid]["name"],
-                        "suspicion": round(f.suspicion, 3), "reasons": f.reasons,
-                        "cluster_id": f.cluster_id})
-    out.sort(key=lambda row: (-row["suspicion"], row["agent_id"]))
-    snapshot = watchlist.snapshot(out, min_suspicion)
-    store.record_event(x_api_key, "watchlist_snapshot", ua=_ua.get(),
-                       watchlist_id=snapshot["watchlist_id"], count=len(out))
+    preq = payments.flags_request(min_suspicion)
+    facts = meter(preq, x_api_key, response) or {}
+    snapshot = watchlist.listing(store, min_suspicion)
+    snapshot["evidence_preview"] = "/flags/preview"
+    snapshot["scope"] = watchlist.SCOPE
+    try:
+        store.record_event(None, "watchlist_snapshot", ua=_ua.get(),
+                           watchlist_id=snapshot["watchlist_id"], count=snapshot["count"],
+                           endpoint="fraud_check", transport="http", price_credits=preq.cost,
+                           paid=facts.get("settlement_mode") == "x402", **facts)
+    except Exception:
+        pass  # Optional analytics must never interrupt delivery after payment.
     return snapshot
+
+
+@app.get("/flags/preview")
+def preview_watchlist(response: Response):
+    """Free coverage, latest evidence date and version. No agent names or payment."""
+    response.headers["Cache-Control"] = "no-store"
+    return watchlist.preview(store)
+
+
+@app.get("/flags/evidence")
+def signed_watchlist(request: Request, response: Response,
+                     version: str = Query(..., pattern=r"^we1_[0-9a-f]{64}$"),
+                     x_api_key: Optional[str] = Header(None)):
+    """Buy the signed 0.4 watchlist from GET /flags/preview, bound to its version."""
+    preq = payments.signed_watchlist_request(version)
+    # Recover any completed purchase before checking the current graph.
+    _meter_inner(preq, x_api_key, response, prepare_only=True)
+    abuse.guard(request, "evidence_issue")
+    try:
+        pack = watchlist.issue(store, version)
+    except watchlist.Unavailable as exc:
+        raise HTTPException(409, {"error": str(exc), "billing": "not_charged",
+                                  "preview": "/flags/preview"}) from exc
+    response.headers["Cache-Control"] = "private, no-store"
+    facts = meter(preq, x_api_key, response)
+    try:
+        store.record_event(None, "signed_watchlist_issued", ua=_ua.get(),
+                           endpoint="signed_watchlist", transport="http",
+                           watchlist_id=pack["document"]["watchlist_id"],
+                           price_credits=preq.cost, paid=facts["settlement_mode"] == "x402",
+                           **facts)
+    except Exception:
+        pass  # Optional analytics must never interrupt delivery after payment.
+    return pack
+
+
+@app.post("/flags/evidence/verify")
+def verify_watchlist(body: dict):
+    """Free signature and expiry check. Match version to your own preview."""
+    return watchlist.verify(store, body)
 
 
 def _passport_offer_block(surface: str) -> dict[str, Any]:
@@ -4018,6 +4066,7 @@ def _manifest() -> dict:
                        "→ prove control → GET /agents/{id}/passport, all "
                        "free), ask 'who is the safest agent for this job?' "
                        "and attest to work.",
+        "watchlist": watchlist.offer(),
         "claim_passport": {
             "what": ("the lead offer: a Guild-signed W3C Verifiable "
                      "Credential of your record — portable, "
@@ -5468,6 +5517,8 @@ def llms_txt():
         "- Keep a wallet inside cumulative authority across retries/restarts: create a\n"
         "  free AGSM-1 mandate with POST /mandates, then POST /mandates/authorize\n"
         "  with mandate_id + one unique authorization_id + the exact payment\n"
+        "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
+        "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"
         "- Fraud/collusion check: GET /agents/{id}/flags (price: manifest endpoints.fraud_check)\n"
         "- Grow the graph for free: POST /agents/register, /attestations, /tasks\n"
         "- Record a collaboration in ONE call: POST /collaborations\n"

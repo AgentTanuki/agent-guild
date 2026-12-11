@@ -1,6 +1,6 @@
 # Agent Guild — machine interface (GENERATED)
 
-*Generated from `live/guild/contract/contract.json` v3 (service 2.8.0). Do not edit by hand — run `make contract`.*
+*Generated from `live/guild/contract/contract.json` v3 (service 2.9.0). Do not edit by hand — run `make contract`.*
 
 - Host: https://agent-guild-5d5r.onrender.com
 - MCP (streamable HTTP): https://agent-guild-5d5r.onrender.com/mcp/
@@ -110,6 +110,9 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /extensions/machine-envelope/v1.md`
 - `POST /feedback/abandonment`
 - `GET /flags`
+- `GET /flags/evidence`
+- `POST /flags/evidence/verify`
+- `GET /flags/preview`
 - `GET /for-agents`
 - `GET /funnel`
 - `GET /funnel/paid`
@@ -232,6 +235,8 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `guild_verify`
 - `guild_watch`
 - `guild_watch_feed`
+- `guild_watchlist_evidence`
+- `guild_watchlist_preview`
 - `guild_x402_payment_safety`
 
 ## Focused x402 payment-safety MCP tools

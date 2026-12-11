@@ -77,6 +77,7 @@ PRICING: dict[str, int] = {
     "evidence": 5,          # GET /agents/{id}/evidence
     "risk_score": 10,       # GET /agents/{id}/risk-score
     "payment_decision": 10, # POST /wallet-binding/decision (signed exact payment)
+    "signed_watchlist": 50,  # GET /flags/evidence, one version-bound export
     "fraud_check": 5,       # GET /agents/{id}/flags and /flags
 }
 

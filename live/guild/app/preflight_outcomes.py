@@ -569,6 +569,7 @@ def summary(store: Any) -> dict[str, Any]:
     runs: dict[str, dict[str, Any]] = {}
     reports: dict[str, list[dict[str, Any]]] = {}
     unjoined = 0
+    cited = {"changed": 0, "confirmed": 0, "none": 0, "unknown": 0}
     for e in events:
         pid = str(e.get("preflight_id") or "")
         if e.get("type") == "preflight_run" and pid:
@@ -593,6 +594,9 @@ def summary(store: Any) -> dict[str, Any]:
             continue
         evs = sorted(evs, key=lambda e: (_ts(e) or 0.0))
         latest = evs[-1]
+        if latest.get("watchlist_id"):
+            effect = latest.get("watchlist_effect")
+            cited[effect if effect in cited else "unknown"] += 1
         distinct = {tuple(str(e.get(f)) for f in _DECISION_FIELDS) for e in evs}
         own = joint_ownership(run, latest)
         bk = buckets[own]
@@ -699,6 +703,12 @@ def summary(store: Any) -> dict[str, Any]:
         },
         "by_ownership": buckets,
         "unjoined_outcome_reports": unjoined,
+        "watchlist_citations": {
+            "latest_joined_preflight_reports_by_claimed_effect": cited,
+            "scope": "All ownership classes including our own tests. Counts self-reports "
+                     "with a watchlist ID. Does not verify payment, independent use, "
+                     "decision quality or a causal effect. Excludes separate signed outcomes.",
+        },
         "reading_rules": {
             "run_breakdown": "runs_by_* fields describe the STAMPED runs in a "
                              "bucket from fields the run event already "

@@ -82,6 +82,35 @@ SOURCE_IDS = (
 #: point the machine at the flow that does exist.
 _OPERATIONS: tuple[dict[str, Any], ...] = (
     {
+        "operation": "fraud_check",
+        "buyer_intents": ["list agents at or above a minimum collusion suspicion score",
+                          "review flagged agents and their collusion suspicion reasons"],
+        "entrypoint": {"method": "GET", "path": "/flags",
+                       "query_params": {"min_suspicion": 0.4}, "body": None,
+                       "key_required": False, "directly_callable": True,
+                       "auth": "x402 or X-API-Key for sandbox credits"},
+        "what_you_get": "Filtered Guild graph, scores, reasons, clusters and content ID.",
+        "why_it_is_worth_it": "Check multiple Guild agent IDs in one read. "
+                              "Suspicion is a signal, never a finding of fraud.",
+        "free_alternative": "GET /flags/preview for coverage and default content ID.",
+    },
+    {
+        "operation": "signed_watchlist",
+        "buyer_intents": ["verify a version of the Guild collusion watchlist offline",
+                          "compare reviewer diversity and linked tasks across flagged agents"],
+        "entrypoint": {"method": "GET", "path": "/flags/evidence",
+                       "query_params": {"version": "<version>"}, "body": None,
+                       "key_required": False, "directly_callable": True,
+                       "auth": "Get version from free GET /flags/preview first. "
+                               "Pay via x402 or use X-API-Key for sandbox credits."},
+        "alternatives": {"mcp": "guild_watchlist_preview then guild_watchlist_evidence"},
+        "what_you_get": "Signed 24-hour default watchlist, registered DIDs, reviewer counts, "
+                        "receipt links by count and evidence dates. Guild graph only.",
+        "why_it_is_worth_it": "One portable export for a fleet. Reuse until changed or expired. "
+                              "No new charge if the requested version is unavailable.",
+        "free_alternative": "GET /flags/preview. Verify free via POST /flags/evidence/verify.",
+    },
+    {
         "operation": "machine_envelope",
         "buyer_intents": (
             "sign a machine-to-machine message",
@@ -563,6 +592,10 @@ _OPERATIONS: tuple[dict[str, Any], ...] = (
 #: exactly that.
 def _settlement_request(operation: str):
     from . import payments
+    if operation == "fraud_check":
+        return payments.flags_request()
+    if operation == "signed_watchlist":
+        return payments.signed_watchlist_request("<version>")
     if operation == "best_agent":
         return payments.check_request("<capability>")
     if operation == "signed_decision":
@@ -616,13 +649,11 @@ def buyer_intents(operation: str, *, path: Optional[str] = None) -> list[str]:
     surfaces drifting into different promises.
     """
     # Fraud checks share an operation but expose two distinct flag views.
-    # Keep their route-specific intent out of the flagship product catalogue.
+    # A per-agent response is different from the default watchlist.
     if operation == "fraud_check":
         if path == "/flags":
-            return [
-                "list agents at or above a minimum collusion suspicion score",
-                "review flagged agents and their collusion suspicion reasons",
-            ]
+            return list(next(op["buyer_intents"] for op in _OPERATIONS
+                             if op["operation"] == operation))
         parts = path.split("/") if path else []
         if (len(parts) == 4 and parts[0] == "" and parts[1] == "agents"
                 and parts[2] and parts[3] == "flags"):

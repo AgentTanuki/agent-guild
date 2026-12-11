@@ -46,7 +46,16 @@ def test_well_known_x402_fans_out_without_cross_product_price():
     assert not any("discovery-only" in url for url in body["resources"])
     assert any("/check?capability=fact-check" in url
                for url in body["resources"])
-    assert "Recommended first purchase: GET /search" in body["instructions"]
+    assert body["instructions"].startswith("Start with free GET /flags/preview")
+    assert "GET /flags/evidence?version={version}" in body["instructions"]
+    assert "GET /search" in body["instructions"]
+    assert "Recommended first purchase" not in body["instructions"]
+    assert body["version_bound_products"]["signed_watchlist"] == {
+        "preview": {"method": "GET", "url": x402.public_host() + "/flags/preview"},
+        "version_json_pointer": "/version",
+        "quote": {"method": "GET", "url_template": (
+            x402.public_host() + "/flags/evidence?version={version}")},
+    }
     reusable = {_operation(url) for url in body["resources"]}
     assert reusable == {
         ("/flags", "get"),
@@ -54,7 +63,8 @@ def test_well_known_x402_fans_out_without_cross_product_price():
         ("/check", "get"),
         ("/preflight/deep", "get"),
     }
-    subject_or_body_bound = {
+    request_bound = {
+        ("/flags/evidence", "get"),
         ("/agents/{agent_id}/reputation", "get"),
         ("/agents/{agent_id}/journey", "get"),
         ("/agents/{agent_id}/evidence", "get"),
@@ -69,8 +79,8 @@ def test_well_known_x402_fans_out_without_cross_product_price():
     }
     # Every advertised paid operation must be deliberately classified. A new
     # OpenAPI product cannot silently disappear from reusable x402 discovery.
-    assert reusable.isdisjoint(subject_or_body_bound)
-    assert reusable | subject_or_body_bound == \
+    assert reusable.isdisjoint(request_bound)
+    assert reusable | request_bound == \
         openapi_payment_discovery.advertised_operations()
     assert body["body_bound_products"] == {
         "canonical_catalog": (

@@ -8010,7 +8010,8 @@ class Store:
         promoted to an attested external identity - `unverified_payer`
         still means exactly what it says about IDENTITY."""
         from . import payments as _payments
-        from .settledactivity import wallet_transaction_activity
+        from .settledactivity import settled_product_activity, wallet_transaction_activity
+        from .x402 import public_host
 
         def _usd(rows: list) -> float:
             return round(sum(int(b.get("amount_atomic") or 0)
@@ -8044,6 +8045,8 @@ class Store:
             # this ledger-derived wallet observation separate from the
             # event-linked repeat_paid_callers metric and from adoption.
             "settled_payer_activity": wallet_transaction_activity(external),
+            "settled_product_activity": settled_product_activity(
+                external, first_party, public_host()),
             "attributed_external_payments": len(attributed),
             "attribution_coverage": (
                 round(len(attributed) / n_external, 6)
