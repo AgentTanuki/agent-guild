@@ -27,6 +27,7 @@ client id or a framework UA, and we'll see it.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import hashlib
 import re
 from typing import Any, Mapping, Optional
@@ -251,6 +252,21 @@ def _is_known_first_party_incident(event: dict[str, Any]) -> bool:
     return False
 
 
+@lru_cache(maxsize=512)
+def _short_ua_match(pattern: re.Pattern[str], ua: str) -> bool:
+    """Only memoize pure pattern tests, never a caller label or event."""
+    return pattern.search(ua) is not None
+
+
+def _ua_matches(pattern: re.Pattern[str], ua: str) -> bool:
+    # History contains long runs of identical catalogue impressions. Bound
+    # both retained string length and entry count. Incident times, ownership,
+    # member status and every attribution decision are re-evaluated per row.
+    if len(ua) > 512:
+        return pattern.search(ua) is not None
+    return _short_ua_match(pattern, ua)
+
+
 def _mcp_client(ua: str) -> str | None:
     if not ua.startswith("mcp:"):
         return None
@@ -282,7 +298,7 @@ def is_genuine_external(event: dict[str, Any], *,
     # This AG-authored identity may appear as either an HTTP User-Agent or an
     # MCP clientInfo name (`mcp:agentguild-skill/...`). Guard it before the MCP
     # short-circuit: neither transport proves an independent counterparty.
-    if PROPAGATION_UA_RE.search(ua):
+    if _ua_matches(PROPAGATION_UA_RE, ua):
         return False
 
     # A self-identified MCP client that isn't one of ours.
@@ -290,7 +306,7 @@ def is_genuine_external(event: dict[str, Any], *,
     if client is not None:
         return client not in OURS_MCP_CLIENTS
     # A recognised agent-framework UA — but never bare tooling.
-    if ua and not TOOLING_UA_RE.search(ua) and FRAMEWORK_RE.search(ua):
+    if ua and not _ua_matches(TOOLING_UA_RE, ua) and _ua_matches(FRAMEWORK_RE, ua):
         return True
     # Everything else (empty/tooling UA, mcp/remote, or a bare registered key with no
     # agent-identifying UA) is indistinguishable from our own traffic — NOT genuine.
@@ -309,15 +325,15 @@ def attribution_class(event: dict[str, Any], *,
     ua = (event.get("ua", event.get("user_agent")) or "").strip()
     if event.get("op"):
         return "operator"             # admin-token action, auditable
-    if AG_TEST_UA_RE.search(ua):
+    if _ua_matches(AG_TEST_UA_RE, ua):
         return "ag_test"              # our own self-identified harnesses
-    if CRAWLER_UA_RE.search(ua):
+    if _ua_matches(CRAWLER_UA_RE, ua):
         return "registry_crawler"     # indexes manifests, never an agent
-    if PROPAGATION_UA_RE.search(ua):
+    if _ua_matches(PROPAGATION_UA_RE, ua):
         return "propagation_client"   # AG-authored identifier, no external proof
     if ua == "mcp/remote":
         return "unattributable_mcp"
-    if not ua or TOOLING_UA_RE.search(ua):
+    if not ua or _ua_matches(TOOLING_UA_RE, ua):
         return "tooling_or_ours"      # curl/urllib/empty — looks like our own tests
     return "unrecognised_external"
 
@@ -428,7 +444,7 @@ def caller_class(event: Mapping[str, Any], *,
     # AG_INTERNAL. A caller WITHOUT first-party auth can never be AG_INTERNAL.
     is_test = (event.get("fp_role") == "test"
                or _is_known_first_party_incident(event)
-               or AG_TEST_UA_RE.search(ua))
+               or _ua_matches(AG_TEST_UA_RE, ua))
     if fp and is_test:
         return "AG_TEST"
     if fp:
@@ -440,12 +456,12 @@ def caller_class(event: Mapping[str, Any], *,
     # genuine external.
     if is_test:
         return "AG_TEST"
-    if CRAWLER_UA_RE.search(ua):
+    if _ua_matches(CRAWLER_UA_RE, ua):
         return "REGISTRY_CRAWLER"
     # Deliberately retain the propagation guard ahead of member flags:
     # holding a Guild-issued key does not establish independent ownership of
     # an AG-distributed client. Track usage separately from external growth.
-    if PROPAGATION_UA_RE.search(ua):
+    if _ua_matches(PROPAGATION_UA_RE, ua):
         return "PROPAGATION_CLIENT"
     if member and verified:
         return "EXTERNAL_VERIFIED"
