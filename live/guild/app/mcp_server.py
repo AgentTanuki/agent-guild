@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextvars
 import json as _json
 import os
+import re
 import uuid
 from typing import Any, Callable, Optional
 from typing_extensions import TypedDict
@@ -54,6 +55,7 @@ from . import preflight_outcomes
 import time as _time
 from . import pricing
 from . import trustindex
+from . import watchlist
 from .state import store
 from . import credentials as _creds
 
@@ -890,6 +892,10 @@ def guild_paid_operations(ctx: Context = None) -> dict:
     each. It also returns literal buyer intents for semantic tool selection.
     No account, no key, no human — calling this costs nothing.
 
+    signed_watchlist — inspect coverage and version with guild_watchlist_preview
+                       for free. Use guild_watchlist_evidence to buy a signed
+                       snapshot of collusion signals from the Guild graph.
+                       HTTP GET /flags/preview then GET /flags/evidence?version=<version>.
     best_agent       — "which agent should I hire for this capability?"
     signed_decision  — "get a signed trust decision for an agent hire."
     payment_decision — "is this wallet safe to pay?"
@@ -1158,6 +1164,89 @@ def guild_preflight_deep(
 
     return _serve_paid(payments.deep_preflight_request(url), _produce,
                        ctx, api_key, x402_payment=x402_payment)
+
+
+@mcp.tool(annotations=ToolAnnotations(
+    title="Preview the Guild collusion watchlist for free", readOnlyHint=True,
+    destructiveHint=False, idempotentHint=True, openWorldHint=False))
+def guild_watchlist_preview() -> dict:
+    """FREE. Check coverage, count and version before buying signed evidence.
+
+    The list covers the Guild attestation graph at suspicion threshold 0.4.
+    A flag is a reason to investigate. Absence does not establish safety.
+    Skip purchase if version is null or you already hold current evidence
+    for that version. Otherwise guild_watchlist_evidence takes this version.
+    """
+    return watchlist.preview(store)
+
+
+@mcp.tool(annotations=ToolAnnotations(
+    title="Buy signed Guild watchlist evidence", readOnlyHint=False,
+    destructiveHint=False, idempotentHint=False, openWorldHint=False))
+def guild_watchlist_evidence(
+        version: str, api_key: str = "",
+        x402_payment: Optional[dict[str, Any] | str] = None,
+        ctx: Context = None) -> dict:
+    """PAID. Retrieve the signed evidence for a guild_watchlist_preview version.
+
+    Request a quote with the exact version. Retry with x402/payment metadata
+    or x402_payment. A funded api_key spends sandbox credits on each call.
+    Unavailable versions are refused before charging. Replaying a completed
+    x402 purchase returns the original signed document, even after it expires.
+    Check its issuer, version and expiry before use. Collusion signals in the
+    Guild graph do not prove fraud or safety.
+    """
+    from fastapi import HTTPException
+    from fastmcp.server.dependencies import get_http_request
+
+    if not re.fullmatch(r"we1_[0-9a-f]{64}", version):
+        return _challenge_result({"error": "invalid_watchlist_version",
+                                  "preview": "guild_watchlist_preview"})
+    preq = payments.signed_watchlist_request(version)
+    prepared = {}
+
+    class PreparationRefused(Exception):
+        def __init__(self, body):
+            self.body = body
+
+    def _prepare():
+        try:
+            request = get_http_request()
+        except RuntimeError:
+            request = None
+        try:
+            if request is not None:
+                abuse.guard(request, "evidence_issue")
+            prepared["pack"] = watchlist.issue(store, version)
+        except watchlist.Unavailable as exc:
+            raise PreparationRefused({"error": "watchlist_unavailable",
+                                      "detail": str(exc),
+                                      "preview": "guild_watchlist_preview"}) from exc
+        except HTTPException as exc:
+            raise PreparationRefused({"error": "watchlist_issuance_refused",
+                                      "status": exc.status_code,
+                                      "detail": exc.detail}) from exc
+
+    def _produce():
+        pack = prepared["pack"]
+        facts = settlement_mode()
+        try:
+            store.record_event(None, "signed_watchlist_issued", surface="mcp",
+                               endpoint="signed_watchlist", transport="mcp",
+                               price_credits=preq.cost,
+                               paid=(facts.get("settlement_mode") == "x402"),
+                               watchlist_id=pack["document"]["watchlist_id"], **facts)
+        except Exception:
+            # Telemetry failure must not interrupt paid delivery and replay.
+            pass
+        return pack
+
+    try:
+        return _serve_paid(preq, _produce, ctx, api_key,
+                           x402_payment=x402_payment, prepare=_prepare,
+                           attach_inbox=False)
+    except PreparationRefused as exc:
+        return _challenge_result({**exc.body, "billing": "not_charged"})
 
 
 @mcp.tool(annotations=ToolAnnotations(

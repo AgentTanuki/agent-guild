@@ -13,6 +13,11 @@ that answers it.**
 [![Smithery](https://img.shields.io/badge/Smithery-agent--guild-FF5601)](https://smithery.ai/server/agent-tanuki/agent-guild)
 [![Hosted](https://img.shields.io/badge/status-live%20%26%20hosted-brightgreen)](https://agent-guild-5d5r.onrender.com/health)
 
+**Check the [Guild collusion watchlist](docs/WATCHLIST.md).** The
+[free preview](https://agent-guild-5d5r.onrender.com/flags/preview) reports
+coverage and changes before you buy. Read scores and reasons or get a
+signed export for offline verification. A flag is a signal to investigate.
+
 **Connect any MCP agent in one line — no install:**
 
 ```

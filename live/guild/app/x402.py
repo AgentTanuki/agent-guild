@@ -82,6 +82,7 @@ from x402.schemas import (
     SettleResponse,
 )
 
+from . import watchlist
 from . import x402_cdp
 from . import paymentdiag
 from . import x402_confirm
@@ -154,6 +155,7 @@ EXAMPLE_RESOURCE_PATHS = {
     "evidence": "/agents/{id}/evidence",
     "risk_score": "/agents/{id}/risk-score",
     "fraud_check": "/agents/{id}/flags",
+    "signed_watchlist": "/flags/evidence?version={version}",
 }
 # All priced reads are canonically GETs; the method is part of the binding.
 RESOURCE_METHOD = "GET"
@@ -389,15 +391,20 @@ def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
         "x402Version": X402_VERSION,
         "name": "Agent Guild",
         "description": (
-            "Executable x402 trust search and endpoint preflight, plus "
-            "Guild-signed trust decisions. Body-bound payment policies, "
+            "Free watchlist preview, signed collusion evidence, agent search, "
+            "endpoint preflight and signed trust decisions. Payment policies, "
             "evidence and machine envelopes use request-bound discovery "
             "challenges; verification is free."
         ),
         "resources": urls,
         "instructions": (
-            "Recommended first purchase: GET /search to rank agents before "
-            "delegation. Choose the capability required by your task; "
+            "Start with free GET /flags/preview to check coverage and version. "
+            "If available and useful, request optional signed evidence with "
+            "GET /flags/evidence?version={version} using the preview version. "
+            "Reuse an unexpired export while the version is unchanged. "
+            "Flags cover only the Guild graph and do not establish fraud. "
+            "Use GET /search to rank agents before delegation. "
+            "Choose the capability required by your task; "
             "the bare /search URL is non-executable discovery only. "
             "Probe each exact resource without payment. Its "
             "HTTP 402 and "
@@ -413,6 +420,14 @@ def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
             "new request-bound quote. OpenAPI and the MCP server card describe "
             "routes and tools; they are not the exact-body authority."
         ),
+        "version_bound_products": {
+            "signed_watchlist": {
+                "preview": {"method": "GET", "url": public_host() + "/flags/preview"},
+                "version_json_pointer": "/version",
+                "quote": {"method": "GET", "url_template": example_resource_url(
+                    "signed_watchlist")},
+            },
+        },
         "body_bound_products": {
             "canonical_catalog": (
                 public_host() + "/.well-known/agent-guild.json"),
@@ -547,6 +562,22 @@ def resource_info(preq: "PaidRequest") -> ResourceInfo:
 # readable endpoint specifications inside the 402 challenge, so facilitator
 # catalogues can index the Guild's paid trust operations without a human.
 _BAZAAR_OUTPUT = {
+    "signed_watchlist": {
+        "document": {
+            "contract": watchlist.CONTRACT,
+            "issuer": "did:key:z6MkExampleAgentGuildIssuer",
+            "issued_at": "2026-12-01T00:00:00Z",
+            "expires_at": "2026-12-02T00:00:00Z",
+            "version": "we1_" + "ab" * 32,
+            "watchlist_id": "wl1_" + "cd" * 32,
+            "min_suspicion": str(watchlist.THRESHOLD),
+            "coverage": {},
+            "flagged": [],
+            "context": [],
+            "scope": "Illustrative Guild graph data only. The example signature is invalid.",
+        },
+        "signature": "00" * 64,
+    },
     "best_agent": {
         "schema_version": 2,
         "capability": "fact-check",
@@ -664,11 +695,12 @@ _BAZAAR_OUTPUT = {
             },
         },
     },
-    "fraud_check": {"suspicion": 0.02, "flags": []},
 }
 
 _BAZAAR_DEFAULT_TAGS = ("agent-trust", "agent-security", "x402")
 _BAZAAR_TAGS = {
+    "signed_watchlist": (
+        "agent-trust", "collusion", "watchlist", "signed-proof", "x402"),
     "best_agent": (
         "agent-trust", "agent-routing", "delegation", "reputation", "x402"),
     "signed_decision": (
@@ -685,7 +717,39 @@ _BAZAAR_TAGS = {
         "signed-proof", "evidence", "agent-trust", "provenance", "x402"),
 }
 
+# The version is obtained from a free preview. It binds the exact paid GET,
+# which cannot be published as a static, reusable resource URL.
+WATCHLIST_VERSION_PATTERN = "^we1_[0-9a-f]{64}$"
+SIGNED_WATCHLIST_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "document": {
+            "type": "object",
+            "properties": {
+                "contract": {"type": "string", "const": watchlist.CONTRACT},
+                "issuer": {"type": "string", "pattern": "^did:key:"},
+                "issued_at": {"type": "string", "format": "date-time"},
+                "expires_at": {"type": "string", "format": "date-time"},
+                "version": {"type": "string", "pattern": WATCHLIST_VERSION_PATTERN},
+                "watchlist_id": {"type": "string", "pattern": "^wl1_[0-9a-f]{64}$"},
+                "min_suspicion": {"type": "string", "const": str(watchlist.THRESHOLD)},
+                "coverage": {"type": "object"},
+                "flagged": {"type": "array"},
+                "context": {"type": "array"},
+                "scope": {"type": "string"},
+            },
+            "required": [
+                "contract", "issuer", "issued_at", "expires_at", "version",
+                "watchlist_id", "min_suspicion", "coverage", "flagged", "context", "scope",
+            ],
+        },
+        "signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"},
+    },
+    "required": ["document", "signature"],
+}
+
 _BAZAAR_OUTPUT_SCHEMAS = {
+    "signed_watchlist": SIGNED_WATCHLIST_SCHEMA,
     "best_agent": {
         "type": "object",
         "properties": {
@@ -804,6 +868,21 @@ _BAZAAR_OUTPUT_SCHEMAS = {
     },
 }
 
+# One synthetic example for both flag views. Never disclose a real agent's
+# signals in an unpaid challenge or imply the requested agent is flagged.
+_FLAG_EXAMPLE = {
+    "agent_id": "agent_example",
+    "suspicion": 0.5,
+    "reasons": ["all incoming attestations come from a single untrusted reviewer"],
+    "cluster_id": None,
+}
+_FLAG_FIELDS = {
+    "agent_id": {"type": "string"},
+    "suspicion": {"type": "number", "minimum": 0, "maximum": 1},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "cluster_id": {"type": ["integer", "null"]},
+}
+
 # Some HTTP resources deliberately share a billing operation while returning
 # different wire contracts.  In particular, GET /check and GET /search both
 # settle as ``best_agent`` but /search returns a ranked SearchResponse rather
@@ -811,6 +890,7 @@ _BAZAAR_OUTPUT_SCHEMAS = {
 # response against the exact schema advertised before payment, so route-level
 # contracts take precedence over the operation-level discovery fallback.
 _BAZAAR_ROUTE_OUTPUTS = {
+    ("fraud_check", "/agents/{id}/flags"): _FLAG_EXAMPLE,
     ("best_agent", "/search"): {
         "capability": "fact-check",
         "count": 1,
@@ -829,6 +909,37 @@ _BAZAAR_ROUTE_OUTPUTS = {
 }
 
 _BAZAAR_ROUTE_OUTPUT_SCHEMAS = {
+    ("fraud_check", "/agents/{id}/flags"): {
+        "type": "object",
+        "properties": _FLAG_FIELDS,
+        "required": list(_FLAG_FIELDS),
+    },
+    ("fraud_check", "/flags"): {
+        "type": "object",
+        "properties": {
+            "min_suspicion": {"type": "string"},
+            "flagged": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {**_FLAG_FIELDS, "name": {"type": "string"}},
+                    "required": [*_FLAG_FIELDS, "name"],
+                },
+            },
+            "count": {"type": "integer", "minimum": 0},
+            "watchlist_id": {"type": "string", "pattern": "^wl1_[0-9a-f]{64}$"},
+            "citation": {
+                "type": "object",
+                "properties": {
+                    "optional": {"type": "boolean"},
+                    "verify": {"type": "string"},
+                    "report": {"type": "string"},
+                },
+                "required": ["optional", "verify", "report"],
+            },
+        },
+        "required": ["min_suspicion", "flagged", "count", "watchlist_id", "citation"],
+    },
     ("best_agent", "/search"): {
         "type": "object",
         "properties": {
@@ -980,6 +1091,12 @@ def _bazaar_body_example(preq: "PaidRequest") -> dict[str, Any]:
 def bazaar_extension(preq: "PaidRequest") -> dict[str, Any]:
     query = dict(preq.query)
     route_key = (preq.operation, preq.path)
+    if preq.operation == "fraud_check":
+        # Normalize for the example only. Payment binding keeps the exact ID.
+        parts = preq.path.split("/")
+        if (len(parts) == 4 and parts[:2] == ["", "agents"]
+                and parts[2] and parts[3] == "flags"):
+            route_key = ("fraud_check", "/agents/{id}/flags")
     search_route = route_key == ("best_agent", "/search")
     if search_route and "capability" not in query:
         # This is an example for materializing a new request, not a made-up
@@ -990,6 +1107,13 @@ def bazaar_extension(preq: "PaidRequest") -> dict[str, Any]:
         "example": _BAZAAR_ROUTE_OUTPUTS.get(
             route_key, _BAZAAR_OUTPUT.get(preq.operation, {})),
     }
+    if route_key == ("fraud_check", "/flags"):
+        # The example must pass the same content-hash check as a real result
+        # and respect the effective threshold (including an empty list).
+        threshold = float(query.get("min_suspicion", "0.4"))
+        rows = [{**_FLAG_EXAMPLE, "name": "Example Agent"}] if (
+            _FLAG_EXAMPLE["suspicion"] >= threshold) else []
+        output["example"] = watchlist.snapshot(rows, threshold)
     output_schema = _BAZAAR_ROUTE_OUTPUT_SCHEMAS.get(
         route_key, _BAZAAR_OUTPUT_SCHEMAS.get(preq.operation))
     if output_schema:
@@ -1024,6 +1148,18 @@ def bazaar_extension(preq: "PaidRequest") -> dict[str, Any]:
                     "additionalProperties": {"type": "string"}},
     }
     input_required = ["type", "method"]
+    if route_key == ("signed_watchlist", "/flags/evidence"):
+        input_properties["queryParams"].update({
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "pattern": WATCHLIST_VERSION_PATTERN,
+                    "description": "Use version from the free GET /flags/preview response.",
+                },
+            },
+            "required": ["version"],
+        })
+        input_required.append("queryParams")
     if search_route:
         input_properties["queryParams"].update({
             "properties": {

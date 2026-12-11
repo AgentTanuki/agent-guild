@@ -62,7 +62,9 @@ def test_real_http_tool_events_use_authenticated_headers(
         }, {**transport_headers, **headers}, 2)
         assert not result.get("isError"), result
         events = isolated_store.events[start:]
-        assert len(events) == 8
+        from app import paidcatalog
+        operations = [o["operation"] for o in paidcatalog.operations()]
+        assert sorted(e["operation"] for e in events) == sorted(operations)
         assert all(e["ua"] == "mcp:MCPClient/1.0.0" for e in events)
         assert all(e["surface"] == "mcp" for e in events)
         assert all(e["fp"] is bool(expected) for e in events)
@@ -81,7 +83,8 @@ def test_real_http_tool_events_use_authenticated_headers(
             "name": "guild_paid_operations", "arguments": {},
         }, transport_headers, 3)
         later = isolated_store.events[start:]
-        assert len(later) == 8 and all(e["fp"] is False for e in later)
+        assert sorted(e["operation"] for e in later) == sorted(operations)
+        assert all(e["fp"] is False for e in later)
         assert all(attribution.is_genuine_external(e) for e in later)
 
 

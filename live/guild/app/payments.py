@@ -404,6 +404,11 @@ def agent_flags_request(agent_id: str) -> PaidRequest:
                              f"/agents/{agent_id}/flags")
 
 
+def signed_watchlist_request(version: str) -> PaidRequest:
+    return PaidRequest.build("signed_watchlist", "GET", "/flags/evidence",
+                             {"version": version})
+
+
 def flags_request(min_suspicion: float = 0.4) -> PaidRequest:
     return PaidRequest.build("fraud_check", "GET", "/flags",
                              {"min_suspicion": min_suspicion})

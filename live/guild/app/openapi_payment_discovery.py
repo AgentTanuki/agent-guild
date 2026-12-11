@@ -136,6 +136,7 @@ _PROFILES: dict[tuple[str, str], Callable[[], dict[str, Any]]] = {
     ("/agents/{agent_id}/risk-score", "get"): lambda: _fixed(
         billing.PRICING["risk_score"]),
     ("/flags", "get"): lambda: _fixed(billing.PRICING["fraud_check"]),
+    ("/flags/evidence", "get"): lambda: _fixed(billing.PRICING["signed_watchlist"]),
     ("/preflight/deep", "get"): lambda: _fixed(
         pricing.price("deep_preflight")),
     ("/evidence/bundle", "post"): lambda: _fixed(
@@ -223,7 +224,17 @@ _PRODUCTS: dict[tuple[str, str], dict[str, Any]] = {
             "Agent Guild trust graph."),
         "use_cases": ["monitor systemic agent fraud",
                       "exclude manipulated reputations from routing"],
-        "output": "current trust-graph flags above the requested threshold",
+        "output": "current trust-graph flags at or above the requested threshold",
+    },
+    ("/flags/evidence", "get"): {
+        "summary": (
+            "Buy signed AGWL-1 collusion evidence for the exact version returned "
+            "by free GET /flags/preview. Signals cover only the Guild graph."),
+        "use_cases": ["retain signed evidence for a routing decision",
+                      "share a verifiable snapshot of collusion signals"],
+        "output": "signed watchlist with a 0.4 threshold, coverage, context and expiry",
+        "preview": {"method": "GET", "path": "/flags/preview",
+                    "version_json_pointer": "/version"},
     },
     ("/preflight/deep", "get"): {
         "summary": (
@@ -280,6 +291,7 @@ _CANONICAL_INTENT_OPERATIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("/check", "get"): ("best_agent", "signed_decision"),
     ("/check/decision", "post"): ("signed_decision",),
     ("/search", "get"): ("best_agent",),
+    ("/flags/evidence", "get"): ("signed_watchlist",),
     ("/preflight/deep", "get"): ("deep_preflight",),
     ("/evidence/bundle", "post"): ("evidence_bundle",),
     ("/envelopes/issue", "post"): ("machine_envelope",),
@@ -374,6 +386,15 @@ def apply(schema: dict[str, Any]) -> dict[str, Any]:
             "pricing_url": host + "/pricing",
         }
         responses = operation.setdefault("responses", {})
+        if path == "/flags/evidence":
+            # Keep the same output contract in OpenAPI and the live 402.
+            success = responses.setdefault("200", {"description": "Signed watchlist"})
+            media = success.setdefault("content", {}).setdefault("application/json", {})
+            media["schema"] = copy.deepcopy(x402.SIGNED_WATCHLIST_SCHEMA)
+            responses.setdefault("409", {
+                "description": "No new charge. Recheck availability and version "
+                               "with free GET /flags/preview before retrying.",
+            })
         responses.setdefault("402", {
             "description": (
                 "Payment Required. Parse the x402 v2 PAYMENT-REQUIRED header; "

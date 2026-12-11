@@ -20,13 +20,13 @@ os.environ["GUILD_DATA"] = ""
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import paidcatalog, pricing  # noqa: E402
+from app import paidcatalog, payments, pricing  # noqa: E402
 from app.main import app  # noqa: E402
 from app.store import Store  # noqa: E402
 
 client = TestClient(app)
 
-PAID_OPS = {"best_agent", "signed_decision",
+PAID_OPS = {"fraud_check", "signed_watchlist", "best_agent", "signed_decision",
             "machine_envelope", "payment_decision",
             "protected_payment_decision", "deep_preflight",
             "evidence_bundle", "watch_cycle"}
@@ -45,7 +45,7 @@ def test_catalog_prices_come_from_the_gateway_not_a_copy(monkeypatch):
             assert op["dynamic_price"]["basis_points"] == 25
             assert op["dynamic_price"]["immutable"] is True
         else:
-            assert op["price_credits"] == pricing.price(name)
+            assert op["price_credits"] == payments.operation_price(name)
         assert op["free_alternative"], f"{name} must name a free alternative"
         # NOTE: resource/route correctness is asserted in
         # tests/test_paid_catalog_binding.py against payments.*_request and the
@@ -66,7 +66,8 @@ def test_catalog_publishes_literal_buyer_intents_from_one_source():
     ops = {o["operation"]: o for o in paidcatalog.operations()}
     for name, op in ops.items():
         assert len(op["buyer_intents"]) >= 2, name
-        assert op["buyer_intents"] == paidcatalog.buyer_intents(name)
+        assert op["buyer_intents"] == paidcatalog.buyer_intents(
+            name, path=op["entrypoint"]["path"])
         assert all(isinstance(text, str) and len(text) >= 20
                    for text in op["buyer_intents"])
 

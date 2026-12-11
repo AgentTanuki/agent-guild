@@ -123,6 +123,8 @@ def test_advisory_prices_match_the_gateway_price_sources():
 def test_free_verification_and_catalog_routes_are_not_marked_paid():
     schema = TestClient(app).get("/openapi.json").json()
     for path, method in (
+        ("/flags/preview", "get"),
+        ("/flags/evidence/verify", "post"),
         ("/envelopes/verify", "post"),
         ("/wallet-binding/decision/verify", "post"),
         ("/wallet-binding/protected-decision/tiers", "get"),
@@ -130,6 +132,23 @@ def test_free_verification_and_catalog_routes_are_not_marked_paid():
         ("/pricing", "get"),
     ):
         assert "x-payment-info" not in schema["paths"][path][method]
+
+
+def test_watchlist_evidence_price_and_preview_contract():
+    paths = TestClient(app).get("/openapi.json").json()["paths"]
+    operation = paths["/flags/evidence"]["get"]
+    assert "GET /flags/preview" in operation["summary"]
+    assert operation["x-agent-guild-product"]["preview"] == {
+        "method": "GET", "path": "/flags/preview", "version_json_pointer": "/version"}
+    assert operation["x-payment-info"]["price"] == {
+        "mode": "fixed", "currency": "USD",
+        "amount": str(billing.PRICING["signed_watchlist"] / 1000),
+    }
+    assert any(p["in"] == "query" and p["name"] == "version" and p["required"]
+               for p in operation["parameters"])
+    assert "/flags/preview" in operation["responses"]["409"]["description"]
+    media = operation["responses"]["200"]["content"]["application/json"]
+    assert media["schema"] == x402.SIGNED_WATCHLIST_SCHEMA
 
 
 def test_mpp_discovery_is_complete_when_acceptance_is_live(monkeypatch):

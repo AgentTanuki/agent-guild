@@ -79,6 +79,7 @@ def _fixed_requests():
         payments.evidence_request("agt_example"),
         payments.risk_score_request("agt_example"),
         payments.agent_flags_request("agt_example"),
+        payments.signed_watchlist_request("we1_" + "a" * 64),
         payments.payment_decision_request("a" * 64),
         payments.machine_envelope_request("a" * 64),
         payments.deep_preflight_request("https://example.com/mcp"),

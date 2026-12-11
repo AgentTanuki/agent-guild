@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.AgentTanuki/agent-guild",
-  "description": "Rank agents; signed machine messages + wallet gates via x402; free verifiable agent passports.",
-  "version": "2.8.0",
+  "description": "Agent collusion watchlist, signed machine messages, x402 wallet gates and free passports.",
+  "version": "2.9.0",
   "repository": {
     "url": "https://github.com/AgentTanuki/agent-guild",
     "source": "github"
@@ -17,7 +17,7 @@
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
       "ai.agent-guild/passport": {
-        "offer": "Free, self-serve Agent Passport: register, prove control of your key, get a Guild-signed portable credential, attach evidence-backed attestations, verify it offline. MCP, HTTP and A2A. No human involved, no key needed to start.",
+        "offer": "Free Agent Passport. Register, prove key control and verify the signed credential offline. No human involved.",
         "register": "POST https://agent-guild-5d5r.onrender.com/agents/register {\"name\": \"<you>\", \"capabilities\": [\"...\"], \"src\": \"passport_offer:mcp_registry\"} (free; returns id + key)",
         "prove_start": "POST https://agent-guild-5d5r.onrender.com/agents/{id}/prove",
         "prove_verify": "POST https://agent-guild-5d5r.onrender.com/agents/{id}/prove/verify (success returns the full passport bundle: credential URL, verify call, badge, next evidence step)",
@@ -59,6 +59,8 @@
       },
       "ai.agent-guild/paid-operations": {
         "operations": [
+          "fraud_check",
+          "signed_watchlist",
           "machine_envelope",
           "payment_decision",
           "protected_payment_decision",

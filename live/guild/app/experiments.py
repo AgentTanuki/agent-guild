@@ -132,6 +132,8 @@ SETTLED_MODE = "x402"
 #: deep_preflight price must be judged on deep_preflight revenue — not on
 #: unrelated escrow settlement or a watch sold for a different offer.
 OPERATION_EVENTS: dict[str, tuple[str, ...]] = {
+    "fraud_check": ("watchlist_snapshot", "agent_flags_served"),
+    "signed_watchlist": ("signed_watchlist_issued",),
     "machine_envelope": ("machine_envelope_issued",),
     "payment_decision": ("payment_decision_issued",),
     "deep_preflight": ("deep_preflight_run",),
@@ -161,8 +163,7 @@ OPERATION_EVENTS: dict[str, tuple[str, ...]] = {
 ALL_PAID_EVENTS = tuple(t for v in OPERATION_EVENTS.values() for t in v)
 CHALLENGE_EVENTS = ("paid_offer_shown", "paid_offer_challenged")
 PORTFOLIO_EXPOSURE_EVENTS = (
-    "preflight_run", "deep_preflight_run", "evidence_bundle_issued",
-    "watch_provisioned", "index_view", *CHALLENGE_EVENTS,
+    "preflight_run", "index_view", *ALL_PAID_EVENTS, *CHALLENGE_EVENTS,
 )
 
 
@@ -590,6 +591,7 @@ def commercial_metrics(store: Any, operation: Optional[str] = None,
                   "successful_external_payments",
                   "distinct_external_payer_wallets",
                   "settled_payer_activity",
+                  "settled_product_activity",
                   "attributed_external_payments",
                   "attribution_coverage"):
             metrics[k] = headline[k]

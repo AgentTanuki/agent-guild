@@ -839,10 +839,20 @@ class SqliteBackend:
         every decoded JSON event at once; complete-history reducers can keep
         memory proportional to their aggregate rather than the event table.
         """
+        wanted_types = tuple(types or ())
+        wanted_keys = tuple(keys or ())
         where, args = self._event_filter(
-            types=types, since=since, keys=keys, through_seq=through_seq)
+            types=wanted_types, since=since, keys=wanted_keys,
+            through_seq=through_seq)
+        # Full paid-impression replays touch a large fraction of the log.
+        # The (type, at) index makes SQLite sort every matching JSON payload
+        # in a temporary B-tree. Stream in rowid (= seq) order instead. Keep
+        # selective queries and the covering COUNT on the normal planner.
+        full_offers = (wanted_types == ("paid_offer_served",)
+                       and since is None and not wanted_keys)
+        source = "events NOT INDEXED" if full_offers else "events"
         rows = self.conn().execute(
-            f"SELECT json FROM events{where} ORDER BY seq", tuple(args)
+            f"SELECT json FROM {source}{where} ORDER BY seq", tuple(args)
         )
         for row in rows:
             yield json.loads(row[0])

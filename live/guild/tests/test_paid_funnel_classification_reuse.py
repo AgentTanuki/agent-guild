@@ -101,3 +101,43 @@ def test_reused_class_preserves_public_feed_aliases_and_incident_bounds(at):
         attribution.is_genuine_external(event)
     assert attribution.attribution_class(event, classified=classified) == \
         attribution.attribution_class(event)
+
+
+def test_regex_reuse_is_bounded_and_identical():
+    attribution._short_ua_match.cache_clear()
+    for pattern in (attribution.PROPAGATION_UA_RE, attribution.AG_TEST_UA_RE,
+                    attribution.FRAMEWORK_RE, attribution.CRAWLER_UA_RE,
+                    attribution.TOOLING_UA_RE):
+        for ua in ("", "mcp:independent/1", "python-httpx/0.28", "curl/7.9",
+                   "agentguild-skill/1", "registry-crawler", "guild-live-conformance"):
+            for _ in range(2):
+                assert attribution._ua_matches(pattern, ua) == bool(pattern.search(ua))
+    info = attribution._short_ua_match.cache_info()
+    assert info.hits >= 35 and info.maxsize == 512
+    long_ua = "x" * 513 + " curl"
+    assert attribution._ua_matches(attribution.TOOLING_UA_RE, long_ua)
+    assert attribution._short_ua_match.cache_info() == info
+
+
+def test_sqlite_full_impression_replay_streams_in_append_order(isolated_store):
+    db = isolated_store.backend
+    if db is None:
+        pytest.skip("SQLite query plan")
+    offer = "paid_offer_served"
+    for at, key, kind in [("z", "a", offer), ("z", "b", "visit"),
+                          ("a", "b", offer), ("a", "a", offer)]:
+        db.append_event({"at": at, "key": key, "type": kind})
+    view = db.event_view(types=(offer,))
+    db.append_event({"at": "a", "key": "c", "type": offer})
+    statements = []
+    db.conn().set_trace_callback(statements.append)
+    try:
+        assert [event["key"] for event in view] == ["a", "b", "a"]
+        assert [event["key"] for event in db.iter_events(
+            types=iter([offer]), keys=iter(["a"]), since="z")] == ["a"]
+    finally:
+        db.conn().set_trace_callback(None)
+    queries = [q for q in statements if "SELECT json FROM events" in q]
+    assert "NOT INDEXED" in queries[0] and "NOT INDEXED" not in queries[1]
+    plan = db.conn().execute("EXPLAIN QUERY PLAN " + queries[0])
+    assert not any("TEMP B-TREE" in row[3] for row in plan)
