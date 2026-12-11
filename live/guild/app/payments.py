@@ -865,6 +865,37 @@ def _handle_payment_identifier(payload: PaymentPayload, preq: PaidRequest,
 # ---------------------------------------------------------------------------
 
 
+def _watchlist_final_unused(auth: dict[str, Any]) -> bool:
+    """Only release an ambiguous export after an expired, finalized non-use.
+
+    A nonce absent at the latest head can still settle. Read the exact
+    authorization state at a finalized block past the original deadline.
+    Missing, malformed and unsupported RPC replies preserve the purchase.
+    """
+    try:
+        deadline = int(auth["validBefore"])
+        if deadline <= 0 or time.time() <= deadline:
+            return False
+        url = x402_confirm.rpc_url_for(x402.network())
+        if not url:
+            return False
+        block = x402_confirm._rpc_call(
+            url, "eth_getBlockByNumber", ["finalized", False])
+        if int(block["timestamp"], 16) <= deadline:
+            return False
+        number = int(block["number"], 16)
+        if number <= 0:
+            return False
+        data = (x402_confirm.AUTHORIZATION_STATE_SELECTOR
+                + x402_confirm._pad_address_topic(auth["from"])[2:]
+                + auth["nonce"][2:].lower())
+        result = x402_confirm._rpc_call(
+            url, "eth_call", [{"to": x402.asset(), "data": data}, hex(number)])
+        return result == "0x" + "0" * 64
+    except Exception:
+        return False
+
+
 def _resolve_settling(rec: dict[str, Any], preq: PaidRequest, ident: str,
                       payer: str, nonce: str,
                       ) -> Optional[dict[str, Any]]:
@@ -1119,7 +1150,19 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                              "confirmation": {k: conf.get(k) for k in
                                               ("confirmed", "reason",
                                                "block_number")}}
-            store.record_x402_payment(preq.operation, cost, settled_prior)
+            # A crash after the ledger append but before the identifier
+            # transition must not book the same recovered export twice.
+            if delivery and store.x402_transaction_served(tx):
+                booked = store.x402_latest_for_identity(ident) or {}
+                if not (booked.get("status") == "settled_confirmed"
+                        and booked.get("transaction") == tx
+                        and booked.get("resource") == preq.resource_url
+                        and booked.get("endpoint") == preq.operation):
+                    _inflight_discard(pid)
+                    raise PaymentIdConflict("payment_identifier_state_changed",
+                                            "conflicting transaction", payment_id=pid)
+            else:
+                store.record_x402_payment(preq.operation, cost, settled_prior)
             store.x402_payment_id_transition(
                 pid, "settled", payment_identity=ident,
                 settlement_record=settled_prior)
@@ -1159,7 +1202,14 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
             # provably never settled → fall through to a fresh settlement
 
         if delivery is not None and delivery.recovering:
-            # A definitive unused nonce means there is no purchase to recover.
+            if not _watchlist_final_unused(auth):
+                _inflight_discard(pid)
+                raise PaymentChallenge(preq, extra={
+                    "error": "x402_payment_rejected",
+                    "reason": "settlement_state_unknown",
+                    "detail": "Payment may still settle. Retry only the original payment.",
+                    "retryable": True})
+            # A finalized unused nonce after expiry permits a new purchase.
             # Require fresh eligibility and version checks on a separate call.
             _fail_pid()
             raise PaymentChallenge(preq, extra={

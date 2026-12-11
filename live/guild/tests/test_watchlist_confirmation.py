@@ -76,3 +76,32 @@ def test_delayed_confirmation_restores_original_export(
     assert replay.headers["cache-control"] == "private, no-store"
     assert len(fac.settle_calls) == 1
     assert "pending_watchlist" not in db.x402_payment_id_get(pid)
+
+
+def test_retry_after_confirmed_append_does_not_book_twice(mainnet_store, fac, monkeypatch):
+    db = mainnet_store()
+    monkeypatch.setattr(main, "store", db)
+    _anchor(monkeypatch)
+    monkeypatch.setattr(x402_confirm, "confirm_settlement",
+                        lambda *a, **kw: {"confirmed": False})
+    ring(db)
+    info = watchlist.preview(db)
+    preq = payments.signed_watchlist_request(info["version"])
+    payment = make_payload(preq, cost=preq.cost)
+    pid = payments.internal_recovery_id(payment, preq)
+    headers = {"PAYMENT-SIGNATURE": sig_header(payment)}
+    client = TestClient(main.app)
+    path = info["evidence_url"]
+    assert "settlement_unconfirmed" in client.get(path, headers=headers).text
+    # Simulate the persisted state after the append but before the id transition.
+    rec = db.x402_payment_id_get(pid)
+    db.record_x402_payment(preq.operation, preq.cost,
+                           {**rec["settlement_record"], "confirmed": True,
+                            "ok": True, "status": "settled_confirmed"})
+    db = mainnet_store()
+    monkeypatch.setattr(main, "store", db)
+    monkeypatch.setattr(x402_confirm, "confirm_settlement",
+                        lambda *a, **kw: {"confirmed": True})
+    assert client.get(path, headers=headers).json() == rec["pending_watchlist"]
+    assert len(fac.settle_calls) == 1
+    assert sum(row.get("status") == "settled_confirmed" for row in db.billing_log) == 1
