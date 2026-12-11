@@ -1203,13 +1203,14 @@ def guild_watchlist_evidence(
         return _challenge_result({"error": "invalid_watchlist_version",
                                   "preview": "guild_watchlist_preview"})
     preq = payments.signed_watchlist_request(version)
-    prepared = {}
 
     class PreparationRefused(Exception):
         def __init__(self, body):
             self.body = body
 
     def _prepare():
+        if preq.watchlist.recovering:
+            return
         try:
             request = get_http_request()
         except RuntimeError:
@@ -1217,7 +1218,7 @@ def guild_watchlist_evidence(
         try:
             if request is not None:
                 abuse.guard(request, "evidence_issue")
-            prepared["pack"] = watchlist.issue(store, version)
+            preq.watchlist.pack = watchlist.issue(store, version)
         except watchlist.Unavailable as exc:
             raise PreparationRefused({"error": "watchlist_unavailable",
                                       "detail": str(exc),
@@ -1228,7 +1229,7 @@ def guild_watchlist_evidence(
                                       "detail": exc.detail}) from exc
 
     def _produce():
-        pack = prepared["pack"]
+        pack = preq.watchlist.pack
         facts = settlement_mode()
         try:
             store.record_event(None, "signed_watchlist_issued", surface="mcp",

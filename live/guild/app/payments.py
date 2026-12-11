@@ -95,6 +95,13 @@ def _canon_value(v: Any) -> str:
     return str(v)
 
 
+@dataclass
+class WatchlistDelivery:
+    """One request's private export. Never part of a quote or its identity."""
+    pack: Optional[dict] = None
+    recovering: bool = False
+
+
 @dataclass(frozen=True)
 class PaidRequest:
     """One concrete priced request. `query` holds the RESULT-AFFECTING
@@ -115,6 +122,7 @@ class PaidRequest:
     # challenge. The override is immutable and travels through every shared
     # gateway path; no transport gets a cheaper static fallback.
     cost_credits_override: Optional[int] = None
+    watchlist: Optional[WatchlistDelivery] = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         override = self.resource_url_override
@@ -405,8 +413,8 @@ def agent_flags_request(agent_id: str) -> PaidRequest:
 
 
 def signed_watchlist_request(version: str) -> PaidRequest:
-    return PaidRequest.build("signed_watchlist", "GET", "/flags/evidence",
-                             {"version": version})
+    return PaidRequest("signed_watchlist", "GET", "/flags/evidence",
+                       (("version", version),), watchlist=WatchlistDelivery())
 
 
 def flags_request(min_suspicion: float = 0.4) -> PaidRequest:
@@ -857,6 +865,37 @@ def _handle_payment_identifier(payload: PaymentPayload, preq: PaidRequest,
 # ---------------------------------------------------------------------------
 
 
+def _watchlist_final_unused(auth: dict[str, Any]) -> bool:
+    """Only release an ambiguous export after an expired, finalized non-use.
+
+    A nonce absent at the latest head can still settle. Read the exact
+    authorization state at a finalized block past the original deadline.
+    Missing, malformed and unsupported RPC replies preserve the purchase.
+    """
+    try:
+        deadline = int(auth["validBefore"])
+        if deadline <= 0 or time.time() <= deadline:
+            return False
+        url = x402_confirm.rpc_url_for(x402.network())
+        if not url:
+            return False
+        block = x402_confirm._rpc_call(
+            url, "eth_getBlockByNumber", ["finalized", False])
+        if int(block["timestamp"], 16) <= deadline:
+            return False
+        number = int(block["number"], 16)
+        if number <= 0:
+            return False
+        data = (x402_confirm.AUTHORIZATION_STATE_SELECTOR
+                + x402_confirm._pad_address_topic(auth["from"])[2:]
+                + auth["nonce"][2:].lower())
+        result = x402_confirm._rpc_call(
+            url, "eth_call", [{"to": x402.asset(), "data": data}, hex(number)])
+        return result == "0x" + "0" * 64
+    except Exception:
+        return False
+
+
 def _resolve_settling(rec: dict[str, Any], preq: PaidRequest, ident: str,
                       payer: str, nonce: str,
                       ) -> Optional[dict[str, Any]]:
@@ -1031,7 +1070,16 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
     if x402.config_errors():
         raise x402.PaymentBindingError("x402_misconfigured",
                                        "; ".join(x402.config_errors()))
-    x402.check_binding(payload, preq, cost, method=method)
+    delivery = preq.watchlist
+    if delivery is not None and delivery.pack is None:
+        raise x402.PaymentBindingError("missing_watchlist", "prepare the export before settlement")
+    try:
+        x402.check_binding(payload, preq, cost, method=method)
+    except x402.PaymentBindingError as exc:
+        # Only exact retrieval can outlive its transfer window. The identifier
+        # check below rechecks the original bytes before consulting the chain.
+        if not (delivery and delivery.recovering and exc.reason == "authorization_expired"):
+            raise
     paymentdiag.emit("binding_valid")
     pid, fingerprint, mode, rec = _handle_payment_identifier(payload, preq)
     if mode != "fresh":
@@ -1060,6 +1108,21 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                 "payer before settlement")
 
     try:
+        if delivery is not None:
+            saved = (rec or {}).get("pending_watchlist")
+            if delivery.recovering and (not saved or saved != delivery.pack):
+                # The record changed between preparation and authorization.
+                # Never turn a recovery into a new purchase.
+                if mode == "fresh":
+                    _fail_pid()
+                else:
+                    _inflight_discard(pid)
+                raise PaymentIdConflict("payment_identifier_state_changed",
+                                        "retry the original purchase", payment_id=pid)
+            if saved and not delivery.recovering:
+                _inflight_discard(pid)
+                raise PaymentIdConflict("payment_identifier_state_changed",
+                                        "retry to recover the existing export", payment_id=pid)
         # --- recovery paths (a durable record from a crashed process) -------
         if mode == "resume_unconfirmed" and isinstance(
                 rec.get("settlement_record"), dict):
@@ -1087,7 +1150,19 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                              "confirmation": {k: conf.get(k) for k in
                                               ("confirmed", "reason",
                                                "block_number")}}
-            store.record_x402_payment(preq.operation, cost, settled_prior)
+            # A crash after the ledger append but before the identifier
+            # transition must not book the same recovered export twice.
+            if delivery and store.x402_transaction_served(tx):
+                booked = store.x402_latest_for_identity(ident) or {}
+                if not (booked.get("status") == "settled_confirmed"
+                        and booked.get("transaction") == tx
+                        and booked.get("resource") == preq.resource_url
+                        and booked.get("endpoint") == preq.operation):
+                    _inflight_discard(pid)
+                    raise PaymentIdConflict("payment_identifier_state_changed",
+                                            "conflicting transaction", payment_id=pid)
+            else:
+                store.record_x402_payment(preq.operation, cost, settled_prior)
             store.x402_payment_id_transition(
                 pid, "settled", payment_identity=ident,
                 settlement_record=settled_prior)
@@ -1104,7 +1179,13 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
         adopted: Optional[dict[str, Any]] = None
         if mode == "resume_settling" or (mode == "resume_settled"
                                          and adopted is None):
-            adopted = _resolve_settling(rec or {}, preq, ident, payer, nonce)
+            try:
+                adopted = _resolve_settling(rec or {}, preq, ident, payer, nonce)
+            except PaymentChallenge:
+                # Keep the durable record while allowing another confirmation
+                # attempt after an inconclusive lookup in this same process.
+                _inflight_discard(pid)
+                raise
             if adopted is not None:
                 if pid:
                     store.x402_payment_id_transition(
@@ -1119,6 +1200,22 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                                payment_id=pid,
                                payload_fingerprint=fingerprint)
             # provably never settled → fall through to a fresh settlement
+
+        if delivery is not None and delivery.recovering:
+            if not _watchlist_final_unused(auth):
+                _inflight_discard(pid)
+                raise PaymentChallenge(preq, extra={
+                    "error": "x402_payment_rejected",
+                    "reason": "settlement_state_unknown",
+                    "detail": "Payment may still settle. Retry only the original payment.",
+                    "retryable": True})
+            # A finalized unused nonce after expiry permits a new purchase.
+            # Require fresh eligibility and version checks on a separate call.
+            _fail_pid()
+            raise PaymentChallenge(preq, extra={
+                "error": "x402_payment_rejected", "reason": "watchlist_purchase_not_settled",
+                "detail": "No transfer found. Refresh the preview before retrying.",
+                "retryable": True})
 
         # --- fresh settlement path ------------------------------------------
         # persisted guards + idempotent recovery (all survive restarts):
@@ -1136,6 +1233,12 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                 "reason": "double_settlement_rejected",
                 "detail": "this payment identity was already settled"})
         if prior and prior.get("status") == "settled_unconfirmed":
+            # Payer + nonce alone cannot select a versioned export. Exact
+            # retries have already resumed via the original identifier above.
+            if delivery is not None or prior.get("endpoint") == "signed_watchlist":
+                _fail_pid()
+                raise PaymentIdConflict("original_payment_required",
+                                        "retry the exact original purchase", payment_id=pid)
             conf = paymentdiag.confirm(x402.x402_confirm.confirm_settlement,
                 prior.get("transaction") or "",
                 asset=prior.get("asset") or "",
@@ -1184,9 +1287,14 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                     settling_fields["recovery_from_block"] = max(
                         0, anchor
                         - x402_confirm.RECOVERY_ANCHOR_MARGIN_BLOCKS)
-                store.x402_payment_id_transition(pid, "settling",
-                                                 payment_identity=ident,
-                                                 **settling_fields)
+                if delivery is not None:
+                    settling_fields["pending_watchlist"] = delivery.pack
+                persisted = store.x402_payment_id_transition(
+                    pid, "settling", payment_identity=ident, **settling_fields)
+                if delivery is not None and not persisted:
+                    _inflight_discard(pid)
+                    raise PaymentIdConflict("payment_identifier_state_changed",
+                                            "could not persist export", payment_id=pid)
             try:
                 settled = x402.process_payment(payload, preq, cost,
                                                method=method,
@@ -1316,11 +1424,23 @@ def prepare_issuance(preq: PaidRequest, *, api_key: Optional[str] = None,
                         # to this one saved purchase. Settlement-window expiry
                         # does not revoke a result the buyer already paid for.
                         raise CachedPaidResult(rec)
-                    x402.check_binding(payment, preq, preq.cost)
                     if pid in _INFLIGHT_PIDS:
                         raise PaymentIdConflict("payment_identifier_in_flight",
                                                 "retry after the current purchase completes",
                                                 payment_id=pid)
+                    if preq.watchlist is not None and rec.get("status") in (
+                            "settling", "settled_unconfirmed", "settled"):
+                        saved = rec.get("pending_watchlist")
+                        if not saved:
+                            raise PaymentIdConflict("watchlist_recovery_unavailable",
+                                                    "payment may have settled; do not pay again",
+                                                    payment_id=pid)
+                        # The original payload was bound before durable staging.
+                        # Its expiry can prohibit new transfers, never delivery.
+                        preq.watchlist.pack = saved
+                        preq.watchlist.recovering = True
+                        return
+                    x402.check_binding(payment, preq, preq.cost)
                     # Recovery may involve an already consumed nonce. The
                     # gateway resolves the durable state without a new charge.
                     return
@@ -1631,6 +1751,8 @@ def acquire_info() -> dict[str, Any]:
 # like for a cached idempotent replay.
 def cached_reply_headers(cached: CachedPaidResult) -> dict[str, str]:
     hdrs = {"X-Guild-Payment-Idempotent-Replay": "true"}
+    if cached.record.get("operation") == "signed_watchlist":
+        hdrs["Cache-Control"] = "private, no-store"
     if cached.settle_header:
         hdrs[x402.PAYMENT_RESPONSE_HEADER] = cached.settle_header
     return hdrs
