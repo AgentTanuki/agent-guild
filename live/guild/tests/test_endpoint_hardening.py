@@ -135,8 +135,8 @@ def test_focused_mcp_bare_and_trailing_slash_both_initialize():
             result = json.loads(next(
                 line[5:].strip() for line in listed.text.splitlines()
                 if line.startswith("data:")))
-            assert [tool["name"] for tool in result["result"]["tools"]] == [
-                "guild_x402_payment_safety"]
+            assert sorted(tool["name"] for tool in result["result"]["tools"]) == [
+                "guild_x402_payment_safety", "guild_x402_protected_preview"]
 
 
 def test_focused_mcp_unpaid_call_returns_complete_request_bound_challenge(

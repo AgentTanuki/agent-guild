@@ -1,0 +1,164 @@
+"""Only uniquely timed, exact receipts can show list-to-pack ordering."""
+import copy
+import json
+
+import pytest
+
+from app import experiments, payments, x402
+from app.store import Store
+from tests.test_settled_product_activity import OTHER, WALLET, receipt as _receipt, report, store
+
+
+VERSION = "we1_" + "ab" * 32
+SIGNED = payments.signed_watchlist_request(VERSION)
+START = "2026-12-01T10:00:00Z"
+LATER = "2026-12-01T10:01:00Z"
+
+
+def mark_offer(db, row, version=VERSION, **overrides):
+    facts = dict(settlement_network=row["network"], settlement_tx=row["transaction"],
+                 settlement_confirmed=True, settlement_mainnet=True, settlement_mode="x402",
+                 offered_signed_version=version, at=row["at"])
+    db.record_event(None, "watchlist_snapshot", **{**facts, **overrides})
+
+
+def receipt(db, n, request=None, **fields):
+    row = _receipt(db, n, request, **fields)
+    if request is None:
+        mark_offer(db, row)
+    return row
+
+
+def activity(db):
+    return experiments.commercial_metrics(db)["watchlist_offer_activity"]
+
+
+def counts(db):
+    result = activity(db)
+    return (result["offered_wallets"], result["wallets_with_later_matching_purchase"],
+            result["wallets_with_later_matching_purchase_within_7_days"])
+
+
+def test_gateway_receipts_survive_reload_without_exposing_wallets(store, monkeypatch):
+    for n, (request, at) in enumerate([(payments.flags_request(), START), (SIGNED, LATER)], 1):
+        monkeypatch.setattr("app.store._now", lambda: at)
+        store.record_x402_payment(request.operation, request.cost, {
+            "resource": request.resource_url, "network": "eip155:8453",
+            "amount_atomic": str(request.cost * 1000), "payer": WALLET,
+            "transaction": "0x" + format(n, "064x"), "mainnet": True,
+            "status": "settled_confirmed", "confirmed": True,
+        })
+    mark_offer(store, next(r for r in store.billing_log if r.get("endpoint") == "fraud_check"))
+    db = Store(path=store.path)
+    before = copy.deepcopy(db.billing_log)
+    assert counts(db) == (1, 1, 1)
+    public = experiments.commercial_metrics(db)["settled_product_activity"]
+    assert public == report(db)
+    for value in (WALLET, VERSION, START, LATER, x402.public_host(), "0x" + format(1, "064x")):
+        assert value not in json.dumps(public)
+        assert value not in json.dumps(activity(db))
+    assert db.billing_log == before
+
+
+@pytest.mark.parametrize("when, later, week", [
+    ("2026-12-01T10:00:01+01:00", 0, 0),    # before in UTC
+    ("2026-12-01T11:00:00+01:00", 0, 0),    # same instant
+    ("2026-12-01T10:00:00.000001Z", 1, 1),
+    ("2026-12-08T11:00:00+01:00", 1, 1),    # exactly 168 hours
+    ("2026-12-08T10:00:00.000001Z", 1, 0),
+    ("2026-12-02T10:00:00", 0, 0),          # timezone missing
+    ("unknown", 0, 0),
+    (None, 0, 0),
+])
+def test_strict_order_and_inclusive_week_independent_of_ledger_order(store, when, later, week):
+    receipt(store, 2, SIGNED, at=when, payer=WALLET.upper(), amount_atomic="31000")
+    receipt(store, 1, at=START, amount_atomic="1000")
+    assert counts(store) == (1, later, week)
+    assert report(store)["by_product"]["signed_watchlist"]["revenue_usd"] == 0.031
+
+
+def test_any_pair_counts_once_and_networks_are_separate(store):
+    assert counts(store) == (0, 0, 0)
+    receipt(store, 1, at="2026-10-01T00:00:00Z")
+    receipt(store, 2, SIGNED, at=LATER)
+    receipt(store, 3, at=START)
+    receipt(store, 4, at=LATER)  # tie cannot obscure an earlier qualifying receipt
+    receipt(store, 5, SIGNED, at=LATER)
+    receipt(store, 6, SIGNED, at="2026-12-30T00:00:00Z")
+    receipt(store, 7, at=START, payer=OTHER)
+    receipt(store, 8, SIGNED, at=LATER, payer=OTHER, network="eip155:1")
+    assert counts(store) == (2, 1, 1)
+    receipt(store, 7, at=START, payer=OTHER, network="eip155:1")
+    assert counts(store) == (3, 2, 2)
+
+
+def test_only_unambiguous_default_list_receipts_are_eligible(store, monkeypatch):
+    monkeypatch.setenv("GUILD_X402_FIRST_PARTY_PAYERS", OTHER)
+    receipt(store, 1, SIGNED, at=LATER)
+    basic = payments.flags_request().resource_url
+    for n, fields in enumerate([
+        {"at": None}, {"at": "2026-12-01T00:00:00"}, {"payer": None},
+        {"payer": "unknown"}, {"payer": OTHER}, {"transaction": "invalid"},
+        {"confirmed": False}, {"mainnet": False}, {"status": "settled_unconfirmed"},
+        {"resource": basic + "&extra=1"}, {"resource": basic + "0"},
+        {"resource": "https://other.example/flags?min_suspicion=0.4"},
+        {"resource": x402.public_host() + "/flags"}, {"endpoint": "signed_watchlist"},
+    ], 2):
+        receipt(store, n, **fields)
+    receipt(store, 20, payments.flags_request(0.65))
+    receipt(store, 21, payments.agent_flags_request("subject"))
+    for n, conflict in enumerate([
+        {"at": LATER}, {"resource": basic + "1"}, {"first_party_payer": True},
+        {"payer": None}, {"amount_atomic": "3000"},
+    ], 22):
+        receipt(store, n, at=START)
+        receipt(store, n, **{"at": START, **conflict})
+    assert counts(store) == (0, 0, 0)
+
+
+def test_ambiguous_signed_receipts_do_not_affect_existing_product_counts(store):
+    receipt(store, 1, at=START)
+    receipt(store, 1, at="2026-12-01T11:00:00+01:00")  # equivalent copy
+    url = SIGNED.resource_url
+    for n, resource in enumerate([url + "&extra=1", url + "#", url[:-1],
+                                  url.replace(VERSION, VERSION.upper()), None], 2):
+        receipt(store, n, SIGNED, at=LATER, resource=resource)
+    receipt(store, 7, SIGNED, at=LATER)
+    receipt(store, 7, SIGNED, at="2026-12-01T10:02:00Z")
+    receipt(store, 8, SIGNED, at=LATER)
+    receipt(store, 8, payments.signed_watchlist_request("we1_" + "f" * 64), at=LATER)
+    receipt(store, 9, SIGNED, at=LATER, payer=None)
+    assert counts(store) == (1, 0, 0)
+    result = report(store)
+    assert result["by_product"]["signed_watchlist"]["transactions"] == 8
+    assert result["duplicate_records_ignored"] == 3
+    receipt(store, 10, SIGNED, at=LATER)
+    receipt(store, 10, SIGNED, at=LATER)
+    assert counts(store) == (1, 1, 1)
+
+
+def test_offer_event_must_match_both_transactions(store):
+    original = _receipt(store, 1, at=START)
+    receipt(store, 2, SIGNED, at=LATER)
+    assert counts(store) == (0, 0, 0)  # historical sale without an offer
+    mark_offer(store, original, version="we1_" + "cc" * 32)
+    assert counts(store) == (1, 0, 0)
+    mark_offer(store, original)
+    assert counts(store) == (0, 0, 0)  # conflicting versions
+    row = receipt(store, 3, at=START)
+    mark_offer(store, row)
+    assert counts(store) == (1, 1, 1)
+    assert activity(store)["offered_transactions"] == 1
+
+
+@pytest.mark.parametrize("changes", [
+    {"settlement_mainnet": False}, {"settlement_confirmed": False},
+    {"settlement_mode": "credits_sandbox"}, {"settlement_network": "eip155:1"},
+    {"first_party_payer": True}, {"offered_signed_version": None},
+    {"at": "2026-11-01T10:00:00Z"}, {"at": "missing"},
+])
+def test_invalid_offer_evidence_is_omitted(store, changes):
+    row = _receipt(store, 1, at=START)
+    mark_offer(store, row, **changes)
+    receipt(store, 2, SIGNED, at=LATER)
+    assert counts(store) == (0, 0, 0)

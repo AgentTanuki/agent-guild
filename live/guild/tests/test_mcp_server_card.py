@@ -137,7 +137,7 @@ def test_server_card_names_the_pre_signature_payment_tool_truthfully():
         "payment_decision"
 
 
-def test_focused_payment_safety_card_matches_its_exact_one_tool_registry():
+def test_focused_payment_safety_card_matches_its_registry():
     before = list(_paid_offer_events())
     response = client.get(
         "/.well-known/mcp/payment-safety-server-card.json",
@@ -151,8 +151,8 @@ def test_focused_payment_safety_card_matches_its_exact_one_tool_registry():
         for tool in asyncio.run(payment_safety_mcp.list_tools())
     ]
     assert card["tools"] == expected
-    assert [tool["name"] for tool in card["tools"]] == [
-        "guild_x402_payment_safety"]
+    assert sorted(tool["name"] for tool in card["tools"]) == [
+        "guild_x402_payment_safety", "guild_x402_protected_preview"]
     assert card["transport"]["endpoint"] == "/mcp/payment-safety/"
     assert card["serverInfo"]["name"] == \
         "Agent Guild x402 Payment Safety"

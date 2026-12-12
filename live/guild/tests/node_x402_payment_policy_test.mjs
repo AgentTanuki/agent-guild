@@ -279,32 +279,67 @@ assert.equal(tooLarge.abort, true);
 assert.match(tooLarge.reason, /maxAmountAtomic/);
 assert.equal(shouldNotPay, 0);
 
+const usdc = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const protectedContext = {
+  ...context,
+  selectedRequirements: { ...context.selectedRequirements, asset: usdc, amount: "10000000000" },
+};
+const pricing = {
+  contract: "agent-guild/protected-value-pricing/v1",
+  network: "eip155:8453", asset: usdc, immutable: true,
+  credit_usd: 0.001, basis_points: 25,
+  minimum_fee_credits: 10, maximum_fee_credits: 10_000_000,
+  rounding: "ceil to the next 0.001 USDC credit, then clamp",
+  protected_amount_atomic: "10000000000", protected_value_tier: "high",
+  fee_credits: 25000, fee_atomic_usdc: "25000000", fee_usd: 25,
+  clamped_to_minimum: false, clamped_to_maximum: false,
+};
+const previewRequest = {
+  payment: {
+    scheme: "exact", network: "eip155:8453", asset: usdc,
+    amount: "10000000000", pay_to: payTo, resource: context.paymentRequired.resource.url,
+  },
+  capability: "fact-check", max_fee_credits: 25000,
+};
+const eligible = {
+  contract: "agent-guild/protected-value-preview/v1",
+  cost_credits: 0, required_value_tier: "high",
+  purchase: { method: "POST", path: "/wallet-binding/protected-decision" },
+  ...previewRequest, eligible: true, pricing, gaps: [],
+};
+const order = [];
 const protectedSigner = {
   address: buyerAddress,
-  async signMessage() { return "0x" + "11".repeat(65); },
+  async signMessage() {
+    order.push("proof");
+    return "0x" + "11".repeat(65);
+  },
 };
-let protectedCalls = 0;
-const protectedHook = createAgentGuildX402PaymentPolicy({
+const protectedOptions = {
   host: "https://guild.example",
-  fetchImpl: freeFetch,
+  fetchImpl: async (url, init) => {
+    if (new URL(url).pathname === "/.well-known/agent-guild-did.json") return freeFetch(url);
+    order.push("preview");
+    assert.equal(url, "https://guild.example/wallet-binding/protected-decision/preview");
+    assert.equal(init.method, "POST");
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.redirect, "error");
+    assert.deepEqual(init.headers, { accept: "application/json", "content-type": "application/json" });
+    assert.deepEqual(JSON.parse(init.body), previewRequest);
+    return response(eligible);
+  },
   meteredFetch: async (url, init) => {
-    protectedCalls += 1;
+    order.push("paid");
     assert.equal(new URL(url).pathname, "/wallet-binding/protected-decision");
     assert.ok(init.headers["X-Guild-Caller-Proof"]);
     const body = JSON.parse(init.body);
+    assert.deepEqual(body.payment, previewRequest.payment);
     return response(await decisionFor(body, subject => {
       subject.protection = {
         contract: "agent-guild/protected-value-policy/v1",
-        pricing: {
-          contract: "agent-guild/protected-value-pricing/v1",
-          basis_points: 25,
-          minimum_fee_credits: 10,
-          maximum_fee_credits: 10_000_000,
-          protected_amount_atomic: body.payment.amount,
-          fee_credits: 10,
-        },
-        required_value_tier: "micro",
-        value_at_risk: { tiers: { micro: true } },
+        pricing,
+        required_value_tier: "high",
+        value_at_risk: { tiers: { high: true } },
         reachability: { recommended_for_routing: true },
         service_client: {
           caller_did: `did:pkh:eip155:8453:${buyerAddress}`,
@@ -314,11 +349,89 @@ const protectedHook = createAgentGuildX402PaymentPolicy({
     }));
   },
   protectedValue: true,
+  capability: "fact-check",
+  maxDecisionFeeCredits: 25000,
   evmSigner: protectedSigner,
   now: () => asOf,
-});
-assert.equal(await protectedHook(context), undefined);
-assert.equal(protectedCalls, 1);
+};
+const protectedHook = createAgentGuildX402PaymentPolicy(protectedOptions);
+assert.equal(await protectedHook(protectedContext), undefined);
+assert.deepEqual(order, ["preview", "proof", "paid"]);
+order.length = 0;
+
+for (const [preview, error] of [
+  [{ ...eligible, eligible: false, pricing: null,
+    gaps: ["exact_wallet_not_bound_to_registered_agent"] }, /exact_wallet_not_bound/],
+  [{ ...eligible, eligible: false, gaps: ["not_a_known_code"] }, /coverage unavailable: unknown/],
+  [{ ...eligible, gaps: ["risk_evidence_unavailable"] }, /risk_evidence_unavailable/],
+  [{ ...eligible, eligible: "true" }, /coverage unavailable/],
+  [{ ...eligible, contract: "other" }, /inexact/],
+  [{ ...eligible, cost_credits: 1 }, /inexact/],
+  [{ ...eligible, purchase: null }, /purchase route/],
+  [{ ...eligible, purchase: { ...eligible.purchase, method: "GET" } }, /purchase route/],
+  [{ ...eligible, purchase: { ...eligible.purchase, path: "/other" } }, /purchase route/],
+  [{ ...eligible, required_value_tier: "micro" }, /pricing mismatch/],
+  [{ ...eligible, max_fee_credits: 25001 }, /inexact/],
+  [{ ...eligible, capability: null }, /inexact/],
+  [{ ...eligible, payment: { ...eligible.payment, pay_to: buyerAddress } }, /inexact/],
+  [{ ...eligible, payment: { ...eligible.payment, amount: "10000000001" } }, /inexact/],
+  [{ ...eligible, pricing: { ...pricing, fee_credits: 1 } }, /pricing mismatch/],
+  [{ ...eligible, pricing: { ...pricing, fee_atomic_usdc: "25000001" } }, /pricing mismatch/],
+  [{ ...eligible, pricing: { ...pricing, asset } }, /pricing mismatch/],
+  [{ ...eligible, pricing: { ...pricing, contract: "other" } }, /pricing mismatch/],
+  [{ ...eligible, pricing: { ...pricing, protected_value_tier: "micro" } }, /pricing mismatch/],
+  [{ ...eligible, pricing: { ...pricing, clamped_to_minimum: true } }, /pricing mismatch/],
+]) {
+  const result = await createAgentGuildX402PaymentPolicy({
+    ...protectedOptions, fetchImpl: async () => response(preview),
+  })(protectedContext);
+  assert.equal(result.abort, true);
+  assert.match(result.reason, error);
+}
+for (const fetchImpl of [
+  async () => response(eligible, 402),
+  async () => response(eligible, 307),
+  async () => new Response("bad JSON"),
+  async () => { throw new Error("offline"); },
+]) {
+  const result = await createAgentGuildX402PaymentPolicy({
+    ...protectedOptions, fetchImpl,
+  })(protectedContext);
+  assert.equal(result.abort, true);
+  assert.match(result.reason, /preview unavailable/);
+}
+for (const cap of [0, 24999]) {
+  const result = await createAgentGuildX402PaymentPolicy({
+    ...protectedOptions, maxDecisionFeeCredits: cap,
+  })(protectedContext);
+  assert.equal(result.abort, true);
+  assert.match(result.reason, /maxDecisionFeeCredits/);
+}
+for (const issuer of [{}, { did: "" }, { did: 42 }]) {
+  const result = await createAgentGuildX402PaymentPolicy({
+    ...protectedOptions,
+    fetchImpl: async url => response(url.endsWith("/preview") ? eligible : issuer),
+  })(protectedContext);
+  assert.equal(result.abort, true);
+  assert.match(result.reason, /issuer DID/);
+}
+for (const cap of [NaN, Infinity, -1, 25000.1, 10_000_001, "25000", null]) {
+  assert.throws(() => createAgentGuildX402PaymentPolicy({
+    ...protectedOptions, maxDecisionFeeCredits: cap,
+  }), /maxDecisionFeeCredits/);
+}
+assert.match((await protectedHook(context)).reason, /exact Base mainnet USDC/);
+assert.match((await protectedHook({
+  ...protectedContext,
+  paymentRequired: { resource: { url: "https://user:password@seller.example/path" } },
+})).reason, /invalid protected-value preview resource/);
+assert.throws(() => createAgentGuildX402PaymentPolicy({
+  ...protectedOptions, protectedValue: "false",
+}), /explicit boolean true/);
+assert.throws(() => createAgentGuildX402PaymentPolicy({
+  ...protectedOptions, apiKey: "sandbox-only", fetchImpl: protectedOptions.meteredFetch,
+}), /separate unguarded/);
+assert.deepEqual(order, []); // no caller proof, paid fallback or over-budget preview
 
 assert.throws(
   () => createAgentGuildX402PaymentPolicy({

@@ -365,6 +365,32 @@ def example_resource_url(endpoint: str) -> str:
         endpoint, f"/x402/resources/{endpoint}")
 
 
+RECONCILIATION_CAPABILITY = "signed-x402-batch-reconciliation"
+
+
+def local_recovery_guide() -> dict[str, Any]:
+    """Free source and a voluntary capability watch, outside payable resources."""
+    return {
+        "use_case": "Lost payment response from any Base USDC EIP-3009 seller",
+        "cost_credits": 0, "network": "eip155:8453",
+        "python_source": public_host() + "/sdk/agentguild_recovery.py",
+        "documentation": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/LOCAL_RECOVERY.md",
+        "execution": "Local only. Inspect source before use. Your chosen Base RPC sees payer "
+                     "and nonce. Never submit payment signatures or credentials to this tool.",
+        "input_fields": ["payer", "nonce", "validBefore"],
+        "max_batch": 20,
+        "limits": "Nonce use can indicate cancellation. It does not establish payment, "
+                  "delivery or permission to sign again.",
+        "optional_demand_watch": {
+            "method": "POST", "path": "/demand/watch",
+            "requires": "registered agent X-API-Key",
+            "body": {"capability": RECONCILIATION_CAPABILITY},
+            "purpose": "Record interest in a signed batch report across sellers. "
+                       "No order, quote or payment. No report service is promised.",
+        },
+    }
+
+
 def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
     """Return the origin-level x402 discovery document.
 
@@ -397,6 +423,7 @@ def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
             "challenges; verification is free."
         ),
         "resources": urls,
+        "local_payment_recovery": local_recovery_guide(),
         "instructions": (
             "Start with free GET /flags/preview to check coverage and version. "
             "If available and useful, request optional signed evidence with "
@@ -928,6 +955,21 @@ _BAZAAR_ROUTE_OUTPUT_SCHEMAS = {
             },
             "count": {"type": "integer", "minimum": 0},
             "watchlist_id": {"type": "string", "pattern": "^wl1_[0-9a-f]{64}$"},
+            "signed_evidence": {
+                "type": "object",
+                "description": "Optional quote for this exact default list when evidence exists.",
+                "properties": {
+                    "optional": {"const": True},
+                    "version": {"type": "string", "pattern": "^we1_[0-9a-f]{64}$"},
+                    "applies_to": {"type": "string", "pattern": "^wl1_[0-9a-f]{64}$"},
+                    "cost_credits": {"type": "integer", "minimum": 1},
+                    "quote": {"type": "object", "required": ["method", "url"],
+                              "properties": {"method": {"const": "GET"}, "url": {"type": "string"}}},
+                    "coverage": {"type": "object"}, "mcp": {"type": "object"},
+                },
+                "required": ["optional", "version", "applies_to", "cost_credits",
+                             "quote", "coverage", "mcp"],
+            },
             "citation": {
                 "type": "object",
                 "properties": {
