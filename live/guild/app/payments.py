@@ -1751,7 +1751,7 @@ def acquire_info() -> dict[str, Any]:
 # like for a cached idempotent replay.
 def cached_reply_headers(cached: CachedPaidResult) -> dict[str, str]:
     hdrs = {"X-Guild-Payment-Idempotent-Replay": "true"}
-    if cached.record.get("operation") == "signed_watchlist":
+    if cached.record.get("operation") in ("signed_watchlist", "fraud_check"):
         hdrs["Cache-Control"] = "private, no-store"
     if cached.settle_header:
         hdrs[x402.PAYMENT_RESPONSE_HEADER] = cached.settle_header

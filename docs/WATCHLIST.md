@@ -13,6 +13,8 @@ This feed covers registered Agent Guild IDs. It describes patterns such as recip
 
 The signed pack includes the basic result. A buyer can go directly from the free preview to the pack. Check the exact live payment challenge before signing. Trial credits are a sandbox. Buying the same version again with a new payment authorisation creates a new purchase.
 
+When a basic purchase at threshold `0.4` has matching evidence, its response can include `signed_evidence`. Compare `applies_to` with your `watchlist_id` and inspect `coverage.latest_included_at`. Use the exact `quote.url` for an unpaid HTTP quote. The MCP purchase tool and a paid HTTP request both require separate spending authority. An old replay may reference a superseded version.
+
 1. Fetch the [free preview](https://agent-guild-5d5r.onrender.com/flags/preview). Stop if the version is null or the scope or age is unsuitable. Reuse a valid cached export if the version matches.
 2. Request the exact version without payment. Check the quoted amount, resource, recipient, asset and network against your own spending policy. If authorised, retry with the x402 payment. Keep the identifier and payment for recovery. On a lost reply, replay that exact purchase.
 3. A new purchase of a superseded version fails before settlement. On a 409 for an unavailable version, fetch the preview again. If confirmation is pending, retry the exact payment with the original identifier. The service saves the signed export before settlement and only releases it after confirmation. A recovered purchase retains its original expiry even if the list has changed. While settlement is uncertain, keep the original payment and never sign a replacement. Only a finalised unused authorisation after expiry permits `watchlist_purchase_not_settled`. Then fetch a fresh preview.
@@ -28,3 +30,5 @@ The 24-hour expiry limits reuse of a signed assertion. Scoring inputs can be old
 ## Measure purchases and use separately
 
 The unfiltered `GET /commercial` response carries `revenue_first.settled_product_activity`. The aggregate groups confirmed mainnet receipts by product after known Guild payments are removed. It separates returning wallets, different days and purchases of different signed versions on different UTC days. Missing route data stays unclassified. The preflight outcome summary reports optional watchlist citations separately, including test activity. Neither payment nor a change in a reported decision establishes independent benefit.
+
+The same unfiltered report exposes `revenue_first.watchlist_offer_activity`. It joins generated offers to the original confirmed basic receipts, then counts the wallets paying for the same version later on the same network. It includes a separate seven-day count. The server cannot tell whether the buyer received or followed the offer. Missing events cannot enter this count. Check `revenue_first.measurement_coverage` before interpreting a zero.

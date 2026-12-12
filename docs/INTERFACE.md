@@ -158,6 +158,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /release`
 - `GET /robots.txt`
 - `GET /sdk/agentguild_envelope_client.mjs`
+- `GET /sdk/agentguild_recovery.py`
 - `GET /sdk/agentguild_verify.mjs`
 - `GET /sdk/agentguild_verify.py`
 - `GET /sdk/integrations/machine_envelope_receiver.mjs`
@@ -178,6 +179,8 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `POST /wallet-binding/decision`
 - `POST /wallet-binding/decision/verify`
 - `GET | POST /wallet-binding/protected-decision`
+- `GET /wallet-binding/protected-decision/coverage`
+- `POST /wallet-binding/protected-decision/preview`
 - `GET /wallet-binding/protected-decision/tiers`
 - `POST /wallet-binding/protected-decision/tiers/{tier_id}`
 - `POST /wallet-binding/protected-decision/tiers/{tier_id}/verify`
@@ -238,10 +241,12 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `guild_watchlist_evidence`
 - `guild_watchlist_preview`
 - `guild_x402_payment_safety`
+- `guild_x402_protected_preview`
 
 ## Focused x402 payment-safety MCP tools
 
 - `guild_x402_payment_safety`
+- `guild_x402_protected_preview`
 
 ## A2A skills
 

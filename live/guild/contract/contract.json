@@ -83,10 +83,12 @@
   "guild_watch_feed",
   "guild_watchlist_evidence",
   "guild_watchlist_preview",
-  "guild_x402_payment_safety"
+  "guild_x402_payment_safety",
+  "guild_x402_protected_preview"
  ],
  "payment_safety_mcp_tools": [
-  "guild_x402_payment_safety"
+  "guild_x402_payment_safety",
+  "guild_x402_protected_preview"
  ],
  "payments": {
   "dynamic_priced_operations": {
@@ -1046,6 +1048,12 @@
    "methods": [
     "GET"
    ],
+   "path": "/sdk/agentguild_recovery.py"
+  },
+  {
+   "methods": [
+    "GET"
+   ],
    "path": "/sdk/agentguild_verify.mjs"
   },
   {
@@ -1162,6 +1170,18 @@
     "POST"
    ],
    "path": "/wallet-binding/protected-decision"
+  },
+  {
+   "methods": [
+    "GET"
+   ],
+   "path": "/wallet-binding/protected-decision/coverage"
+  },
+  {
+   "methods": [
+    "POST"
+   ],
+   "path": "/wallet-binding/protected-decision/preview"
   },
   {
    "methods": [

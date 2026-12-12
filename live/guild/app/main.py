@@ -54,7 +54,7 @@ from .billing import InsufficientCredits, UnknownAccount, CREDIT_USD
 from . import instanceid
 from . import preflight
 from . import preflight_outcomes
-from . import protecteddecision
+from . import protecteddecision, protectedpreview
 from . import protectedmarket
 from . import pricing
 from . import trustindex
@@ -307,6 +307,8 @@ _ABUSE_BUCKETS = {
     ("POST", "/tasks"): "write_burst",
     ("POST", "/demand/watch"): "demand_watch",
     ("POST", "/incidents"): "incident",
+    ("POST", "/wallet-binding/protected-decision/preview"): "read_burst",
+    ("GET", "/wallet-binding/protected-decision/coverage"): "read_burst",
     # Issuance produces an Ed25519 signature before payment authorization so
     # signing failures can never bill. Bound the unpaid pre-production surface
     # just like other writes; a fresh did:key is not a scarce identity.
@@ -2720,6 +2722,26 @@ def wallet_payment_decision_verify(body: dict[str, Any]):
     return paymentdecision.verify(decision, expected_request=expected)
 
 
+@app.post("/wallet-binding/protected-decision/preview")
+def wallet_protected_preview(body: dict[str, Any], response: Response):
+    """FREE coverage and fee check. No transfer, proof, signature or verdict."""
+    response.headers["Cache-Control"] = "private, no-store"
+    if _payment_attempt_present():
+        raise HTTPException(422, "This free preview does not accept payment")
+    try:
+        return protectedpreview.preview(store, body, transport="http",
+                                        first_party=_fp_flag.get())
+    except protecteddecision.ProtectedDecisionRefused as exc:
+        raise HTTPException(422, {"error": "invalid_preview_request",
+                                  "detail": str(exc), "billing": "NOT CHARGED"}) from exc
+
+
+@app.get("/wallet-binding/protected-decision/coverage")
+def wallet_protected_coverage():
+    """FREE aggregate coverage by value tier. No wallet or payment identifiers."""
+    return reportcache.cached("protected-coverage", lambda: protectedpreview.coverage(store))
+
+
 @app.get("/wallet-binding/protected-decision")
 def wallet_protected_payment_decision_schema():
     """FREE machine-readable contract and deterministic fee schedule."""
@@ -2729,6 +2751,7 @@ def wallet_protected_payment_decision_schema():
             "a higher-assurance AGPD-1 decision for exact Base-mainnet USDC "
             "payments: active wallet identity + current risk policy + fresh "
             "verified routing + evidence depth appropriate to value at risk"),
+        "preview": protectedpreview.discovery(),
         "call": "POST /wallet-binding/protected-decision",
         "request": {
             "payment": {
@@ -2747,8 +2770,8 @@ def wallet_protected_payment_decision_schema():
             "same recovered EOA must fund the x402 service fee"),
         "pricing": protecteddecision.schedule(),
         "free_alternative": (
-            "POST /wallet-binding/decision for the ordinary low-cost AGPD-1 "
-            "policy; GET /wallet-binding/resolve for identity only"),
+            "GET /wallet-binding/resolve for identity only, or use the "
+            "free preview for evidence coverage without a signed decision"),
         "verify": "POST /wallet-binding/protected-decision/verify",
         "fixed_marketplace_tiers": {
             "catalog": "GET /wallet-binding/protected-decision/tiers",
@@ -3378,12 +3401,12 @@ def list_flags(response: Response, min_suspicion: float = Query(0.4, ge=0.0, le=
                x_api_key: Optional[str] = Header(None)):
     preq = payments.flags_request(min_suspicion)
     facts = meter(preq, x_api_key, response) or {}
-    snapshot = watchlist.listing(store, min_suspicion)
-    snapshot["evidence_preview"] = "/flags/preview"
-    snapshot["scope"] = watchlist.SCOPE
+    snapshot = watchlist.buyer_listing(store, min_suspicion)
+    response.headers["Cache-Control"] = "private, no-store"
     try:
         store.record_event(None, "watchlist_snapshot", ua=_ua.get(),
                            watchlist_id=snapshot["watchlist_id"], count=snapshot["count"],
+                           offered_signed_version=snapshot.get("signed_evidence", {}).get("version"),
                            endpoint="fraud_check", transport="http", price_credits=preq.cost,
                            paid=facts.get("settlement_mode") == "x402", **facts)
     except Exception:
@@ -4069,6 +4092,7 @@ def _manifest() -> dict:
                        "free), ask 'who is the safest agent for this job?' "
                        "and attest to work.",
         "watchlist": watchlist.offer(),
+        "local_payment_recovery": x402.local_recovery_guide(),
         "claim_passport": {
             "what": ("the lead offer: a Guild-signed W3C Verifiable "
                      "Credential of your record — portable, "
@@ -4146,6 +4170,7 @@ def _manifest() -> dict:
             "protected_payment_decision": {
                 "method": "POST",
                 "path": "/wallet-binding/protected-decision",
+                "preview": protectedpreview.discovery(),
                 "cost": "25 bps of exact protected Base-USDC value",
                 "minimum_usd": 0.01,
                 "maximum_usd": 10000,
@@ -4599,6 +4624,13 @@ def agent_skills_policy():
             ),
         },
     )
+
+
+@app.get("/sdk/agentguild_recovery.py", response_class=PlainTextResponse)
+def sdk_recovery_py():
+    """Read-only Python source for inspecting a lost Base USDC payment response.
+    No payment fields or wallet details are accepted by this route."""
+    return _artifact("agentguild_recovery.py")
 
 
 @app.get("/sdk/agentguild_verify.py", response_class=PlainTextResponse)
@@ -5290,7 +5322,7 @@ def wellknown_aid_v2():
 
 @app.get("/.well-known/mcp/payment-safety-server-card.json")
 async def wellknown_payment_safety_mcp_server_card():
-    """Static discovery for the focused, one-tool payment-safety server."""
+    """Static discovery for the focused payment-safety server."""
     return JSONResponse(
         content=await public_payment_safety_server_card(),
         headers={"Cache-Control": "public, max-age=300, s-maxage=300"},
@@ -5519,6 +5551,13 @@ def llms_txt():
         "- Keep a wallet inside cumulative authority across retries/restarts: create a\n"
         "  free AGSM-1 mandate with POST /mandates, then POST /mandates/authorize\n"
         "  with mandate_id + one unique authorization_id + the exact payment\n"
+        "- Before buying a protected decision for a new Base USDC payee, check "
+        "coverage free via POST /wallet-binding/protected-decision/preview or "
+        "guild_x402_protected_preview. Supply payment and max_fee_credits. "
+        "Eligibility gives no authority to pay.\n"
+        "- Lost an x402 reply from a seller? Free local Base USDC nonce check: "
+        "GET /sdk/agentguild_recovery.py (source only). No payment data goes to AG.\n"
+        "  See local_payment_recovery in /.well-known/agent-guild.json for limits.\n"
         "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
         "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"
         "- Fraud/collusion check: GET /agents/{id}/flags (price: manifest endpoints.fraud_check)\n"
@@ -6278,6 +6317,21 @@ def _require_known_operation(operation: Optional[str]) -> None:
                  f"{', '.join(known)}")
 
 
+def _reconciliation_interest():
+    from .attribution import is_guild_operated_agent
+    with store.lock:
+        ids = {w["agent_id"] for w in store.demand_watches
+               if w.get("capability") == x402.RECONCILIATION_CAPABILITY and w.get("agent_id")}
+        known = sum(is_guild_operated_agent(aid, store.agents.get(aid)) for aid in ids)
+    return {
+        "capability": x402.RECONCILIATION_CAPABILITY,
+        "registered_watchers": len(ids),
+        "known_guild_watchers": known,
+        "scope": "All registered IDs, including possible tests. No inference of "
+                 "payment, independent ownership or useful outcomes.",
+    }
+
+
 def _commercial_compute(operation: Optional[str]) -> dict[str, Any]:
     """Body of /commercial; cached by reportcache (see that module)."""
     snap = experiments.snapshot(store, operation)
@@ -6291,6 +6345,8 @@ def _commercial_compute(operation: Optional[str]) -> dict[str, Any]:
             "indexed_entries": idx["total_entries"],
             "observed_by_guild": idx["observed_by_guild"],
             "never_called_by_guild": idx["never_called_by_guild"],
+            **({"reconciliation_interest": _reconciliation_interest()}
+               if operation is None else {}),
             "active_watches": sum(1 for w in store.watches.values()
                                   if w.get("active")),
             "note": ("inventory, reach and free usage cannot promote an "

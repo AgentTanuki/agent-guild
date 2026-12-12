@@ -5467,13 +5467,16 @@ class Store:
             "deprecated": ["risk", "recommendation", "trust"],
         }
 
-    def provenance_summary(self, agent_id: str) -> dict[str, Any]:
+    def provenance_summary(self, agent_id: str, *, refresh: bool = True) -> dict[str, Any]:
         """Evidence-provenance leg of the AGD-1 decision contract: counts of the
         agent's ledger-committed collaborations by EFFECTIVE provenance class
         (append-only reclassifications applied), the strongest class present,
-        and the checkpoint pin a verifier can anchor against. Never probes."""
+        and the checkpoint pin a verifier can anchor against. Never probes.
+        With refresh=False count only existing commitments, without backfill
+        or publication, for free coverage checks."""
         from .ledger import PROVENANCE_WEIGHT
-        self.ensure_ledger_backfilled()
+        if refresh:
+            self.ensure_ledger_backfilled()
         # SUBSTANTIVE CHECKPOINT ANCHORING (corrective pass 2026-07-13): the
         # decision cites a checkpoint, so the evidence it counts must be the
         # evidence that checkpoint actually COMMITS. When evidence newer than
@@ -5486,8 +5489,8 @@ class Store:
         # proof (GET /ledger/inclusion/{record_id}) for every counted record
         # and recompute the path to the checkpoint's merkle root.
         published = self.latest_checkpoint(publish_if_empty=False)
-        if published is None or \
-           int(published.get("ledger_length", 0)) < len(self.ledger_records):
+        if refresh and (published is None or
+                        int(published.get("ledger_length", 0)) < len(self.ledger_records)):
             try:
                 published = self.publish_checkpoint()
             except Exception:   # publication failure -> serve committed-only

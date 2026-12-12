@@ -83,10 +83,11 @@ def offer():
     }
 
 
-def _material(store):
-    """Read one consistent graph state. No new probes, task bodies or secrets."""
+def _material(store, selected=None):
+    """Read one consistent graph state. A supplied list must share this lock."""
     with store.lock:
-        selected = listing(store, THRESHOLD)
+        if selected is None:
+            selected = listing(store, THRESHOLD)
         rows = selected["flagged"]
         incoming = {r["agent_id"]: [] for r in rows}
         for att in store.attestations:
@@ -138,6 +139,41 @@ def _version(material):
 def _available(material):
     return any(not c["known_first_party"] and c["distinct_nonself_reviewers"]
                for c in material["context"])
+
+
+def buyer_listing(store, threshold):
+    """An optional next purchase for this exact snapshot, with no new charge."""
+    from . import payments
+    with store.lock:
+        result = listing(store, threshold)
+        result["scope"] = SCOPE
+        result["evidence_preview"] = "/flags/preview"
+        if threshold != THRESHOLD or not result["count"]:
+            return result
+        try:
+            material = _material(store, selected=result)
+            if not _available(material):
+                return result
+            version = _version(material)
+            req = payments.signed_watchlist_request(version)
+            result["signed_evidence"] = {
+                "optional": True,
+                "version": version,
+                "applies_to": result["watchlist_id"],
+                "coverage": material["coverage"],
+                "cost_credits": req.cost,
+                "quote": {"method": req.method, "url": req.resource_url},
+                "mcp": {"tool": "guild_watchlist_evidence", "arguments": {"version": version}},
+                "verify": "/flags/evidence/verify",
+                "use": "Only for portable signed evidence with reviewer and delivery counts. "
+                       "Check evidence age and reuse an unexpired matching export. "
+                       "Request the quote without payment. A purchase needs separate authorisation.",
+            }
+        except Exception:
+            # The basic list has been paid for. Optional metadata must never
+            # break delivery, retry settlement or require a signing key.
+            pass
+        return result
 
 
 def preview(store):

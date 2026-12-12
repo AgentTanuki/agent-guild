@@ -600,6 +600,11 @@ def commercial_metrics(store: Any, operation: Optional[str] = None,
             headline["successful_external_payments"]
             - headline["attributed_external_payments"])
         metrics["revenue_basis"] = headline["basis"]
+        if hasattr(store, "x402_confirmed_mainnet_settlements"):
+            from .settledactivity import watchlist_offer_activity
+            from .x402 import public_host
+            metrics["watchlist_offer_activity"] = watchlist_offer_activity(
+                store.x402_confirmed_mainnet_settlements(), event_snapshot, public_host())
     else:
         metrics["revenue_basis"] = (
             "event history mechanically linked to this scope (operation "

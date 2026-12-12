@@ -172,18 +172,11 @@ def discovery_quote() -> dict[str, Any]:
     }
 
 
-def evaluate(resolution: dict[str, Any], risk: dict[str, Any] | None,
-             provenance: dict[str, Any] | None,
-             service_quote: dict[str, Any], store: Any,
-             caller_did: str) -> dict[str, Any]:
-    """Apply value-tier and live-routing gates beyond ordinary AGPD-1."""
-    failures: list[str] = []
-    agent = resolution.get("agent") or {}
-    endpoint = agent.get("endpoint")
+def evidence_support(store, agent, risk, provenance):
+    """Use identical routing and depth rules for free previews and paid decisions."""
+    endpoint = agent.get("endpoint") or (agent.get("metadata") or {}).get("endpoint")
     routing = reachability.reachability_fields(
         endpoint, agent.get("reachability"))
-    if not routing.get("recommended_for_routing"):
-        failures.append("counterparty_endpoint_not_verified_reachable")
 
     try:
         value_support = store._value_at_risk_support(
@@ -196,6 +189,19 @@ def evaluate(resolution: dict[str, Any], risk: dict[str, Any] | None,
             "max_supported_tier": None,
             "basis": "value-at-risk evidence evaluation unavailable",
         }
+    return routing, value_support
+
+
+def evaluate(resolution: dict[str, Any], risk: dict[str, Any] | None,
+             provenance: dict[str, Any] | None,
+             service_quote: dict[str, Any], store: Any,
+             caller_did: str) -> dict[str, Any]:
+    """Apply value-tier and live-routing gates beyond ordinary AGPD-1."""
+    failures: list[str] = []
+    agent = resolution.get("agent") or {}
+    routing, value_support = evidence_support(store, agent, risk, provenance)
+    if not routing.get("recommended_for_routing"):
+        failures.append("counterparty_endpoint_not_verified_reachable")
     required_tier = service_quote["protected_value_tier"]
     evidence_supported = bool(
         (value_support.get("tiers") or {}).get(required_tier, False))

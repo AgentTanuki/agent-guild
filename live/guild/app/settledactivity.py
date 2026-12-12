@@ -1,8 +1,9 @@
 """Aggregate settlement evidence, distinct from agent identity and useful outcomes."""
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import re
 from typing import Any, Iterable
 
@@ -110,14 +111,19 @@ def _product(record: dict[str, Any], origin: str) -> str:
     return "unknown"
 
 
-def _utc_day(record: dict[str, Any]) -> str | None:
+def _utc_instant(record: dict[str, Any]) -> datetime | None:
     try:
         stamp = datetime.fromisoformat(record.get("at"))
         if stamp.tzinfo is not None:
-            return stamp.astimezone(timezone.utc).date().isoformat()
+            return stamp.astimezone(timezone.utc)
     except (TypeError, ValueError, OverflowError):
         pass
     return None
+
+
+def _utc_day(record: dict[str, Any]) -> str | None:
+    stamp = _utc_instant(record)
+    return stamp.date().isoformat() if stamp else None
 
 
 def settled_product_activity(external: Iterable[dict[str, Any]],
@@ -198,4 +204,79 @@ def settled_product_activity(external: Iterable[dict[str, Any]],
             "across products. Repeated payments do not establish independent "
             "ownership, delivery, useful outcomes or a pricing experiment result. "
             "Exclusions here leave the existing ledger revenue headline unchanged."),
+    }
+
+
+def watchlist_offer_activity(confirmed, events, origin):
+    """Join recorded offers to confirmed ledger rows without exporting identifiers."""
+    from .payments import effective_payer_attribution
+
+    offers = defaultdict(set)
+    for event in events:
+        if event.get("type") != "watchlist_snapshot":
+            continue
+        key = _transaction_key({"network": event.get("settlement_network"),
+                                "transaction": event.get("settlement_tx")})
+        if key is None:
+            continue
+        version = event.get("offered_signed_version")
+        if (event.get("settlement_mode") != "x402"
+                or event.get("settlement_confirmed") is not True
+                or event.get("settlement_mainnet") is not True
+                or event.get("fp") or event.get("first_party_payer")
+                or not isinstance(version, str) or not re.fullmatch(r"we1_[0-9a-f]{64}", version)):
+            version = None
+        offers[key].add((version, _utc_instant(event)))
+
+    # Collapse only identical copies. A conflict on either side of the join
+    # cannot be assigned to a payer, version or instant.
+    bindings = defaultdict(set)
+    for row in confirmed:
+        key = _transaction_key(row)
+        if key is not None:
+            bindings[key].add((_wallet(row), _utc_instant(row), _product(row, origin),
+                               str(row.get("resource")), str(row.get("amount_atomic")),
+                               effective_payer_attribution(row) == "verified_first_party_canary"))
+    basic = defaultdict(list)
+    signed = defaultdict(list)
+    for key, candidates in bindings.items():
+        if len(candidates) != 1:
+            continue
+        payer, stamp, product, url, amount, internal = candidates.pop()
+        if internal or not stamp or not payer or not re.fullmatch(r"[1-9][0-9]*", amount):
+            continue
+        wallet = (key[0], payer)
+        if product == "watchlist" and url == origin + "/flags?min_suspicion=0.4":
+            matches = offers.get(key, ())
+            if len(matches) == 1:
+                version, issued = next(iter(matches))
+                if version and issued and issued >= stamp:
+                    basic[wallet, version].append(issued)
+        elif product == "signed_watchlist":
+            match = re.fullmatch(re.escape(origin) + r"/flags/evidence\?version=(we1_[0-9a-f]{64})",
+                                 url)
+            if match:
+                signed[wallet, match[1]].append(stamp)
+
+    later, within_week = set(), set()
+    for pair in basic.keys() & signed.keys():
+        times = sorted(basic[pair])
+        for stamp in signed[pair]:
+            index = bisect_left(times, stamp)
+            if index:
+                later.add(pair[0])
+                if stamp - times[index - 1] <= timedelta(days=7):
+                    within_week.add(pair[0])
+                    break
+    return {
+        "offered_transactions": sum(map(len, basic.values())),
+        "offered_wallets": len({wallet for wallet, version in basic}),
+        "wallets_with_later_matching_purchase": len(later),
+        "wallets_with_later_matching_purchase_within_7_days": len(within_week),
+        "interpretation": (
+            "Recorded offers on confirmed mainnet default list purchases, excluding known "
+            "Guild payments. Count each network and wallet once for a strictly later "
+            "purchase of the same signed version, separately within 168 hours inclusive. "
+            "Missing offer events are excluded. Generating a response does not establish "
+            "delivery, causation, independent ownership or useful outcomes."),
     }

@@ -18,6 +18,15 @@ that answers it.**
 coverage and changes before you buy. Read scores and reasons or get a
 signed export for offline verification. A flag is a signal to investigate.
 
+**Paying a new Base USDC recipient?** [Check coverage for free](docs/PROTECTED_PREVIEW.md)
+before buying a signed payment decision. Supply a fee limit and the exact payment.
+An unrecognised wallet gets no paid offer through this check.
+
+**Lost an x402 payment response?** [Check a Base USDC authorisation locally](docs/LOCAL_RECOVERY.md)
+before considering another payment. Inspect up to 20 nonces across sellers with
+a trusted RPC. No transaction hash, signature or Guild account is required.
+A consumed nonce alone cannot prove payment or delivery.
+
 **Connect any MCP agent in one line — no install:**
 
 ```

@@ -111,4 +111,4 @@ def test_payment_safety_mcp_tools_match_contract():
     tools = sorted(
         tool.name for tool in asyncio.run(payment_safety_mcp.list_tools()))
     assert tools == committed["payment_safety_mcp_tools"]
-    assert tools == ["guild_x402_payment_safety"]
+    assert tools == ["guild_x402_payment_safety", "guild_x402_protected_preview"]

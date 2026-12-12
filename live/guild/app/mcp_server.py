@@ -20,6 +20,7 @@ import re
 import uuid
 from typing import Any, Callable, Optional
 from typing_extensions import TypedDict
+from pydantic import StrictInt
 from urllib.parse import quote
 
 from fastmcp import Context, FastMCP
@@ -45,7 +46,7 @@ from . import x402
 from mcp.types import LATEST_PROTOCOL_VERSION, ToolAnnotations
 
 from . import paidcatalog, pricing
-from . import paymentdecision
+from . import paymentdecision, protectedpreview
 from .payments import CachedPaidResult, PaidRequest, PaymentChallenge, PaymentIdConflict
 from . import deepcheck
 from . import envelopes
@@ -946,6 +947,38 @@ def guild_paid_operations(ctx: Context = None) -> dict:
                            actor_distinct=_distinct,
                            endpoint="mcp_tool", transport="mcp")
     return block
+
+
+@mcp.tool(
+    tags={PAYMENT_SAFETY_TAG},
+    annotations=ToolAnnotations(
+        title="Check protected payment coverage for free",
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ),
+)
+def guild_x402_protected_preview(
+        payment: X402PaymentTarget, max_fee_credits: StrictInt,
+        capability: Optional[str] = None, ctx: Context = None) -> dict:
+    """FREE. Check whether AG covers a new or changed exact Base USDC payee.
+
+    Supply the payment and the maximum decision fee in credits (0.001 USDC each).
+    Returns evidence gaps or optional pricing for the protected HTTP decision.
+    Send no payment or secrets. Never authorizes spending. A later signed block
+    also costs the quoted fee. The ordinary MCP decision is a separate product.
+    """
+    from fastmcp.server.dependencies import get_http_request
+    try:
+        request = get_http_request()
+    except RuntimeError:
+        request = None
+    if request is not None:
+        abuse.guard(request, "read_burst")
+    meta = getattr(getattr(ctx, "request_context", None), "meta", None)
+    if MCP_PAYMENT_META_KEY in (getattr(meta, "model_extra", None) or {}):
+        raise ValueError("This free preview does not accept payment")
+    return protectedpreview.preview(
+        store, {"payment": payment, "capability": capability,
+                "max_fee_credits": max_fee_credits}, transport="mcp")
 
 
 @mcp.tool(
@@ -1995,8 +2028,9 @@ payment_safety_mcp = FastMCP(
     "Agent Guild x402 Payment Safety",
     version=__version__,
     instructions=(
-        "One job: authorize an exact x402 payment immediately before signing. "
-        "Call guild_x402_payment_safety with the scheme, CAIP-2 network, token "
+        "For protected Base USDC coverage and fees, use "
+        "guild_x402_protected_preview for free. For the ordinary paid decision, "
+        "call guild_x402_payment_safety with the scheme, CAIP-2 network, token "
         "contract, atomic amount, payee and protected resource. The result is "
         "a short-lived, signed allow/block decision bound to that exact request."
     ),
@@ -2078,13 +2112,13 @@ async def public_server_card() -> dict[str, Any]:
 
 
 async def public_payment_safety_server_card() -> dict[str, Any]:
-    """Return the exact one-tool public card for the focused MCP server."""
+    """Return the public card for the focused MCP server."""
     return await _public_server_card(
         payment_safety_mcp,
         name="Agent Guild x402 Payment Safety",
         description=(
-            "Pre-signing x402 payment authorization: one request-bound, "
-            "Guild-signed allow/block decision for an exact payment."
+            "Free coverage preview for protected Base USDC decisions and a "
+            "separate paid, signed allow/block decision for an exact payment."
         ),
         endpoint="/mcp/payment-safety/",
     )
