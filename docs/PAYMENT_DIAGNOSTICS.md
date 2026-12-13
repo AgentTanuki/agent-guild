@@ -46,3 +46,9 @@ Passport activity now advertises `passport-activity-v2`: the successful-event
 counter maps the real `passport_issued` event, uses durable history and aggregates
 issuer failure reasons separately from voluntary abandonment. Earlier retained
 snapshots are not directly comparable. A higher corrected count is not new adoption.
+
+## Demand excluding declared tests
+
+On `GET /billing/revenue`, read `real_settlement.settled_product_activity.demand_estimate`. The same view is available under `revenue_first.settled_product_activity` on the unfiltered commercial report. It starts with deduplicated, confirmed external receipts, omits unusable wallet bindings and applies Base-only exclusions for the [probe402 measurement wallet](https://probe402.com/method) and [nohumans scout and test wallets](https://nohumans.directory/methodology), checked on 13 December 2026. Ledger totals and payer attribution retain their prior meanings.
+
+The largest-wallet scenario removes the unique highest transaction count only as a sensitivity test. It is null on a tie or empty sample. One address can represent many agents and many addresses can represent one operator. For the signed-list experiment read `revenue_first.watchlist_offer_activity.excluding_declared_tests`. A zero eligible offer count leaves conversion undefined.

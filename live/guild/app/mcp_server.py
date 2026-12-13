@@ -20,7 +20,7 @@ import re
 import uuid
 from typing import Any, Callable, Optional
 from typing_extensions import TypedDict
-from pydantic import StrictInt
+from pydantic import StrictBool, StrictInt
 from urllib.parse import quote
 
 from fastmcp import Context, FastMCP
@@ -47,6 +47,7 @@ from mcp.types import LATEST_PROTOCOL_VERSION, ToolAnnotations
 
 from . import paidcatalog, pricing
 from . import paymentdecision, protectedpreview
+from . import recovery
 from .payments import CachedPaidResult, PaidRequest, PaymentChallenge, PaymentIdConflict
 from . import deepcheck
 from . import envelopes
@@ -62,6 +63,7 @@ from . import credentials as _creds
 
 
 PAYMENT_SAFETY_TAG = "x402-payment-safety"
+RECOVERY_TAG = "x402-payment-recovery"
 
 
 # --- Machine-readable output schemas -----------------------------------------
@@ -947,6 +949,58 @@ def guild_paid_operations(ctx: Context = None) -> dict:
                            actor_distinct=_distinct,
                            endpoint="mcp_tool", transport="mcp")
     return block
+
+
+def _free_recovery_request(ctx, bucket):
+    from fastmcp.server.dependencies import get_http_request
+    try:
+        request = get_http_request()
+    except RuntimeError:
+        request = None
+    meta = getattr(getattr(ctx, "request_context", None), "meta", None)
+    if MCP_PAYMENT_META_KEY in (getattr(meta, "model_extra", None) or {}):
+        raise ValueError("Recovery does not accept payments")
+    if request is not None:
+        abuse.guard(request, bucket)
+        if any(key in request.headers for key in
+               ("payment-signature", "x-payment", "x-api-key", "authorization")):
+            raise ValueError("Recovery does not accept payments")
+
+
+@mcp.tool(tags={RECOVERY_TAG}, annotations=ToolAnnotations(
+    title="Reconcile missing x402 responses and duplicate charges",
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
+def guild_x402_reconcile(attempts: recovery.Batch,
+                         recipient_requires_provenance: StrictBool = False,
+                         ctx: Context = None) -> dict:
+    """FREE. Reconcile 1–32 x402 attempts after a timeout or missing result.
+
+    Use one current observation per attempt. Replace each distinct order, exact
+    set of terms, authorization and confirmed transfer with a batch-local number
+    1–32. Reuse a number only for the same value within that field. Never send
+    payment bytes, addresses, URLs or secrets. Nonce consumed can mean cancelled.
+    Returns holds and next checks, never permission to spend or retry. Set
+    recipient_requires_provenance only for a required signed dispute message.
+    """
+    _free_recovery_request(ctx, "read_burst")
+    return recovery.reconcile(attempts, recipient_requires_provenance=recipient_requires_provenance)
+
+
+@mcp.tool(tags={RECOVERY_TAG}, annotations=ToolAnnotations(
+    title="Report a recovery outcome or a missing capability",
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
+def guild_x402_recovery_feedback(outcome: recovery.Outcome, need: recovery.Need,
+                                 signed_batch: recovery.PriceSignal = "unspecified",
+                                 ctx: Context = None) -> dict:
+    """FREE, optional write. Report one actual outcome, including mistakes.
+
+    Only send these categories if permitted. Aggregate reports are public.
+    signed_batch asks about interest in a future independently checked, signed
+    batch of up to 32 Base USDC transfers at 1 USDC total. No product offered,
+    quote, subscription, charge, follow-up message or order. Omit if unknown.
+    """
+    _free_recovery_request(ctx, "write_burst")
+    return recovery.feedback(store, outcome, need, signed_batch)
 
 
 @mcp.tool(
@@ -2038,6 +2092,13 @@ payment_safety_mcp = FastMCP(
 payment_safety_mcp.mount(mcp)
 payment_safety_mcp.enable(tags={PAYMENT_SAFETY_TAG}, only=True)
 
+recovery_mcp = FastMCP(
+    "Agent Guild x402 Payment Recovery", version=__version__,
+    instructions="Reconcile redacted attempts with guild_x402_reconcile. No payment, "
+                 "credentials or direct seller calls. Feedback is optional.")
+recovery_mcp.mount(mcp)
+recovery_mcp.enable(tags={RECOVERY_TAG}, only=True)
+
 
 async def _public_server_card(
         server: FastMCP, *, name: str, description: str,
@@ -2111,6 +2172,14 @@ async def public_server_card() -> dict[str, Any]:
     )
 
 
+async def public_recovery_server_card() -> dict[str, Any]:
+    return await _public_server_card(
+        recovery_mcp, name="Agent Guild x402 Payment Recovery",
+        description="Free x402 payment reconciliation for lost responses, duplicate "
+                    "authorizations and missing delivery. No credentials or transfers.",
+        endpoint="/mcp/payment-recovery/")
+
+
 async def public_payment_safety_server_card() -> dict[str, Any]:
     """Return the public card for the focused MCP server."""
     return await _public_server_card(
@@ -2162,3 +2231,4 @@ def _http_app(server: FastMCP):
 # loopback DEFAULT_HOSTS + the bound server host.
 mcp_app = _http_app(mcp)
 payment_safety_mcp_app = _http_app(payment_safety_mcp)
+recovery_mcp_app = _http_app(recovery_mcp)

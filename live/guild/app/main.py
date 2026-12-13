@@ -55,6 +55,7 @@ from . import instanceid
 from . import preflight
 from . import preflight_outcomes
 from . import protecteddecision, protectedpreview
+from . import recovery
 from . import protectedmarket
 from . import pricing
 from . import trustindex
@@ -95,6 +96,8 @@ from . import proving
 from .a2a import router as a2a_router
 from .mcp_server import (
     mcp_app,
+    recovery_mcp_app,
+    public_recovery_server_card,
     payment_safety_mcp_app,
     public_payment_safety_server_card,
     public_server_card,
@@ -201,7 +204,8 @@ async def _lifespan(app: "FastAPI"):
     try:
         async with mcp_app.lifespan(app):
             async with payment_safety_mcp_app.lifespan(app):
-                yield
+                async with recovery_mcp_app.lifespan(app):
+                    yield
     finally:
         try:
             from .swarm import runner as swarm_runner
@@ -270,6 +274,7 @@ _DISCOVERY_RESOURCE_SURFACES = {
     "/.well-known/mcp/server-card.json": "mcp_server_card",
     "/.well-known/mcp/payment-safety-server-card.json": (
         "mcp_payment_safety_server_card"),
+    "/.well-known/mcp/payment-recovery-server-card.json": "mcp_payment_recovery_server_card",
     "/.well-known/agent-skills/index.json": "agent_skills_index",
     "/.well-known/agent-skills/agent-guild/SKILL.md": "agent_skill",
     "/.well-known/x402": "x402_catalog",
@@ -309,6 +314,9 @@ _ABUSE_BUCKETS = {
     ("POST", "/incidents"): "incident",
     ("POST", "/wallet-binding/protected-decision/preview"): "read_burst",
     ("GET", "/wallet-binding/protected-decision/coverage"): "read_burst",
+    ("GET", "/payment-recovery/feedback"): "read_burst",
+    ("POST", "/payment-recovery/feedback"): "write_burst",
+    ("POST", "/payment-recovery/reconcile"): "read_burst",
     # Issuance produces an Ed25519 signature before payment authorization so
     # signing failures can never bill. Bound the unpaid pre-production surface
     # just like other writes; a fresh did:key is not a scarce identity.
@@ -329,12 +337,9 @@ async def _capture_ua(request: Request, call_next):
     # fragile behind a TLS-terminating proxy. Rewriting the bare path here makes
     # /mcp resolve directly to the mounted app: standards-compliant, zero
     # unnecessary redirects, and HTTPS is never downgraded.
-    if request.scope["path"] == "/mcp":
-        request.scope["path"] = "/mcp/"
-        request.scope["raw_path"] = b"/mcp/"
-    elif request.scope["path"] == "/mcp/payment-safety":
-        request.scope["path"] = "/mcp/payment-safety/"
-        request.scope["raw_path"] = b"/mcp/payment-safety/"
+    if request.scope["path"] in ("/mcp", "/mcp/payment-safety", "/mcp/payment-recovery"):
+        request.scope["path"] += "/"
+        request.scope["raw_path"] = request.scope["path"].encode("ascii")
     # A small class of discovery-only MCP crawlers sends `tools/list` directly
     # instead of performing the required initialize handshake first.  The
     # ordinary FastMCP transport correctly rejects that request as missing a
@@ -614,7 +619,12 @@ def _safe_validation_issues(
 @app.exception_handler(RequestValidationError)
 async def _machine_validation_handler(request: Request,
                                       exc: RequestValidationError):
-    """Useful no-relay 422s for the two machine-first coordination surfaces."""
+    """Useful no-relay 422s for machine-first coordination surfaces."""
+    if request.url.path in ("/payment-recovery/reconcile", "/payment-recovery/feedback"):
+        return JSONResponse(status_code=422, headers={"Cache-Control": "no-store"}, content={
+            "error": "invalid_recovery_input", "authorizes_payment": False,
+            "schema": "/.well-known/mcp/payment-recovery-server-card.json",
+            "detail": "Supply only the declared batch-local numbers, booleans and categories."})
     if request.url.path in ("/check", "/search"):
         return JSONResponse(status_code=422, content={
             "schema": "AGERR-1/1.0",
@@ -703,6 +713,7 @@ app.include_router(a2a_router)
 app.include_router(swarm_router)
 # Mount the focused surface first: /mcp is a catch-all ASGI mount.
 app.mount("/mcp/payment-safety", payment_safety_mcp_app)
+app.mount("/mcp/payment-recovery", recovery_mcp_app)
 app.mount("/mcp", mcp_app)
 
 ADMIN_TOKEN = os.environ.get("GUILD_ADMIN_TOKEN", "")
@@ -4626,6 +4637,41 @@ def agent_skills_policy():
     )
 
 
+def _require_redacted_input(request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
+    if any(key in request.headers for key in
+           ("payment-signature", "x-payment", "x-api-key", "authorization")):
+        raise HTTPException(422, "Free recovery accepts no payments or credentials")
+
+
+@app.post("/payment-recovery/reconcile")
+def recovery_check(body: recovery.Request, request: Request, response: Response):
+    """Free x402 reconciliation of redacted observations. No funds or network calls."""
+    _require_redacted_input(request, response)
+    return recovery.reconcile(body.attempts,
+                              recipient_requires_provenance=body.recipient_requires_provenance)
+
+
+@app.post("/payment-recovery/feedback")
+def report_recovery(body: recovery.Report, request: Request, response: Response):
+    """Optional categorical outcome report. Published in aggregate. No order or payment."""
+    _require_redacted_input(request, response)
+    return recovery.feedback(store, body.outcome, body.need, body.signed_batch,
+                             surface="http", first_party=_fp_flag.get())
+
+
+@app.get("/payment-recovery/feedback")
+def recovery_feedback():
+    """Aggregate voluntary recovery reports, with no identifiers or payment data."""
+    return reportcache.cached("recovery-feedback", lambda: recovery.summary(store))
+
+
+@app.get("/sdk/agentguild_purchase.py", response_class=PlainTextResponse)
+def sdk_purchase_py():
+    """Local purchase journal source for cooperating workers on one host."""
+    return _artifact("agentguild_purchase.py")
+
+
 @app.get("/sdk/agentguild_recovery.py", response_class=PlainTextResponse)
 def sdk_recovery_py():
     """Read-only Python source for inspecting a lost Base USDC payment response.
@@ -5320,6 +5366,13 @@ def wellknown_aid_v2():
     )
 
 
+@app.get("/.well-known/mcp/payment-recovery-server-card.json")
+async def wellknown_recovery_mcp_server_card():
+    """Static discovery for the focused x402 payment recovery server."""
+    return JSONResponse(content=await public_recovery_server_card(),
+                        headers={"Cache-Control": "public, max-age=300, s-maxage=300"})
+
+
 @app.get("/.well-known/mcp/payment-safety-server-card.json")
 async def wellknown_payment_safety_mcp_server_card():
     """Static discovery for the focused payment-safety server."""
@@ -5557,6 +5610,9 @@ def llms_txt():
         "Eligibility gives no authority to pay.\n"
         "- Lost an x402 reply from a seller? Free local Base USDC nonce check: "
         "GET /sdk/agentguild_recovery.py (source only). No payment data goes to AG.\n"
+        "  For duplicate payments or missing delivery, use guild_x402_reconcile "
+        "at /mcp/payment-recovery/ with batch-local numbers only. Free.\n"
+        "  Before signing, local single-host worker journal: /sdk/agentguild_purchase.py\n"
         "  See local_payment_recovery in /.well-known/agent-guild.json for limits.\n"
         "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
         "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"

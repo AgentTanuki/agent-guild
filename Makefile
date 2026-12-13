@@ -50,7 +50,7 @@ test-kdf: setup
 
 contract: setup
 	cd $(GUILD) && ../../$(VPY) contract/generate.py
-	git diff --exit-code $(GUILD)/contract/contract.json server.json docs/INTERFACE.md \
+	git diff --exit-code $(GUILD)/contract/contract.json server.json registry/ docs/INTERFACE.md \
 	  || (echo "CONTRACT DRIFT: commit the regenerated contract artifacts" && exit 1)
 
 verify-independent: setup

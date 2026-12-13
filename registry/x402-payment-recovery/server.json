@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.AgentTanuki/x402-payment-recovery",
+  "description": "Free x402 payment recovery checks for lost responses, duplicate charges and missing delivery.",
+  "version": "2.10.0",
+  "repository": {
+    "url": "https://github.com/AgentTanuki/agent-guild",
+    "source": "github"
+  },
+  "websiteUrl": "https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "ai.agent-guild/x402-payment-recovery": {
+        "tool": "guild_x402_reconcile",
+        "example": {
+          "attempts": [
+            {
+              "purchase": 1,
+              "terms": 1,
+              "authorization": 1,
+              "settlement": "unknown",
+              "delivered": false
+            }
+          ]
+        },
+        "privacy": "Batch-local integers only. Never send signatures or wallets.",
+        "scope": "Caller observations only. No chain verification, refund or payment.",
+        "local_journal": "https://agent-guild-5d5r.onrender.com/sdk/agentguild_purchase.py",
+        "optional_feedback": "guild_x402_recovery_feedback"
+      }
+    }
+  }
+}

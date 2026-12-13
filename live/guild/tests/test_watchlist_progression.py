@@ -162,3 +162,52 @@ def test_invalid_offer_evidence_is_omitted(store, changes):
     mark_offer(store, row, **changes)
     receipt(store, 2, SIGNED, at=LATER)
     assert counts(store) == (0, 0, 0)
+
+
+PROBE = "0xA19F621581DBc851a21D6179868111709a52aCCC"
+SCOUT = "0x54E163e9B8eDDa194D83F46AdD921bfA5fc5f4E0"
+TEST = "0x2b5586cA1E28b6310Ada60d03Cd432493bEA2C49"
+
+
+def test_exclude_declared_probes_after_dedup_only_in_demand_view(store):
+    for n, wallet in enumerate((SCOUT, PROBE, TEST, WALLET, OTHER), 1):
+        receipt(store, n, payer=wallet, at=START)
+        if wallet != OTHER:
+            receipt(store, n + 10, SIGNED, payer=wallet.lower(), at=LATER, amount_atomic="50000")
+    receipt(store, 1, payer=SCOUT.upper(), at=START)
+    receipt(store, 20, payer=SCOUT, at=START, network="eip155:1")
+    receipt(store, 21, payer="", at=START)
+    before = copy.deepcopy(store.billing_log)
+    totals = report(store)
+    assert totals["by_product"]["watchlist"]["transactions"] == 7
+    d = totals["demand_estimate"]
+    assert d["transactions"] == 4 and d["distinct_wallets"] == 3
+    assert d["revenue_usd"] == 0.065
+    assert d["by_product"]["signed_watchlist"]["transactions"] == 1
+    assert d["excluded"] == {
+        "probe402": {"transactions": 2, "revenue_usd": 0.055},
+        "nohumans": {"transactions": 4, "revenue_usd": 0.11},
+        "unusable_binding": {"transactions": 1, "revenue_usd": 0.005}}
+    assert d["largest_wallet_transactions"] == 2
+    assert d["without_unique_largest_wallet_by_count"] == {"transactions": 2, "revenue_usd": 0.01}
+    assert activity(store)["offered_transactions"] == 6
+    assert activity(store)["excluding_declared_tests"] == {
+        "offered_transactions": 3, "offered_wallets": 3,
+        "wallets_with_later_matching_purchase": 1,
+        "wallets_with_later_matching_purchase_within_7_days": 1}
+    assert store.billing_log == before
+    assert all(addr.lower() not in json.dumps([d, activity(store)]).lower()
+               for addr in [SCOUT, PROBE, TEST, OTHER, WALLET])
+
+
+def test_no_arbitrary_leader_or_eligibility_from_conflicts(store):
+    assert report(store)["demand_estimate"]["without_unique_largest_wallet_by_count"] is None
+    receipt(store, 1, payer=SCOUT, at=START)
+    receipt(store, 1, payer=OTHER, at=START)
+    receipt(store, 2, payer=WALLET, at=START)
+    receipt(store, 3, payer=OTHER, at=START, amount_atomic="10000")
+    d = report(store)["demand_estimate"]
+    assert d["transactions"] == 2 and d["excluded"] == {}
+    assert d["largest_wallet_transactions"] == 1
+    assert d["without_unique_largest_wallet_by_count"] is None
+    assert activity(store)["excluding_declared_tests"]["offered_transactions"] == 2

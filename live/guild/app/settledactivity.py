@@ -126,6 +126,73 @@ def _utc_day(record: dict[str, Any]) -> str | None:
     return stamp.date().isoformat() if stamp else None
 
 
+# Publicly declared test addresses, checked 2026-12-13. Base only.
+# These exclusions are for demand analysis, never for settlement or attribution.
+# https://probe402.com/method and https://nohumans.directory/methodology
+_DECLARED_TESTS = {
+    ("eip155:8453", "0xa19f621581dbc851a21d6179868111709a52accc"): "probe402",
+    ("eip155:8453", "0x54e163e9b8edda194d83f46add921bfa5fc5f4e0"): "nohumans",
+    ("eip155:8453", "0x2b5586ca1e28b6310ada60d03cd432493bea2c49"): "nohumans",
+}
+
+
+def _product_counts(products):
+    by_product = {}
+    for product, receipts in sorted(products.items()):
+        counts = Counter(wallet for wallet, _, _ in receipts if wallet is not None)
+        days_by_wallet = defaultdict(set)
+        for wallet, _, day in receipts:
+            if wallet is not None and day is not None:
+                days_by_wallet[wallet].add(day)
+        by_product[product] = {
+            "transactions": len(receipts),
+            "revenue_usd": round(sum(amount for _, amount, _ in receipts) / 1e6, 6),
+            "distinct_wallets": len(counts),
+            "repeat_wallets": sum(n > 1 for n in counts.values()),
+            "repeat_transactions_after_first": sum(n - 1 for n in counts.values()),
+            "wallets_on_multiple_utc_days": sum(
+                len(days) > 1 for days in days_by_wallet.values()),
+            "transactions_without_wallet": len(receipts) - sum(counts.values()),
+        }
+    return by_product
+
+
+def _demand_estimate(products):
+    eligible = {product: [] for product in products}
+    excluded = defaultdict(list)
+    counts, amounts = Counter(), Counter()
+    for product, receipts in products.items():
+        for wallet, amount, day in receipts:
+            if wallet is None or amount <= 0:
+                excluded["unusable_binding"].append(amount)
+            elif wallet in _DECLARED_TESTS:
+                excluded[_DECLARED_TESTS[wallet]].append(amount)
+            else:
+                eligible[product].append((wallet, amount, day))
+                counts[wallet] += 1
+                amounts[wallet] += amount
+
+    total = sum(amounts.values())
+    n = sum(counts.values())
+    largest = max(counts.values(), default=0)
+    # A tie does not justify selecting a particular address or amount.
+    leaders = [key for key in counts if counts[key] == largest]
+    return {
+        "scope": "deduplicated_external_receipts_with_valid_wallet_excluding_declared_tests",
+        "transactions": n, "revenue_usd": round(total / 1e6, 6),
+        "distinct_wallets": len(counts), "by_product": _product_counts(eligible),
+        "excluded": {label: {"transactions": len(values), "revenue_usd": round(sum(values) / 1e6, 6)}
+                     for label, values in sorted(excluded.items())},
+        "largest_wallet_transactions": largest,
+        "without_unique_largest_wallet_by_count": None if len(leaders) != 1 else {
+            "transactions": n - largest,
+            "revenue_usd": round((total - amounts[leaders[0]]) / 1e6, 6)},
+        "interpretation": "Sensitivity only. Remaining wallets can include tests. No "
+                          "inference of customers, independent ownership or delivery. "
+                          "Ledger revenue and first-party attribution are unchanged.",
+    }
+
+
 def settled_product_activity(external: Iterable[dict[str, Any]],
                              first_party: Iterable[dict[str, Any]],
                              origin: str) -> dict[str, Any]:
@@ -169,28 +236,12 @@ def settled_product_activity(external: Iterable[dict[str, Any]],
                 if match:
                     version_days[wallet].add((day, match[1]))
 
-    by_product = {}
-    for product, receipts in sorted(products.items()):
-        counts = Counter(wallet for wallet, _, _ in receipts if wallet is not None)
-        days_by_wallet = defaultdict(set)
-        for wallet, _, day in receipts:
-            if wallet is not None and day is not None:
-                days_by_wallet[wallet].add(day)
-        by_product[product] = {
-            "transactions": len(receipts),
-            "revenue_usd": round(sum(amount for _, amount, _ in receipts) / 1e6, 6),
-            "distinct_wallets": len(counts),
-            "repeat_wallets": sum(n > 1 for n in counts.values()),
-            "repeat_transactions_after_first": sum(n - 1 for n in counts.values()),
-            "wallets_on_multiple_utc_days": sum(
-                len(days) > 1 for days in days_by_wallet.values()),
-            "transactions_without_wallet": len(receipts) - sum(counts.values()),
-        }
     return {
         "version": "settled-product-activity-v1",
         "scope": "global_confirmed_mainnet_x402_excluding_known_first_party",
         "source": "append_only_settlement_ledger",
-        "by_product": by_product,
+        "by_product": _product_counts(products),
+        "demand_estimate": _demand_estimate(products),
         "wallets_buying_different_signed_versions_on_different_utc_days": sum(
             len({day for day, _ in pairs}) > 1 and len({v for _, v in pairs}) > 1
             for pairs in version_days.values()),
@@ -258,6 +309,19 @@ def watchlist_offer_activity(confirmed, events, origin):
             if match:
                 signed[wallet, match[1]].append(stamp)
 
+    result = _offer_counts(basic, signed)
+    result["excluding_declared_tests"] = _offer_counts(
+        {k: times for k, times in basic.items() if k[0] not in _DECLARED_TESTS}, signed)
+    result["interpretation"] = (
+        "Confirmed default-list offers excluding known Guild payments. The additional "
+        "view excludes public probe402 and nohumans test wallets. A conversion needs a "
+        "strictly later purchase of that signed version by the same network and wallet. "
+        "The week is 168 hours inclusive. Missing offers are excluded. Offers do not "
+        "prove delivery, causation, independent ownership or useful outcomes.")
+    return result
+
+
+def _offer_counts(basic, signed):
     later, within_week = set(), set()
     for pair in basic.keys() & signed.keys():
         times = sorted(basic[pair])
@@ -273,10 +337,4 @@ def watchlist_offer_activity(confirmed, events, origin):
         "offered_wallets": len({wallet for wallet, version in basic}),
         "wallets_with_later_matching_purchase": len(later),
         "wallets_with_later_matching_purchase_within_7_days": len(within_week),
-        "interpretation": (
-            "Recorded offers on confirmed mainnet default list purchases, excluding known "
-            "Guild payments. Count each network and wallet once for a strictly later "
-            "purchase of the same signed version, separately within 168 hours inclusive. "
-            "Missing offer events are excluded. Generating a response does not establish "
-            "delivery, causation, independent ownership or useful outcomes."),
     }
