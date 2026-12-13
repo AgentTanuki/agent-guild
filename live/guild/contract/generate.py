@@ -250,6 +250,10 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "privacy": "Batch-local integers only. Never send signatures or wallets.",
                     "scope": "Caller observations only. No chain verification, refund or payment.",
                     "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "receiver_handoff": {
+                        "source": s["host"] + "/sdk/agentguild_handoff.py",
+                        "example": s["host"] + "/payment-recovery/handoff",
+                        "scope": "Lost task ID. Caller key lookup requires seller support."},
                     "local_transfer_lookup": {
                         "source": s["host"] + "/sdk/agentguild_recovery.py",
                         "function": "locate_transfer",
@@ -497,6 +501,9 @@ def derived_interface_md(contract: dict) -> str:
 def main(write: bool = True) -> dict:
     contract = build_contract()
     if write:
+        from app.artifacts.agentguild_handoff import rehearsal
+        example = HERE.parent / "app" / "artifacts" / "handoff-example.json"
+        example.write_text(json.dumps(rehearsal(), indent=2, sort_keys=True) + "\n")
         (HERE / "contract.json").write_text(
             json.dumps(contract, indent=1, sort_keys=True) + "\n")
         (REPO / "server.json").write_text(

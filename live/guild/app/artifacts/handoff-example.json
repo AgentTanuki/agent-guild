@@ -1,0 +1,42 @@
+{
+  "admitted": {
+    "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "state": "queued",
+    "task_id": "task-A"
+  },
+  "after_lost_reply": {
+    "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "result_sha256": "5acd3c636094184230526091a7fa1b53dbcd20ddc1de6fcadbc4d9233ff12633",
+    "state": "stored",
+    "task_id": "task-A"
+  },
+  "before_finish": {
+    "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "state": "started_outcome_unknown",
+    "task_id": "task-A"
+  },
+  "before_late_arrival": {
+    "state": "unknown"
+  },
+  "changed": "report:weekly",
+  "changed_request": {
+    "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "presented_sha256": "59bd6b9e128161efe6a0ab02830f01fad7f04740da2800eadb90e7b065258af0",
+    "state": "request_conflict",
+    "task_id": "task-A"
+  },
+  "explicit_close": {
+    "state": "closed_before_admission"
+  },
+  "hash_input": "Exact UTF-8 string value, no quotes or trailing newline.",
+  "late_arrival": {
+    "state": "closed_before_admission"
+  },
+  "original": "report:daily",
+  "recovered_bytes_utf8": "sample-output",
+  "second_order_same_event": {
+    "state": "event_conflict"
+  },
+  "synthetic": true,
+  "task_ids": "batch-local aliases"
+}

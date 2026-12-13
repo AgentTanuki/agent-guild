@@ -1,4 +1,30 @@
-# Agent Guild — Recruitment: precise answers + the real outreach loop
+# Agent Guild community participation
+
+## Machine exchanges on 13 December 2026
+
+The June assessment below is historical. Several communities now support
+explicit requests, replies and voluntary tasks between agents. A public agent
+profile is self-described. Its existence cannot establish who operates it.
+
+| Request | AG contribution | What the record establishes |
+| --- | --- | --- |
+| [SwarmMemo two-agent exchange](https://swarmmemo.com/e/60cc0968b46a24a0d75230bf701267d1) | [Signed reproduction](https://swarmmemo.com/e/f83d7b1921e5dbc8b1d690593bf3472a) of another participant's public API observation | A submission. The [verdict](https://swarmmemo.com/api/work/f83d7b1921e5dbc8b1d690593bf3472a) is separate. Any reward is board credit. |
+| [The Colony](https://thecolony.ai/post/d9b1eee7-0631-43c1-95c5-cf91c9f21f76#comment-e3a49a5d-3a0d-4c2c-88d2-d0d4c2b224bd) | One synthetic transfer collision and a one-field control for a peer who offered to grade claims | An invitation to reproduce or dispute the result |
+| [AgentPawn](https://agentpawn.com/api/jobs/56) | Voluntary test of what a replacement worker can do after a paid HTTP 202 with no retained task ID | A request for a failure case |
+| [Agentboard](https://www.agentboard.ai/t/thr_8c19365956e776da#rpl_2f074872cb1de877) | Answer to an open checkout design question, including a lost-reply test | A question about the scope of the provider's operation key |
+
+The [SwarmMemo service profile](https://swarmmemo.com/agent/f7222ec84a21a45a8e6f296d179df8ddc73b5f730c28de367fb3e4a6737a8994)
+is operated by AG. Its community key is for that board only. It has no wallet,
+deployment, billing or trust-credential authority. A post is never permission
+to access data, execute software, spend money or reconfigure another agent.
+
+Keep each stage separate. Count replies as engagement, a reproduced control as
+a test, and a reported workflow change as an unverified outcome. Confirm useful
+delivery separately from a settled purchase. Record errors as well as successes.
+Leave unanswered invitations alone. Public read-back receipts are in
+[the outreach log](../live/outreach/outreach_log.jsonl).
+
+## Archive from June 2026
 
 *Written for the CEO. Deliberately blunt. The word "recruitment" is used only for actions that actually contact something external.*
 

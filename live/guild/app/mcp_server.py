@@ -980,7 +980,9 @@ def guild_x402_reconcile(attempts: recovery.Batch,
     1–32. Reuse a number only for the same value within that field. Never send
     payment bytes, addresses, URLs or secrets. Nonce consumed can mean cancelled.
     Optional response_state distinguishes 202 pending, 4xx, 5xx and missing
-    status. For lost Base USDC receipts see the local transfer lookup in the result.
+    status. For a lost task ID, job_lookup describes an authenticated read path
+    or the last observation, never the actual ID. Use inconclusive on a miss.
+    For lost Base USDC receipts see the local transfer lookup in the result.
     Returns holds and next checks, never permission to spend or retry. Set
     recipient_requires_provenance only for a required signed dispute message.
     """
@@ -996,7 +998,8 @@ def guild_x402_recovery_feedback(outcome: recovery.Outcome, need: recovery.Need,
                                  ctx: Context = None) -> dict:
     """FREE, optional write. Report one actual outcome, including mistakes.
 
-    Only send these categories if permitted. Aggregate reports are public.
+    Only send these categories if permitted. Skip examples and rehearsals.
+    Aggregate reports are public.
     signed_batch asks about interest in a future independently checked, signed
     batch of up to 32 Base USDC transfers at 1 USDC total. No product offered,
     quote, subscription, charge, follow-up message or order. Omit if unknown.

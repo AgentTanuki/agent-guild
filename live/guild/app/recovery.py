@@ -10,9 +10,11 @@ from . import pricing, x402
 Ref = Annotated[int, Field(strict=True, ge=1, le=32)]
 Outcome = Literal["recovered_original", "still_missing", "already_delivered",
                   "duplicate_charge", "blocked_valid_recovery", "incorrect_advice",
-                  "located_transfer", "located_cancellation", "job_completed", "unresolved"]
+                  "located_transfer", "located_cancellation", "job_completed", "unresolved",
+                  "found_job_by_client_key", "rejected_mismatched_job"]
 Need = Literal["none", "seller_replay", "settlement_proof", "refund_evidence",
-               "shared_journal", "signed_batch", "other_rail", "job_status", "complex_receipt"]
+               "shared_journal", "signed_batch", "other_rail", "job_status", "complex_receipt",
+               "lookup_by_client_key", "stored_result", "request_binding"]
 PriceSignal = Literal["unspecified", "free_only", "would_request_1_usdc_quote"]
 EVENT = "x402_recovery_feedback"
 CONTRACT = "agent-guild/x402-recovery/v1"
@@ -31,6 +33,12 @@ class Attempt(BaseModel):
         default="unspecified",
         description="Observed HTTP result if known. Use accepted_pending for 202, "
                     "request_error for 4xx, server_error for 5xx. A missing status is inconclusive.")
+    job_lookup: Literal["unspecified", "task_id", "client_key", "unavailable",
+                        "inconclusive", "conflict"] = Field(
+        default="unspecified",
+        description="Verified seller status path or last observation. client_key means the "
+                    "original seller supports lookup by a retained caller key. Use inconclusive "
+                    "for a miss or failed read. Never send actual IDs, keys or URLs.")
     transfer: Ref | None = Field(default=None, description="Unique confirmed transfer, not a tx hash")
     original_retained: StrictBool = False
     seller_replay_verified: StrictBool = False
@@ -69,14 +77,25 @@ def _decide(rows, reused):
         alerts.append("inconsistent_evidence")
 
     states = {r.response_state for r in rows}
+    lookup = {r.job_lookup for r in rows}
+    if "conflict" in lookup:
+        alerts.append("job_binding_conflict")
     # Keep settlement and fulfillment separate. A pending job or a rejected
     # request calls for different handling even with verified seller replay.
     follow_up = None
     if not any(r.delivered for r in rows):
-        if "accepted_pending" in states:
-            follow_up = "check_existing_job"
-        elif "request_error" in states:
+        if "request_error" in states and "accepted_pending" not in states:
             follow_up = "check_original_request"
+        elif "inconclusive" in lookup:
+            follow_up = "hold_for_late_result"
+        elif "task_id" in lookup:
+            follow_up = "check_existing_job"
+        elif "client_key" in lookup:
+            follow_up = "lookup_by_client_key"
+        elif "unavailable" in lookup:
+            follow_up = "hold_without_lookup"
+        elif "accepted_pending" in states:
+            follow_up = "check_existing_job"
         elif states.intersection({"no_http_status", "empty_body"}):
             follow_up = "check_delivery_status"
     if alerts:
@@ -130,8 +149,17 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
                               "purpose": "Report an outcome or missing capability. No purchase."},
     }
     guidance = {
-        "check_existing_job": "Accepted work may still complete. Check the existing job through "
-                              "the seller's trusted status route. Never resubmit the job.",
+        "check_existing_job": "Check the original seller's authenticated read-only status by task ID. "
+                              "If the ID was lost, only use a documented lookup by the original "
+                              "client key. Otherwise hold. Never resubmit the job.",
+        "lookup_by_client_key": "Use the original seller's authenticated status lookup with your "
+                                "original caller identity, operation key and request fingerprint. "
+                                "Verify the binding and result locally. Never send a new order.",
+        "hold_without_lookup": "No verified read path. Preserve the original order and evidence. "
+                               "A local fingerprint alone cannot prove what the seller did.",
+        "hold_for_late_result": "A missing record, timeout or stale status cannot rule out a late "
+                                "commit. Hold and consult the seller's authoritative record. "
+                                "Never turn a miss into permission to pay or retry.",
         "check_original_request": "Compare the original request to the seller contract locally. "
                                   "A rejection does not establish seller fault. Do not change and resend.",
         "check_delivery_status": "A missing or empty reply is inconclusive. Check saved results or an "
@@ -140,6 +168,12 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
     checks = {d.get("delivery_check") for d in decisions}
     if any(checks):
         response["delivery_guidance"] = {k: v for k, v in guidance.items() if k in checks}
+    if any(checks) or any("job_binding_conflict" in d["alerts"] for d in decisions):
+        response["local"]["receiver_handoff"] = x402.handoff_guide()
+    if any("job_binding_conflict" in d["alerts"] for d in decisions):
+        response.setdefault("delivery_guidance", {})["job_binding_conflict"] = (
+            "Hold. Compare the original and presented request digests, task and caller locally. "
+            "Do not accept an unrelated job or change the operation key.")
     if any(d["action"] in ("check_authorization_locally", "distinguish_transfer_from_cancellation",
                            "hold_and_compare_receipts") for d in decisions):
         response["local"]["base_usdc_transfer_lookup"] = x402.local_transfer_guide()
@@ -158,6 +192,31 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
                      "No settlement evidence, refund or delivery guarantee.",
         }
     return response
+
+
+def handoff_example(trace: dict) -> dict:
+    """Published synthetic transcript and free controls. No customer lookup here."""
+    queued = dict(purchase=1, terms=1, authorization=1, settlement="confirmed",
+                  transfer=1, delivered=False, response_state="accepted_pending")
+    variants = [
+        ("client_key", "lookup_by_client_key"),
+        ("unavailable", "hold_without_lookup"),
+        ("inconclusive", "hold_for_late_result"),
+        ("conflict", "hold_and_compare_receipts"),
+    ]
+    return {
+        "contract": "agent-guild/handoff-example/v1", "cost_credits": 0,
+        "authorizes_payment": False, "authorizes_replay": False, "synthetic": True,
+        "scenario": "A paid worker lost the task ID before saving the seller's reply.",
+        "receiver": x402.handoff_guide(), "trace": trace,
+        "buyer_controls": {
+            "http": "POST /payment-recovery/reconcile", "tool": "guild_x402_reconcile",
+            "examples": [{"input": {"attempts": [dict(queued, job_lookup=state)]},
+                          "expected_action": action} for state, action in variants],
+        },
+        "limits": "Synthetic local rehearsal. No external effects, payout or claim of independent "
+                  "use. No secrets, actual job data or feedback reports for these examples.",
+    }
 
 
 def feedback(store, outcome: Outcome, need: Need, signed_batch: PriceSignal, *,

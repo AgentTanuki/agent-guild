@@ -1,5 +1,6 @@
 """Machine discovery, privacy, failure, revenue and first-party boundaries."""
 import asyncio
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from x402.mcp.types import MCP_PAYMENT_META_KEY
 
 from app import abuse, main, mcp_server, payments, pricing, recovery, state, x402
+from app.artifacts.agentguild_handoff import rehearsal
 from app.store import Store
 from contract import generate
 
@@ -291,3 +293,73 @@ def test_locator_feedback_stays_outside_commercial_decisions(isolated):
         dict(event, signed_batch="unspecified", reports=1)]
     assert report["revenue_first"]["external_settled_revenue_usd"] == 0
     assert not isolated.billing_log and not isolated.demand_watches
+
+
+def test_handoff_example_matches_real_receiver_and_buyer_transports(isolated):
+    client = TestClient(main.app)
+    guide = client.get("/.well-known/x402").json()["local_payment_recovery"]["receiver_handoff"]
+    meta = json.loads((ROOT / "registry/x402-payment-recovery/server.json").read_text())["_meta"]
+    registered = next(iter(next(iter(meta.values())).values()))["receiver_handoff"]
+    assert registered["source"] == guide["source"] and registered["example"] == guide["example"]
+    assert client.get(guide["source"]).content == (ROOT / "sdk/agentguild_handoff.py").read_bytes()
+    sample = client.get(guide["example"]).json()
+    assert sample["synthetic"] and sample["cost_credits"] == 0
+    assert sample["authorizes_payment"] is sample["authorizes_replay"] is False
+    trace = sample["trace"]
+    assert trace == rehearsal()
+    dispute = trace["changed_request"]
+    assert dispute["state"] == "request_conflict"
+    assert dispute["task_id"] == trace["admitted"]["task_id"] == trace["after_lost_reply"]["task_id"]
+    assert dispute["bound_sha256"] == sha256(trace["original"].encode()).hexdigest()
+    assert dispute["presented_sha256"] == sha256(trace["changed"].encode()).hexdigest()
+    assert sha256(trace["recovered_bytes_utf8"].encode()).hexdigest() == trace["after_lost_reply"]["result_sha256"]
+    assert trace["second_order_same_event"]["state"] == "event_conflict"
+    assert trace["before_late_arrival"]["state"] == "unknown"
+    assert trace["late_arrival"] == trace["explicit_close"] == {"state":"closed_before_admission"}
+    controls = sample["buyer_controls"]
+    for case in controls["examples"]:
+        http = client.post(controls["http"].split()[1], json=case["input"]).json()
+        assert http == call(controls["tool"], case["input"]).structured_content
+        assert http["decisions"][0]["action"] == case["expected_action"]
+        assert http["local"]["receiver_handoff"] == guide
+        assert http["cost_credits"] == 0 and "optional_handoff" not in http
+        assert http["authorizes_payment"] is http["authorizes_replay"] is False
+    assert not isolated.billing_log and not isolated.demand_watches
+    assert recovery.summary(isolated)["unclassified_reports"] == []
+
+
+def test_status_holds_override_replays_and_remain_separate_from_payment(isolated):
+    def decide(*items):
+        return recovery.reconcile([recovery.Attempt(**r) for r in items])["decisions"][0]
+
+    lost = dict(PAID, response_state="no_http_status", original_retained=True, seller_replay_verified=True)
+    unavailable = dict(lost, job_lookup="unavailable")
+    lookup = dict(lost, job_lookup="client_key")
+    miss = dict(lost, job_lookup="inconclusive")
+    assert decide(unavailable)["action"] == "hold_without_lookup"
+    assert decide(lookup, miss) == decide(miss, lookup)
+    assert decide(miss, lookup)["action"] == "hold_for_late_result"
+    assert decide(lookup, dict(lost, job_lookup="task_id"))["action"] == "check_existing_job"
+    assert decide(dict(ROW, settlement="pending",job_lookup="client_key")) == {
+        "purchase":1, "alerts":[], "distinct_reported_transfers":0,
+        "action":"wait_for_confirmation", "delivery_check":"lookup_by_client_key"}
+    assert decide(dict(lookup, delivered=True))["action"] == "retain_result"
+    conflict = decide(dict(lost, delivered=True, job_lookup="conflict"))
+    assert conflict["action"] == "hold_and_compare_receipts"
+    assert conflict["alerts"] == ["job_binding_conflict"]
+    assert "delivery_check" not in decide(lookup, dict(lost, transfer=2))
+    assert decide(dict(lookup, response_state="request_error"))["action"] == "check_original_request"
+
+
+def test_status_rejects_raw_identifiers_and_never_fetches_a_job(isolated):
+    client = TestClient(main.app)
+    for field in ("job_lookup", "client_key", "task_id", "request_sha256"):
+        body = {"attempts":[dict(PAID, **{field:"do-not-relay"})]}
+        r = client.post("/payment-recovery/reconcile", json=body)
+        assert r.status_code == 422 and "do-not-relay" not in r.text
+        assert call(TOOL, body).is_error
+    for header in ("X-API-Key","Authorization","X-Payment","Payment-Signature"):
+        r = client.get("/payment-recovery/handoff",headers={header:"do-not-relay"})
+        assert r.status_code == 422 and "do-not-relay" not in r.text
+    assert client.post("/payment-recovery/handoff",json={}).status_code == 405
+    assert not isolated.billing_log
