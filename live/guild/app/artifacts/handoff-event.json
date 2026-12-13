@@ -1,0 +1,82 @@
+{
+  "allocation_id": "ed275918a0f840c1307967f6dbb7ead605baf90f436bfbf53d5963fe0342f08e",
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "comparison": {
+    "comparison_id": "6015b40844608a7ef2f948dd999e13a0337ead103cd2cc8534f5e8961d59b121",
+    "decision": "hold_event_reuse"
+  },
+  "contract": "agent-guild/handoff-event-check/v1",
+  "control": {
+    "changed_event": {
+      "chain_id": 8453,
+      "log_index": 1,
+      "transaction_hex": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "decision": "hold_inconclusive",
+    "same_allocation": false
+  },
+  "cost_credits": 0,
+  "example_sha256": "4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18",
+  "first": {
+    "admission": {
+      "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
+      "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+      "state": "queued",
+      "task_id": "657f365e14d0fd1cf826d10596250566"
+    },
+    "caller_utf8": "test-buyer",
+    "event": {
+      "chain_id": 8453,
+      "log_index": 0,
+      "transaction_hex": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "fields": {
+      "method": "report",
+      "period": "daily"
+    },
+    "operation_key_utf8": "test-operation",
+    "request_utf8": "report:daily"
+  },
+  "observed_in_rehearsal": {
+    "response": {
+      "state": "event_conflict"
+    },
+    "second_lookup": {
+      "state": "unknown"
+    }
+  },
+  "second": {
+    "caller_utf8": "test-buyer",
+    "event": {
+      "chain_id": 8453,
+      "log_index": 0,
+      "transaction_hex": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "fields": {
+      "method": "report",
+      "period": "daily"
+    },
+    "operation_key_utf8": "second-order",
+    "request_utf8": "report:daily"
+  },
+  "synthetic": true,
+  "verification": {
+    "allocation_id": [
+      "agent-guild/handoff-allocation/v1",
+      "binding_receipt_id",
+      "event"
+    ],
+    "comparison_id": [
+      "agent-guild/handoff-event-reuse/v1",
+      "allocation_id",
+      "H(second.caller_utf8)",
+      "H(second.operation_key_utf8)",
+      "H(second.request_utf8)"
+    ],
+    "event": "H(uint256_be(chain_id) || 32 decoded transaction bytes || uint256_be(log_index))",
+    "hash": "H is lowercase hex SHA-256. Strings use UTF-8. Join ID fields with a single LF byte and no final LF. The event input is binary, not text.",
+    "rule": "Verify the first admission against the saved example. Same caller, different keys. Recompute the allocation using each event. Both must match the first pin. A changed log index breaks this comparison.",
+    "scope": "Synthetic comparison only. No proof of refusal, execution, payment, delivery or external activity. Keep real events and pins private."
+  }
+}

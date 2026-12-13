@@ -397,6 +397,17 @@ def handoff_guide() -> dict[str, Any]:
     }
 
 
+def event_reuse_guide() -> dict[str, Any]:
+    return {
+        "example": public_host() + "/payment-recovery/handoff/event-reuse",
+        "source": public_host() + "/sdk/agentguild_handoff.py",
+        "local": ["HandoffJournal.pin_allocation", "compare_event_reuse"],
+        "cost_credits": 0,
+        "scope": "Same authenticated caller, different keys, one independently verified event. "
+                 "Use private pins locally. Never disclose real transfers. A mismatch cannot authorize a retry.",
+    }
+
+
 def local_recovery_guide() -> dict[str, Any]:
     """Free source and a voluntary capability watch, outside payable resources."""
     return {
@@ -405,6 +416,7 @@ def local_recovery_guide() -> dict[str, Any]:
         "python_source": public_host() + "/sdk/agentguild_recovery.py",
         "local_transfer_lookup": local_transfer_guide(),
         "receiver_handoff": handoff_guide(),
+        "event_reuse": event_reuse_guide(),
         "purchase_journal": {
             "source": public_host() + "/sdk/agentguild_purchase.py",
             "scope": "Before signing. Cooperating workers on one host with durable SQLite.",
