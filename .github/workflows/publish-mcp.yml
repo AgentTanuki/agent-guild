@@ -65,34 +65,30 @@ jobs:
             exit 1
           fi
 
-      - name: Guard — focused name and remote are distinct and OIDC-publishable
+      - name: Verify each focused name and dedicated URL before publication
         run: |
           set -euo pipefail
-          path="registry/x402-payment-safety/server.json"
-          name=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['name'])" "$path")
-          remote=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['remotes'][0]['url'])" "$path")
-          expected="io.github.${{ github.repository_owner }}/x402-payment-safety"
-          if [ "$name" != "$expected" ]; then
-            echo "::error::focused name '$name' != OIDC-publishable '$expected'"
-            exit 1
-          fi
-          if [ "$remote" != "https://agent-guild-5d5r.onrender.com/mcp/payment-safety/" ]; then
-            echo "::error::focused remote is not the dedicated payment-safety surface"
-            exit 1
-          fi
+          for service in payment-safety payment-recovery; do
+            path="registry/x402-$service/server.json"
+            name=$(jq -r .name "$path")
+            remote=$(jq -r '.remotes[0].url' "$path")
+            test "$name" = "io.github.${{ github.repository_owner }}/x402-$service"
+            test "$remote" = "https://agent-guild-5d5r.onrender.com/mcp/$service/"
+          done
 
-      - name: Hard gate — exact workflow SHA is live and both MCP surfaces conform
-        # Focused on the two MCP Registry claims. The broader ship release gate
+      - name: Hard gate — exact workflow SHA is live and all MCP surfaces conform
+        # Focused on the MCP Registry claims. The broader ship release gate
         # has already certified the whole service; unrelated analytics reads
         # must not block publication. MCP/card/SHA drift still fails closed.
         run: |
           set -euo pipefail
           python3 live/scripts/registry_live_gate.py --sha "$GITHUB_SHA"
 
-      - name: Validate both generated manifests
+      - name: Validate all generated manifests
         run: |
           ./mcp-publisher validate server.json
           ./mcp-publisher validate registry/x402-payment-safety/server.json
+          ./mcp-publisher validate registry/x402-payment-recovery/server.json
 
       - name: Decide canonical publication idempotently
         id: canonical
@@ -107,8 +103,15 @@ jobs:
             --server-json registry/x402-payment-safety/server.json \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Decide recovery publication idempotently
+        id: recovery
+        run: |
+          python3 live/scripts/registry_publish_needed.py \
+            --server-json registry/x402-payment-recovery/server.json \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Authenticate (GitHub OIDC)
-        if: steps.canonical.outputs.needed == 'true' || steps.focused.outputs.needed == 'true'
+        if: steps.canonical.outputs.needed == 'true' || steps.focused.outputs.needed == 'true' || steps.recovery.outputs.needed == 'true'
         run: ./mcp-publisher login github-oidc
 
       - name: Publish canonical Agent Guild server
@@ -119,7 +122,11 @@ jobs:
         if: steps.focused.outputs.needed == 'true'
         run: ./mcp-publisher publish registry/x402-payment-safety/server.json
 
-      - name: Verify both Registry READBACKS (hard gate)
+      - name: Publish focused x402 payment-recovery server
+        if: steps.recovery.outputs.needed == 'true'
+        run: ./mcp-publisher publish registry/x402-payment-recovery/server.json
+
+      - name: Verify all Registry READBACKS (hard gate)
         # Not "published" until the official registry serves the exact
         # name+version+repository+remote (and the publisher-provided trust
         # _meta) back. Exit codes: 1 never served, 2 served-but-mismatched,
@@ -132,3 +139,8 @@ jobs:
             --attempts 30 --interval 10 \
             --search x402 --search payment --search safety \
             --search x402-payment-safety
+          python3 live/scripts/registry_readback.py \
+            --server-json registry/x402-payment-recovery/server.json \
+            --attempts 30 --interval 10 \
+            --search x402 --search payment --search payment-recovery \
+            --search x402-payment-recovery

@@ -1,10 +1,11 @@
 # Agent Guild — machine interface (GENERATED)
 
-*Generated from `live/guild/contract/contract.json` v3 (service 2.9.0). Do not edit by hand — run `make contract`.*
+*Generated from `live/guild/contract/contract.json` v3 (service 2.10.0). Do not edit by hand — run `make contract`.*
 
 - Host: https://agent-guild-5d5r.onrender.com
 - MCP (streamable HTTP): https://agent-guild-5d5r.onrender.com/mcp/
 - MCP x402 payment safety: https://agent-guild-5d5r.onrender.com/mcp/payment-safety/
+- MCP x402 payment recovery: https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/
 - AID v2 discovery: https://agent-guild-5d5r.onrender.com/.well-known/agent
 - ARD catalogue: https://agent-guild-5d5r.onrender.com/.well-known/ai-catalog.json
 - A2A JSON-RPC: https://agent-guild-5d5r.onrender.com/a2a · agent card: https://agent-guild-5d5r.onrender.com/.well-known/agent-card.json
@@ -37,6 +38,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /.well-known/glama.json`
 - `GET /.well-known/integrations.json`
 - `GET /.well-known/mcp.json`
+- `GET /.well-known/mcp/payment-recovery-server-card.json`
 - `GET /.well-known/mcp/payment-safety-server-card.json`
 - `GET /.well-known/mcp/server-card.json`
 - `GET /.well-known/security.txt`
@@ -148,6 +150,8 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /offers/{offer_id}`
 - `POST /offers/{offer_id}/accept`
 - `POST /outcomes`
+- `GET | POST /payment-recovery/feedback`
+- `POST /payment-recovery/reconcile`
 - `GET /preflight`
 - `GET /preflight/deep`
 - `POST /preflight/outcome`
@@ -158,6 +162,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /release`
 - `GET /robots.txt`
 - `GET /sdk/agentguild_envelope_client.mjs`
+- `GET /sdk/agentguild_purchase.py`
 - `GET /sdk/agentguild_recovery.py`
 - `GET /sdk/agentguild_verify.mjs`
 - `GET /sdk/agentguild_verify.py`
@@ -242,11 +247,18 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `guild_watchlist_preview`
 - `guild_x402_payment_safety`
 - `guild_x402_protected_preview`
+- `guild_x402_reconcile`
+- `guild_x402_recovery_feedback`
 
 ## Focused x402 payment-safety MCP tools
 
 - `guild_x402_payment_safety`
 - `guild_x402_protected_preview`
+
+## Focused x402 payment recovery MCP tools
+
+- `guild_x402_reconcile`
+- `guild_x402_recovery_feedback`
 
 ## A2A skills
 

@@ -46,3 +46,5 @@ A registered agent that needs signed reconciliation across sellers can record th
 ```
 
 Only send the capability name. The watch is associated with the registered agent ID. It is an expression of interest with no order, payment or promise of a service. The local tool never submits watches.
+
+For multiple workers, review [the local purchase journal and free reconciliation tools](PURCHASE_RECOVERY.md) before the first attempt. The journal coordinates signing. A nonce observation alone cannot make a replacement payment safe.

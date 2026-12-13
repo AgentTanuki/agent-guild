@@ -134,11 +134,12 @@ def fetch_version(base: str, name: str, version: str, timeout: float = 30.0):
         return None, f"fetch failed: {e}"
 
 
-def fetch_search(base: str, query: str, timeout: float = 30.0):
+def fetch_search(base: str, query: str, timeout: float = 30.0, *, cursor=None):
     """One official name-substring search; same result/error contract."""
-    url = (base.rstrip("/") + "/v0.1/servers?" + urllib.parse.urlencode({
-        "search": query, "version": "latest", "limit": 100,
-    }))
+    params = {"search": query, "version": "latest", "limit": 100}
+    if cursor is not None:
+        params["cursor"] = cursor
+    url = base.rstrip("/") + "/v0.1/servers?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={
         "Accept": "application/json", "User-Agent": "agent-guild-readback",
     })
@@ -151,14 +152,56 @@ def fetch_search(base: str, query: str, timeout: float = 30.0):
         return None, f"search fetch failed: {exc}"
 
 
+def search_position(body, expected_name, version=None):
+    """One-based position on a page. Reject stale and inactive entries."""
+    if isinstance(body, dict) and isinstance(body.get("servers"), list):
+        for position, item in enumerate(body["servers"], 1):
+            server = _served_server(item)
+            if not server or server["name"] != expected_name:
+                continue
+            if version is not None and server.get("version") != version:
+                continue
+            meta = item.get("_meta", {})
+            if not isinstance(meta, dict):
+                continue
+            official = meta.get("io.modelcontextprotocol.registry/official", {})
+            if (isinstance(official, dict) and official.get("status", "active") == "active"
+                    and official.get("isLatest", True) is True):
+                return position
+    return None
+
+
 def search_contains(body, expected_name: str) -> bool:
-    """Pure parser for the official ServerListResponse shape."""
-    if not isinstance(body, dict) or not isinstance(body.get("servers"), list):
-        return False
-    return any(
-        (_served_server(item) or {}).get("name") == expected_name
-        for item in body["servers"]
-    )
+    return search_position(body, expected_name) is not None
+
+
+def locate(base, query, name, version, *, max_pages=12):
+    """Follow opaque cursors on this registry only, bounding work and cycles."""
+    seen, cursor, total = set(), None, 0
+    deadline = time.monotonic() + 45
+    for page in range(1, max_pages + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None, "time limit"
+        body, error = fetch_search(base, query, timeout=min(15, remaining), cursor=cursor)
+        if error:
+            return None, "request failed"
+        if not isinstance(body, dict) or not isinstance(body.get("servers"), list):
+            return None, "invalid search page"
+        position = search_position(body, name, version)
+        if position:
+            return {"page": page, "rank": total + position}, None
+        total += len(body["servers"])
+        meta = body.get("metadata", {})
+        if not isinstance(meta, dict):
+            return None, "invalid metadata"
+        cursor = meta.get("nextCursor")
+        if cursor is None or cursor == "":
+            return None, "no match"
+        if not isinstance(cursor, str) or len(cursor) > 2048 or cursor in seen:
+            return None, "invalid or repeated cursor"
+        seen.add(cursor)
+    return None, "page limit"
 
 
 def poll(expected: dict, base: str = DEFAULT_BASE, attempts: int = 30,
@@ -195,6 +238,7 @@ def poll(expected: dict, base: str = DEFAULT_BASE, attempts: int = 30,
 
 
 def poll_searches(expected_name: str, queries: list[str], *,
+                  version: str | None = None,
                   base: str = DEFAULT_BASE, attempts: int = 30,
                   interval: float = 10.0) -> int:
     """Prove the published name is returned for every intended buyer term."""
@@ -202,9 +246,12 @@ def poll_searches(expected_name: str, queries: list[str], *,
     for attempt in range(1, attempts + 1):
         missing = []
         for query in remaining:
-            body, error = fetch_search(base, query)
-            if error or not search_contains(body, expected_name):
+            hit, error = locate(base, query, expected_name, version)
+            if error:
+                print(f"{query}: {error}")
                 missing.append(query)
+            else:
+                print(f"{query}: page {hit['page']}, rank {hit['rank']}")
         if not missing:
             print("search readback OK: " + expected_name + " appears for "
                   + ", ".join(queries))
@@ -233,7 +280,7 @@ def main(argv: list[str]) -> int:
     if exact != 0 or not a.search:
         return exact
     return poll_searches(
-        expected["name"], a.search, base=a.base,
+        expected["name"], a.search, version=expected["version"], base=a.base,
         attempts=a.attempts, interval=a.interval)
 
 

@@ -155,6 +155,8 @@ def main() -> int:
             ("focused payment-safety mcp",
              CONTRACT["service"]["payment_safety_mcp_url"],
              CONTRACT["payment_safety_mcp_tools"]),
+            ("payment recovery mcp", CONTRACT["service"]["recovery_mcp_url"],
+             CONTRACT["recovery_mcp_tools"]),
         )
         for label, url, expected_tools in surfaces:
             session, _init = _rpc(url, "initialize", {

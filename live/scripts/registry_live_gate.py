@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Focused live gate for publishing Agent Guild's two MCP Registry entries.
+"""Focused live gate for publishing Agent Guild's MCP Registry entries.
 
 The general release gate certifies the whole service. Registry publication has
-a narrower question: does production serve this exact SHA, and do the two MCP
-surfaces/cards exactly match the manifests being published? Unrelated analytics
+a narrower question: does production serve this exact SHA, and do all MCP
+surfaces and cards match the manifests being published? Unrelated analytics
 reads must not block distribution, while MCP drift must always fail closed.
 """
 from __future__ import annotations
@@ -107,6 +107,9 @@ def main() -> int:
          "/.well-known/mcp/payment-safety-server-card.json",
          CONTRACT["service"]["payment_safety_mcp_url"],
          CONTRACT["payment_safety_mcp_tools"], "/mcp/payment-safety/"),
+        ("payment recovery", "/.well-known/mcp/payment-recovery-server-card.json",
+         CONTRACT["service"]["recovery_mcp_url"],
+         CONTRACT["recovery_mcp_tools"], "/mcp/payment-recovery/"),
     )
     for label, card_path, mcp_url, expected, endpoint in surfaces:
         try:
@@ -122,7 +125,7 @@ def main() -> int:
         for failure in failures:
             print(f"FAIL {failure}")
         return 1
-    print(f"PASS production {args.sha} serves both exact MCP Registry surfaces")
+    print(f"PASS production {args.sha} serves all exact MCP Registry surfaces")
     return 0
 
 

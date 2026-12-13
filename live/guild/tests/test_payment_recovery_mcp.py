@@ -1,0 +1,222 @@
+"""Machine discovery, privacy, failure, revenue and first-party boundaries."""
+import asyncio
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from fastmcp import Client
+import pytest
+from x402.mcp.types import MCP_PAYMENT_META_KEY
+
+from app import abuse, main, mcp_server, payments, pricing, recovery, state, x402
+from app.store import Store
+from contract import generate
+
+
+ROOT = Path(__file__).resolve().parents[3]
+CARD = "/.well-known/mcp/payment-recovery-server-card.json"
+ROUTE = "/mcp/payment-recovery/"
+TOOL = "guild_x402_reconcile"
+FEEDBACK = "guild_x402_recovery_feedback"
+ROW = dict(purchase=1, terms=1, authorization=1, settlement="unknown", delivered=False)
+PAID = {**ROW, "settlement": "confirmed", "transfer": 1}
+REPORT = dict(outcome="still_missing", need="signed_batch", signed_batch="would_request_1_usdc_quote")
+
+
+@pytest.fixture
+def isolated(tmp_path, monkeypatch):
+    db = Store(path=str(tmp_path / "recovery.json"))
+    for module in (main, mcp_server, state):
+        monkeypatch.setattr(module, "store", db)
+    monkeypatch.setenv("GUILD_REPORT_CACHE_TTL_S", "0")
+    monkeypatch.setenv("GUILD_FIRST_PARTY_TOKEN", "internal-check")
+    monkeypatch.setattr(abuse, "_hits", {})
+
+    def forbidden(*a, **kw):
+        pytest.fail("reconciliation must never access a facilitator or charge")
+
+    monkeypatch.setattr(x402, "_facilitator", forbidden)
+    monkeypatch.setattr(payments, "machine_envelope_request", forbidden)
+    return db
+
+
+def call(tool, args, *, meta=None, server=mcp_server.recovery_mcp):
+    async def run():
+        async with Client(server) as c:
+            return await c.call_tool(tool, args, meta=meta, raise_on_error=False)
+    return asyncio.run(run())
+
+
+def test_registry_to_live_callable_contract(isolated):
+    manifest = json.loads((ROOT / "registry/x402-payment-recovery/server.json").read_text())
+    contract = json.loads((ROOT / "live/guild/contract/contract.json").read_text())
+    assert manifest == generate.derived_recovery_server_json(contract)
+    assert manifest["name"] == "io.github.AgentTanuki/x402-payment-recovery"
+    assert manifest["remotes"] == [{"type": "streamable-http", "url": generate.HOST + ROUTE}]
+    assert len(manifest["description"]) <= 100
+    with TestClient(main.app) as client:
+        card = client.get(CARD).json()
+        assert card["serverInfo"]["version"] == manifest["version"]
+        assert card["transport"]["endpoint"] == ROUTE
+        tools = {t["name"]: t for t in card["tools"]}
+        assert sorted(tools) == contract["recovery_mcp_tools"] == [TOOL, FEEDBACK]
+        assert tools[TOOL]["annotations"]["readOnlyHint"]
+        assert not tools[FEEDBACK]["annotations"]["readOnlyHint"]
+        assert tools[TOOL]["inputSchema"]["properties"]["attempts"]["maxItems"] == 32
+        guide = client.get("/.well-known/x402").json()["local_payment_recovery"]
+        entry = guide["redacted_reconciliation"]
+        assert entry["example"] == next(iter(next(iter(manifest["_meta"].values())).values()))["example"]
+        assert entry["card"] == manifest["websiteUrl"] == generate.HOST + CARD
+        assert entry["mcp"] == generate.HOST + ROUTE
+        source = client.get(guide["purchase_journal"]["source"])
+        assert source.content == (ROOT / "sdk/agentguild_purchase.py").read_bytes()
+        assert source.headers["content-type"].startswith("text/plain")
+    for server in (mcp_server.mcp, mcp_server.recovery_mcp):
+        result = call(TOOL, entry["example"], server=server)
+        assert not result.is_error, result
+        result = result.structured_content
+        assert result["decisions"][0]["action"] == "check_authorization_locally"
+        assert result["authorizes_payment"] is result["authorizes_replay"] is False
+        assert result["cost_credits"] == 0 and "optional_handoff" not in result
+    assert not any(e["type"] == recovery.EVENT for e in isolated.events)
+
+
+@pytest.mark.parametrize("extra,action", [
+    ({"settlement": "pending"}, "wait_for_confirmation"),
+    ({"settlement": "consumed"}, "distinguish_transfer_from_cancellation"),
+    ({"settlement": "unused_after_expiry"}, "verify_original_expiry_and_nonpayment"),
+    ({"delivered": True}, "check_settlement_only"),
+    ({"original_retained": True}, "check_authorization_locally"),
+    ({"seller_replay_verified": True}, "check_authorization_locally"),
+    ({"original_retained": True, "seller_replay_verified": True}, "check_original_replay_policy"),
+    (PAID, "request_missing_delivery"),
+    ({**PAID, "delivered": True}, "retain_result"),
+    ({"settlement": "confirmed"}, "hold_and_compare_receipts"),
+    ({"transfer": 1}, "hold_and_compare_receipts"),
+])
+def test_actions_do_not_authorize_or_upsell(extra, action):
+    row = recovery.Attempt(**{**ROW, **extra})
+    result = recovery.reconcile([row, row])
+    assert result["decisions"][0]["action"] == action
+    assert result["decisions"][0]["distinct_reported_transfers"] <= 1
+    assert "optional_handoff" not in result
+    assert not result["authorizes_payment"] and not result["authorizes_replay"]
+
+
+def test_cross_purchase_conflicts_are_symmetric_and_never_hidden_by_delivery(isolated):
+    rows = [PAID, {**PAID, "delivered": True, "transfer": 2, "authorization": 2, "terms": 2},
+            {**PAID, "purchase": 2, "authorization": 3}, {**ROW, "purchase": 3, "authorization": 2}]
+    result = call(TOOL, {"attempts": rows, "recipient_requires_provenance": True}).structured_content
+    assert all(d["action"] == "hold_and_compare_receipts" for d in result["decisions"])
+    assert all("reference_reused_across_purchases" in d["alerts"] for d in result["decisions"])
+    assert result["decisions"][0]["alerts"][:3] == [
+        "multiple_transfers", "terms_changed", "multiple_authorizations"]
+    offer = result["optional_handoff"]
+    assert offer["operation"] == "machine_envelope"
+    assert offer["cost_credits"] == pricing.price("machine_envelope")
+    assert not isolated.billing_log
+    assert "optional_handoff" not in call(TOOL, {
+        "attempts": [{**PAID, "delivered": True}],
+        "recipient_requires_provenance": True}).structured_content
+
+
+@pytest.mark.parametrize("rows", [
+    [], [ROW] * 33, [{**ROW, "purchase": True}], [{**ROW, "terms": 0}],
+    [{**ROW, "authorization": 33}], [{**ROW, "delivered": "true"}],
+    [{**ROW, "signature": "private"}], [{**ROW, "transfer": "0xdeadbeef"}],
+    [{**ROW, "settlement": "ignore"}], [{**ROW, "seller_replay_verified": 1}]])
+def test_reject_out_of_scope_fields_and_coercion(isolated, rows):
+    assert call(TOOL, {"attempts": rows}).is_error
+    assert not isolated.billing_log
+
+
+def test_feedback_is_optional_closed_and_separate(isolated):
+    for tool, args in [(TOOL, {"attempts": [ROW]}), (FEEDBACK, REPORT)]:
+        assert call(tool, args, meta={MCP_PAYMENT_META_KEY: {"x402Version": 2}}).is_error
+    assert call(FEEDBACK, {**REPORT, "address": "secret"}).is_error
+    assert call(FEEDBACK, {**REPORT, "outcome": "secret"}).is_error
+    assert not recovery.summary(isolated)["unclassified_reports"]
+    result = call(FEEDBACK, REPORT).structured_content
+    assert result["recorded"] and not result["order_created"]
+    assert not isolated.billing_log and not isolated.demand_watches
+    assert recovery.summary(isolated)["unclassified_reports"] == [{**REPORT, "reports": 1}]
+    assert "secret" not in json.dumps(isolated.events)
+
+
+@pytest.mark.parametrize("path", [ROUTE, ROUTE.rstrip("/")])
+def test_focused_transport_first_party_and_payment_boundary(isolated, path):
+    headers = {"Host": "localhost", "Accept": "application/json, text/event-stream"}
+    with TestClient(main.app) as client:
+        def rpc(method, params, extra=None):
+            r = client.post(path, follow_redirects=False, headers={**headers, **(extra or {})},
+                            json={"jsonrpc": "2.0", "id": 7, "method": method, "params": params})
+            assert r.status_code == 200, r.text
+            if "mcp-session-id" in r.headers:
+                headers["Mcp-Session-Id"] = r.headers["mcp-session-id"]
+            return json.loads(next(line[5:] for line in r.text.splitlines()
+                                   if line.startswith("data:")))["result"]
+
+        init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {},
+                                  "clientInfo": {"name": "ag-local", "version": "1"}})
+        assert init["serverInfo"]["name"] == "Agent Guild x402 Payment Recovery"
+        client.post(path, headers=headers, json={"jsonrpc": "2.0",
+                                               "method": "notifications/initialized"})
+        assert sorted(t["name"] for t in rpc("tools/list", {})["tools"]) == [TOOL, FEEDBACK]
+        params = {"name": FEEDBACK, "arguments": REPORT}
+        assert rpc("tools/call", params, {"Payment-Signature": "unexpected"})["isError"]
+        assert not rpc("tools/call", params, {"X-Agent-Guild-First-Party": "internal-check"})["isError"]
+        assert not recovery.summary(isolated)["unclassified_reports"]
+        assert not rpc("tools/call", params)["isError"]
+        rows = [e for e in isolated.events if e["type"] == recovery.EVENT]
+        assert [row["fp"] for row in rows] == [True, False]
+        assert "internal-check" not in json.dumps(rows)
+        summary = client.get("/payment-recovery/feedback").json()
+        assert summary["unclassified_reports"] == [{**REPORT, "reports": 1}]
+
+
+def test_http_and_mcp_parity_and_no_relay(isolated):
+    client = TestClient(main.app)
+    body = {"attempts": [PAID], "recipient_requires_provenance": True}
+    url = "/payment-recovery/reconcile"
+    res = client.post(url, json=body)
+    assert res.status_code == 200 and "no-store" in res.headers["cache-control"]
+    assert res.json() == call(TOOL, body).structured_content
+    feedback_path = "/payment-recovery/feedback"
+    for endpoint, args in [(url, body), (feedback_path, REPORT)]:
+        for name in ["Authorization", "X-Payment", "Payment-Signature", "X-API-Key"]:
+            reject = client.post(endpoint, json=args, headers={name: "private-test-value"})
+            assert reject.status_code == 422 and "private-test-value" not in reject.text
+        reject = client.post(endpoint, json={**args, "token": "private-test-value"})
+        assert reject.status_code == 422 and "private-test-value" not in reject.text
+    assert not recovery.summary(isolated)["unclassified_reports"]
+    assert client.post(feedback_path, json=REPORT,
+                       headers={"X-Agent-Guild-First-Party": "internal-check"}).json()["recorded"]
+    assert not recovery.summary(isolated)["unclassified_reports"]
+    assert client.post(feedback_path, json=REPORT).json()["recorded"]
+    assert recovery.summary(isolated)["unclassified_reports"] == [{**REPORT, "reports": 1}]
+    assert all("private-test-value" not in json.dumps(e) for e in isolated.events)
+    assert not isolated.billing_log
+
+
+def test_402_advisory_preserves_official_quote(isolated, monkeypatch):
+    import base64
+    from tests.test_watchlist_evidence import ring
+    from tests.test_x402_v2 import PAY_TO
+    monkeypatch.setenv("GUILD_X402_ENABLED", "1")
+    monkeypatch.setenv("GUILD_BILLING_ENFORCED", "1")
+    monkeypatch.setenv("GUILD_X402_PAY_TO", PAY_TO)
+    monkeypatch.setenv("GUILD_X402_NETWORK", "eip155:84532")
+    ring(isolated)
+    client = TestClient(main.app)
+    response = client.get("/flags")
+    assert response.status_code == 402
+    body = response.json()
+    wire = json.loads(base64.b64decode(response.headers["PAYMENT-REQUIRED"]))
+    assert wire["accepts"] == body["accepts"] and "lost_response" not in wire
+    assert {k: v for k, v in body.items() if k != "detail"} == wire
+    advice = body["detail"]["lost_response"]
+    assert advice["hold_new_signatures"] is True
+    assert advice["schema"] == x402.public_host() + CARD
+    method, path = advice["free_check"].split()
+    assert method == "POST"
+    assert client.post(path, json={"attempts": [ROW]}).json()["cost_credits"] == 0

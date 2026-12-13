@@ -166,3 +166,58 @@ def test_search_parser_requires_the_exact_expected_name():
     assert rb.search_contains(
         body, "io.github.AgentTanuki/x402-payment-safety") is False
     assert rb.search_contains({}, EXPECTED["name"]) is False
+
+
+def test_search_reports_actual_rank_and_current_version(monkeypatch, capsys):
+    old = _served(version="1.0.0")
+    inactive = _served()
+    inactive["_meta"]["io.modelcontextprotocol.registry/official"]["status"] = "deprecated"
+    stale = _served()
+    stale["_meta"]["io.modelcontextprotocol.registry/official"]["isLatest"] = False
+    pages = {
+        None: {"servers": [old] * 100, "metadata": {"nextCursor": "a/b:1+2"}},
+        "a/b:1+2": {"servers": [inactive, stale], "metadata": {"nextCursor": "next"}},
+        "next": {"servers": [None, _served()]},
+    }
+    calls = []
+
+    def fetch(base, query, timeout, cursor):
+        calls.append((query, cursor))
+        return pages[cursor], None
+
+    monkeypatch.setattr(rb, "fetch_search", fetch)
+    assert rb.poll_searches(EXPECTED["name"], ["x402", "x402"], version="2.0.0",
+                            attempts=1) == 0
+    assert calls == [("x402", c) for c in pages]
+    assert "page 3, rank 104" in capsys.readouterr().out
+
+
+def test_search_cannot_certify_on_failure_or_loop(monkeypatch):
+    for page, error, expected in [
+            (None, "down", "request failed"),
+            ([], None, "invalid search page"),
+            ({"servers": []}, None, "no match"),
+            ({"servers": [], "metadata": []}, None, "invalid metadata"),
+            ({"servers": [], "metadata": {"nextCursor": 42}}, None, "invalid or repeated cursor"),
+            ({"servers": [], "metadata": {"nextCursor": "loop"}}, None, "invalid or repeated cursor")]:
+        monkeypatch.setattr(rb, "fetch_search", lambda *a, **kw: (page, error))
+        assert rb.locate("", "", "name", "1") == (None, expected)
+        assert rb.poll_searches("name", ["x402"], attempts=1) == 1
+    assert rb.locate("", "", "name", "1", max_pages=1) == (None, "page limit")
+
+
+def test_cursor_is_opaque_and_cannot_change_search(monkeypatch):
+    import io
+    from urllib.parse import parse_qs, urlsplit
+    urls = []
+
+    def get(req, timeout):
+        urls.append(urlsplit(req.full_url))
+        return io.BytesIO(b'{"servers":[]}')
+
+    monkeypatch.setattr(rb.urllib.request, "urlopen", get)
+    cursor = "https://different.invalid/?version=v1&search=something+else#x"
+    rb.fetch_search(rb.DEFAULT_BASE, "payment", cursor=cursor)
+    assert urls[0].netloc == "registry.modelcontextprotocol.io"
+    assert parse_qs(urls[0].query) == {
+        "cursor": [cursor], "limit": ["100"], "search": ["payment"], "version": ["latest"]}

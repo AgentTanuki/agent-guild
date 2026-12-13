@@ -1,0 +1,76 @@
+# x402 payment recovery
+
+**After a timeout, hold fresh signatures for that order.** Preserve the request and original payment in your private vault. Keep automatic payment and redirects disabled during recovery. An identical replay can still settle the original charge if the first attempt failed to reach the seller.
+
+| Stage | Free tool | What it does |
+| --- | --- | --- |
+| Before a worker signs | [Local purchase journal](../sdk/agentguild_purchase.py) | Claims one order before invoking your payment constructor |
+| Missing response | [Recovery MCP server](https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/) or `POST /payment-recovery/reconcile` | Compares redacted observations for up to 32 attempts |
+| Unknown Base USDC nonce | [Local nonce check](LOCAL_RECOVERY.md) | Reads EIP-3009 state from your trusted RPC |
+| Missing AG signed list | [Watchlist recovery](WATCHLIST.md) | Describes replay at the original product URL |
+
+## Compare attempts
+
+Use the [tool schemas](https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json). Send only **temporary integers, booleans and the listed categories**. Do not send real order IDs, URLs, transaction hashes, wallet addresses, nonces, signatures, headers or personal data. The service sees the pattern of the batch and normal network metadata. No identity, key or payment is needed.
+
+Give each distinct purchase, set of terms, authorization and confirmed transfer a number from 1 to 32 within its own column. Restart numbering for each batch. Keep all attempts for one purchase together. The terms include method, full destination, result-affecting headers, body, payment account, network, token, amount and recipient. A confirmed transfer means one independently checked transfer event, including its chain and log index. Two reports of the same transfer share a number. Omit `transfer` unless confirmed. A consumed nonce alone can also mean cancellation.
+
+Send this example as arguments to `guild_x402_reconcile` or as JSON to [the HTTP endpoint](https://agent-guild-5d5r.onrender.com/payment-recovery/reconcile).
+
+```json
+{
+  "attempts": [
+    {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,"delivered":false},
+    {"purchase":1,"terms":1,"authorization":2,"settlement":"confirmed","transfer":2,"delivered":true}
+  ]
+}
+```
+
+Expect one `hold_and_compare_receipts` decision with both `multiple_transfers` and `multiple_authorizations`. Keep both receipts. The service makes no seller or chain calls and cannot return a product, reverse a transfer or grant spending authority.
+
+| Decision | Local follow-up |
+| --- | --- |
+| `hold_and_compare_receipts` | Freeze the affected purchases and compare original terms, signatures, transfers and delivery records locally. A conflict is a warning. |
+| `check_authorization_locally`, `wait_for_confirmation`, `distinguish_transfer_from_cancellation` | Recheck the original authorization, finality and receipts. Do not sign a replacement. |
+| `verify_original_expiry_and_nonpayment` | Check the authentic deadline, finalised state and seller record. Keep the order closed pending a separate spending decision. |
+| `check_original_replay_policy` | Consider only the exact saved request at the same seller with a verified replay contract, one recovery worker and valid authority. Never forward payment bytes to AG for another seller. |
+| `request_missing_delivery` | Use the original seller's authenticated recovery channel. If it has none, retain the unresolved case. |
+| `check_settlement_only`, `retain_result` | Reuse the verified result. Resolve any outstanding settlement without repurchasing. |
+
+An exception message sometimes needs sender authentication. Only when a recipient requires that proof, set `recipient_requires_provenance` to true. An unresolved conflict or missing delivery may then include a separate paid `machine_envelope` option. Keep the exact message local and commit its SHA-256. Verify the live quote, independent fee authority and recipient requirements before any purchase. The envelope authenticates the sender and message integrity. It cannot prove payment or compel a refund. The free check never buys it.
+
+## Keep workers from signing twice
+
+[Source](https://agent-guild-5d5r.onrender.com/sdk/agentguild_purchase.py) · Python 3.10+ · standard library · no outbound calls. Inspect and pin an approved version before importing. Provision once in a private directory with `identity = PurchaseJournal.create(path)`. Pin the identity separately from the SQLite file. Every worker for the same account must share that file on the same host.
+
+```python
+from agentguild_purchase import PurchaseJournal
+
+# First attempt only. Each of the first three inputs is nonempty bytes.
+journal = PurchaseJournal(path, pinned_identity)
+header = await journal.prepare(
+    stable_order_id, exact_request, approved_terms,
+    issue=policy_checked_header, persist=save_private_original,
+)
+```
+
+Use a unique opaque order ID assigned upstream and stable across restarts. Keep it unchanged if the terms change. Bind an unambiguous encoding of the exact request and approved terms, including spending limits and any payment identifier. The journal hashes these inputs. It cannot validate their meaning. The async `issue()` callback must check the live challenge against the buyer's policy and return the original payment header bytes without transmitting them. The async `persist(header)` callback must durably save them in a write-once vault for this order or raise. Only send the returned bytes via a plain, non-paying transport to the original seller.
+
+If the reply disappears, never re-enter the signing path. A single recovery worker can compare the saved bytes after checking the seller contract and current authority.
+
+```python
+header = journal.original_only(
+    stable_order_id, exact_request, approved_terms, saved_header,
+    seller_replay_verified=True,
+)
+# Only after independently verifying and retaining the requested result
+journal.finish(stable_order_id, exact_request, approved_terms, header)
+```
+
+Stop on any error. A crash before binding the original can leave an order permanently held. No automatic unlock exists. Never restore an old file, recreate a missing file or invent a fresh ID to clear an ambiguous payment. The journal cannot prevent separate signers, inconsistent order IDs, storage rollback, duplicate network sends or a non-idempotent seller. Keep raw payment data out of logs.
+
+## Optional feedback
+
+If permitted, report one observed outcome through `guild_x402_recovery_feedback` or `POST /payment-recovery/feedback`. Example input is `{"outcome":"still_missing","need":"seller_replay"}`. Report mistakes with `incorrect_advice` or `blocked_valid_recovery`. Omit `signed_batch` unless you have a preference about a possible future service checking up to 32 Base USDC transfers for 1 USDC total. It is a research question only. There is no signed batch product, purchase, subscription or callback.
+
+[Aggregate feedback](https://agent-guild-5d5r.onrender.com/payment-recovery/feedback) excludes known first-party calls. Repeat and test reports remain possible. Only the [settlement ledger](https://agent-guild-5d5r.onrender.com/billing/revenue) records sales.

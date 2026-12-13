@@ -45,7 +45,7 @@ def _iter_routes(routes):
 
 def build_contract() -> dict:
     from app.main import app
-    from app.mcp_server import mcp, payment_safety_mcp
+    from app.mcp_server import mcp, payment_safety_mcp, recovery_mcp
     from app import __version__
     from app.billing import PRICING
     from app import pricing
@@ -81,6 +81,8 @@ def build_contract() -> dict:
             "host": HOST,
             "mcp_url": f"{HOST}/mcp/",
             "payment_safety_mcp_url": f"{HOST}/mcp/payment-safety/",
+            "recovery_mcp_url": f"{HOST}/mcp/payment-recovery/",
+            "recovery_mcp_card": f"{HOST}/.well-known/mcp/payment-recovery-server-card.json",
             "payment_safety_mcp_card": (
                 f"{HOST}/.well-known/mcp/"
                 "payment-safety-server-card.json"
@@ -175,6 +177,7 @@ def build_contract() -> dict:
         "rest": rest_list,
         "mcp_tools": tools,
         "payment_safety_mcp_tools": payment_safety_tools,
+        "recovery_mcp_tools": sorted(t.name for t in asyncio.run(recovery_mcp.list_tools())),
         "a2a_skills_static": a2a_static,
         "a2a_dynamic_skills": [f"ag.{c}" for c in swarm_caps],
         "a2a_card_skills": a2a_static,
@@ -227,6 +230,33 @@ def derived_server_json(contract: dict) -> dict:
     }
 
 
+def derived_recovery_server_json(contract: dict) -> dict:
+    s = contract["service"]
+    return {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.AgentTanuki/x402-payment-recovery",
+        "description": ("Free x402 payment recovery checks for lost responses, "
+                        "duplicate charges and missing delivery."),
+        "version": s["version"],
+        "repository": {"url": s["repository"], "source": "github"},
+        "websiteUrl": s["recovery_mcp_card"],
+        "remotes": [{"type": "streamable-http", "url": s["recovery_mcp_url"]}],
+        "_meta": {
+            "io.modelcontextprotocol.registry/publisher-provided": {
+                "ai.agent-guild/x402-payment-recovery": {
+                    "tool": "guild_x402_reconcile",
+                    "example": {"attempts": [{"purchase": 1, "terms": 1, "authorization": 1,
+                                               "settlement": "unknown", "delivered": False}]},
+                    "privacy": "Batch-local integers only. Never send signatures or wallets.",
+                    "scope": "Caller observations only. No chain verification, refund or payment.",
+                    "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "optional_feedback": "guild_x402_recovery_feedback",
+                }
+            }
+        },
+    }
+
+
 def derived_payment_safety_server_json(contract: dict) -> dict:
     """Focused MCP Registry product; deliberately not an alias of /mcp/."""
     s = contract["service"]
@@ -240,8 +270,8 @@ def derived_payment_safety_server_json(contract: dict) -> dict:
         # Registry search matches server names; description remains truthful
         # and below the Registry's 100-character maximum.
         "description": (
-            "Authorize x402 payments before signing with request-bound, "
-            "signed safety decisions."
+            "Check x402 Base USDC coverage for free before signing. "
+            "Optional paid safety decisions."
         ),
         "version": s["version"],
         "repository": {"url": s["repository"], "source": "github"},
@@ -254,6 +284,8 @@ def derived_payment_safety_server_json(contract: dict) -> dict:
             "io.modelcontextprotocol.registry/publisher-provided": {
                 "ai.agent-guild/x402-payment-safety": {
                     "tool": "guild_x402_payment_safety",
+                    "free_preview": "guild_x402_protected_preview",
+                    "missing_response": h + "/.well-known/mcp/payment-recovery-server-card.json",
                     "authorization_moment": "immediately before signing",
                     "payment_protocol": "x402",
                     "network": "Base mainnet (eip155:8453)",
@@ -415,6 +447,7 @@ def derived_interface_md(contract: dict) -> str:
         f"- Host: {s['host']}",
         f"- MCP (streamable HTTP): {s['mcp_url']}",
         f"- MCP x402 payment safety: {s['payment_safety_mcp_url']}",
+        f"- MCP x402 payment recovery: {s['recovery_mcp_url']}",
         f"- AID v2 discovery: {s['aid_well_known']}",
         f"- ARD catalogue: {s['ard_catalog']}",
         f"- A2A JSON-RPC: {s['a2a_endpoint']} · agent card: {s['agent_card']}",
@@ -446,6 +479,9 @@ def derived_interface_md(contract: dict) -> str:
     lines += ["", "## Focused x402 payment-safety MCP tools", ""]
     for t in contract["payment_safety_mcp_tools"]:
         lines.append(f"- `{t}`")
+    lines += ["", "## Focused x402 payment recovery MCP tools", ""]
+    for t in contract["recovery_mcp_tools"]:
+        lines.append(f"- `{t}`")
     lines += ["", "## A2A skills", ""]
     for sk in contract["a2a_skills_static"]:
         lines.append(f"- `{sk}` (static)")
@@ -467,9 +503,12 @@ def main(write: bool = True) -> dict:
             json.dumps(derived_payment_safety_server_json(contract), indent=2)
             + "\n"
         )
+        recovery = REPO / "registry" / "x402-payment-recovery" / "server.json"
+        recovery.parent.mkdir(parents=True, exist_ok=True)
+        recovery.write_text(json.dumps(derived_recovery_server_json(contract), indent=2) + "\n")
         (REPO / "docs" / "INTERFACE.md").write_text(derived_interface_md(contract))
         print("wrote contract/contract.json, server.json, "
-              "registry/x402-payment-safety/server.json, docs/INTERFACE.md")
+              "registry/x402-payment-{safety,recovery}/server.json, docs/INTERFACE.md")
     return contract
 
 

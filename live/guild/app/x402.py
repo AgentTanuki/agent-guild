@@ -374,6 +374,21 @@ def local_recovery_guide() -> dict[str, Any]:
         "use_case": "Lost payment response from any Base USDC EIP-3009 seller",
         "cost_credits": 0, "network": "eip155:8453",
         "python_source": public_host() + "/sdk/agentguild_recovery.py",
+        "purchase_journal": {
+            "source": public_host() + "/sdk/agentguild_purchase.py",
+            "scope": "Before signing. Cooperating workers on one host with durable SQLite.",
+        },
+        "redacted_reconciliation": {
+            "http": "POST /payment-recovery/reconcile",
+            "mcp": public_host() + "/mcp/payment-recovery/",
+            "card": public_host() + "/.well-known/mcp/payment-recovery-server-card.json",
+            "tool": "guild_x402_reconcile", "cost_credits": 0,
+            "example": {"attempts": [{"purchase": 1, "terms": 1, "authorization": 1,
+                                       "settlement": "unknown", "delivered": False}]},
+            "inputs": "Local numbers and observations only. No signatures or identifiers.",
+            "optional_feedback": "guild_x402_recovery_feedback",
+            "reports": public_host() + "/payment-recovery/feedback",
+        },
         "documentation": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/LOCAL_RECOVERY.md",
         "execution": "Local only. Inspect source before use. Your chosen Base RPC sees payer "
                      "and nonce. Never submit payment signatures or credentials to this tool.",
@@ -1277,6 +1292,15 @@ def payment_required_body(preq: "PaidRequest", credits_cost: int,
     if model is None:
         model = payment_required_model(preq, credits_cost)
     body: dict[str, Any] = model.model_dump(by_alias=True, exclude_none=True)
+    if enabled():
+        # Keep advisory discovery out of signed terms and the x402 wire header.
+        body["lost_response"] = {
+            "hold_new_signatures": True,
+            "retain_locally": "Exact request, payment identifier and original payment bytes",
+            "free_check": "POST /payment-recovery/reconcile",
+            "schema": public_host() + "/.well-known/mcp/payment-recovery-server-card.json",
+            "privacy": "Only redacted observations. Never send payment bytes to recovery.",
+        }
     body["claim_passport"] = {
         "note": ("No payment is needed to JOIN. The lead offer is a free, "
                  "portable, verifiable Agent Passport: register → prove "
