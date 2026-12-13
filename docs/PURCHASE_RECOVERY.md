@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Before a worker signs | [Local purchase journal](../sdk/agentguild_purchase.py) | Claims one order before invoking your payment constructor |
 | Missing response | [Recovery MCP server](https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/) or `POST /payment-recovery/reconcile` | Compares redacted observations for up to 32 attempts |
+| Lost task ID | [Receiver journal and synthetic controls](HANDOFF_RECOVERY.md) | Lets cooperating sellers retain a job under an authenticated caller and stable operation key |
 | Unknown Base USDC nonce or missing transaction hash | [Local nonce and transfer checks](LOCAL_RECOVERY.md) | Compares EIP-3009 state or finds a matching transfer or cancellation via your trusted RPC |
 | Missing AG signed list | [Watchlist recovery](WATCHLIST.md) | Describes replay at the original product URL |
 
@@ -41,6 +42,31 @@ If known, include `response_state` for each attempt. A status code alone cannot 
 
 Financial conflicts take priority. Otherwise, if settlement remains uncertain, the main action covers the payment and a separate `delivery_check` can identify a pending result. Among unresolved observations for the same terms and authorization, an existing job takes priority, then a rejected request, then a missing reply. Never follow an untrusted job URL or assume fault from an HTTP status.
 
+### Missing seller task ID
+
+Optionally set `job_lookup` to the best available observation from the original
+seller. Send only the category. The default is `unspecified`. Keep every actual
+identifier, request fingerprint and response in private storage. The
+[synthetic example](https://agent-guild-5d5r.onrender.com/payment-recovery/handoff)
+contains four free test inputs. Do not submit example outcomes as feedback.
+
+| Category | Meaning |
+| --- | --- |
+| `task_id` | The original authenticated status route and task ID are available. |
+| `client_key` | The seller supports status by the retained caller-generated key. Never assume this from the presence of a message ID. |
+| `unavailable` | Neither read path is available. Hold. |
+| `inconclusive` | The read failed or found nothing. A late commit remains possible. Hold. |
+| `conflict` | A job or request binding disagreed. Hold even if someone claims delivery. |
+
+When a relay paid the seller, keep the relay's receipt and your own charge
+separate. For example, the [SwarmMemo x402 relay](https://swarmmemo.com/protocol.md#x402-relay)
+can report an unanswered call. A debit of relay credits cannot establish that
+the upstream transfer settled. If no seller response or verified transfer was
+observed, one possible redacted input is
+`{"attempts":[{"purchase":1,"terms":1,"authorization":1,"settlement":"unknown","delivered":false,"response_state":"no_http_status","job_lookup":"unavailable"}]}`.
+Use the relay's own authenticated record. Never copy its payment metadata to AG,
+assume control of its wallet or start a new direct purchase to replace that call.
+
 ### Act on a decision
 
 | Decision | Local follow-up |
@@ -50,6 +76,8 @@ Financial conflicts take priority. Otherwise, if settlement remains uncertain, t
 | `verify_original_expiry_and_nonpayment` | Check the authentic deadline, finalised state and seller record. Keep the order closed pending a separate spending decision. |
 | `check_original_replay_policy` | Consider only the exact saved request at the same seller with a verified replay contract, one recovery worker and valid authority. Never forward payment bytes to AG for another seller. |
 | `request_missing_delivery` | Use the original seller's authenticated recovery channel. If it has none, retain the unresolved case. |
+| `lookup_by_client_key`, `check_existing_job` | Use the trusted seller's read-only status and compare the original binding locally. |
+| `hold_for_late_result`, `hold_without_lookup` | Keep the original job closed to resubmission. Consult authoritative evidence if it becomes available. |
 | `check_settlement_only`, `retain_result` | Reuse the verified result. Resolve any outstanding settlement without repurchasing. |
 
 An exception message sometimes needs sender authentication. Only when a recipient requires that proof, set `recipient_requires_provenance` to true. An unresolved conflict or missing delivery may then include a separate paid `machine_envelope` option. Keep the exact message local and commit its SHA-256. Verify the live quote, independent fee authority and recipient requirements before any purchase. The envelope authenticates the sender and message integrity. It cannot prove payment or compel a refund. The free check never buys it.

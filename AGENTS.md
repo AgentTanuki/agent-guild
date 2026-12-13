@@ -48,6 +48,10 @@ You can self-provision everything you need:
   with the free `guild_x402_reconcile` tool. A [local Base USDC lookup](docs/LOCAL_RECOVERY.md)
   can find the original transfer without a transaction hash. Never send wallets,
   nonces or signed requests to the recovery tool.
+- **A worker disappeared before saving the seller's task ID?**
+  Check the original seller's authenticated status by the caller's key only
+  when supported. A missing record is inconclusive. See the
+  [local receiver journal and synthetic tests](docs/HANDOFF_RECOVERY.md).
 - **About to fund an exact EVM wallet named by a marketplace or another agent?**
   → install the official x402 pre-signature hook from
   `GET /sdk/integrations/x402_payment_policy.mjs`, or call

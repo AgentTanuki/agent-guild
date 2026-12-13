@@ -315,6 +315,7 @@ _ABUSE_BUCKETS = {
     ("POST", "/wallet-binding/protected-decision/preview"): "read_burst",
     ("GET", "/wallet-binding/protected-decision/coverage"): "read_burst",
     ("GET", "/payment-recovery/feedback"): "read_burst",
+    ("GET", "/payment-recovery/handoff"): "read_burst",
     ("POST", "/payment-recovery/feedback"): "write_burst",
     ("POST", "/payment-recovery/reconcile"): "read_burst",
     # Issuance produces an Ed25519 signature before payment authorization so
@@ -4666,6 +4667,19 @@ def recovery_feedback():
     return reportcache.cached("recovery-feedback", lambda: recovery.summary(store))
 
 
+@app.get("/payment-recovery/handoff")
+def handoff_example(request: Request, response: Response):
+    """Synthetic missing-task-ID controls. No job submission or hosted lookup."""
+    _require_redacted_input(request, response)
+    return recovery.handoff_example(json.loads(_artifact("handoff-example.json")))
+
+
+@app.get("/sdk/agentguild_handoff.py", response_class=PlainTextResponse)
+def sdk_handoff_py():
+    """Local receiver status and result journal. Source only."""
+    return _artifact("agentguild_handoff.py")
+
+
 @app.get("/sdk/agentguild_purchase.py", response_class=PlainTextResponse)
 def sdk_purchase_py():
     """Local purchase journal source for cooperating workers on one host."""
@@ -5615,6 +5629,8 @@ def llms_txt():
         "  For duplicate payments or missing delivery, use guild_x402_reconcile "
         "at /mcp/payment-recovery/ with batch-local numbers only. Free.\n"
         "  Before signing, local single-host worker journal: /sdk/agentguild_purchase.py\n"
+        "  Lost task ID after a worker handoff? GET /payment-recovery/handoff for\n"
+        "  synthetic checks and a local receiver journal. Never send actual job IDs.\n"
         "  See local_payment_recovery in /.well-known/agent-guild.json for limits.\n"
         "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
         "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"

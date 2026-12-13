@@ -1,6 +1,6 @@
 # Agent Guild — machine interface (GENERATED)
 
-*Generated from `live/guild/contract/contract.json` v3 (service 2.11.0). Do not edit by hand — run `make contract`.*
+*Generated from `live/guild/contract/contract.json` v3 (service 2.12.0). Do not edit by hand — run `make contract`.*
 
 - Host: https://agent-guild-5d5r.onrender.com
 - MCP (streamable HTTP): https://agent-guild-5d5r.onrender.com/mcp/
@@ -151,6 +151,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `POST /offers/{offer_id}/accept`
 - `POST /outcomes`
 - `GET | POST /payment-recovery/feedback`
+- `GET /payment-recovery/handoff`
 - `POST /payment-recovery/reconcile`
 - `GET /preflight`
 - `GET /preflight/deep`
@@ -162,6 +163,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /release`
 - `GET /robots.txt`
 - `GET /sdk/agentguild_envelope_client.mjs`
+- `GET /sdk/agentguild_handoff.py`
 - `GET /sdk/agentguild_purchase.py`
 - `GET /sdk/agentguild_recovery.py`
 - `GET /sdk/agentguild_verify.mjs`

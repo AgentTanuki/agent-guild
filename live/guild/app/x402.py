@@ -382,6 +382,18 @@ def local_transfer_guide() -> dict[str, Any]:
     }
 
 
+def handoff_guide() -> dict[str, Any]:
+    return {
+        "source": public_host() + "/sdk/agentguild_handoff.py",
+        "example": public_host() + "/payment-recovery/handoff",
+        "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/HANDOFF_RECOVERY.md",
+        "cost_credits": 0,
+        "scope": "Local receiver library for a missing task ID or a lost reply. One trusted "
+                 "SQLite file, authenticated caller, stable operation key, request SHA-256. "
+                 "The original seller must support lookup. AG cannot look up third-party jobs.",
+    }
+
+
 def local_recovery_guide() -> dict[str, Any]:
     """Free source and a voluntary capability watch, outside payable resources."""
     return {
@@ -389,6 +401,7 @@ def local_recovery_guide() -> dict[str, Any]:
         "cost_credits": 0, "network": "eip155:8453",
         "python_source": public_host() + "/sdk/agentguild_recovery.py",
         "local_transfer_lookup": local_transfer_guide(),
+        "receiver_handoff": handoff_guide(),
         "purchase_journal": {
             "source": public_host() + "/sdk/agentguild_purchase.py",
             "scope": "Before signing. Cooperating workers on one host with durable SQLite.",

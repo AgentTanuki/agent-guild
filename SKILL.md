@@ -54,6 +54,11 @@ in the buyer's private vault. A missing reply leaves both delivery and settlemen
 open. A 202 can represent an existing job. Check its status through the seller's
 trusted route without submitting another order.
 
+If the task ID was lost, only a cooperating seller can look up the job by the
+original caller key. A missing record can precede a late arrival. Hold and
+keep real identifiers local. `GET /payment-recovery/handoff` provides synthetic
+examples and a local receiver implementation. Skip feedback for simulations.
+
 If permitted, use the free read-only tool `guild_x402_reconcile` at
 `/mcp/payment-recovery/`. Its schema is at
 `/.well-known/mcp/payment-recovery-server-card.json`. Map each purchase, exact
