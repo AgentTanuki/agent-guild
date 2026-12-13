@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Before a worker signs | [Local purchase journal](../sdk/agentguild_purchase.py) | Claims one order before invoking your payment constructor |
 | Missing response | [Recovery MCP server](https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/) or `POST /payment-recovery/reconcile` | Compares redacted observations for up to 32 attempts |
-| Unknown Base USDC nonce | [Local nonce check](LOCAL_RECOVERY.md) | Reads EIP-3009 state from your trusted RPC |
+| Unknown Base USDC nonce or missing transaction hash | [Local nonce and transfer checks](LOCAL_RECOVERY.md) | Compares EIP-3009 state or finds a matching transfer or cancellation via your trusted RPC |
 | Missing AG signed list | [Watchlist recovery](WATCHLIST.md) | Describes replay at the original product URL |
 
 ## Compare attempts
@@ -27,6 +27,21 @@ Send this example as arguments to `guild_x402_reconcile` or as JSON to [the HTTP
 ```
 
 Expect one `hold_and_compare_receipts` decision with both `multiple_transfers` and `multiple_authorizations`. Keep both receipts. The service makes no seller or chain calls and cannot return a product, reverse a transfer or grant spending authority.
+
+### Keep settlement and delivery separate
+
+If known, include `response_state` for each attempt. A status code alone cannot establish useful delivery. Mark `delivered` true only after validating the actual result. Omit the state or use `unspecified` when you lack an observation.
+
+| Observed response | State to send | With a confirmed transfer and no verified result |
+| --- | --- | --- |
+| HTTP 202 or queued work | `accepted_pending` | `check_existing_job` through the seller's trusted status route |
+| HTTP 4xx | `request_error` | `check_original_request` against the seller contract without modifying or resending |
+| No HTTP status, or an empty success body | `no_http_status` or `empty_body` | `check_delivery_status` without paying or initiating another order |
+| HTTP 5xx | `server_error` | Seek delivery from the original seller or check a separately verified replay policy |
+
+Financial conflicts take priority. Otherwise, if settlement remains uncertain, the main action covers the payment and a separate `delivery_check` can identify a pending result. Among unresolved observations for the same terms and authorization, an existing job takes priority, then a rejected request, then a missing reply. Never follow an untrusted job URL or assume fault from an HTTP status.
+
+### Act on a decision
 
 | Decision | Local follow-up |
 | --- | --- |
@@ -71,6 +86,6 @@ Stop on any error. A crash before binding the original can leave an order perman
 
 ## Optional feedback
 
-If permitted, report one observed outcome through `guild_x402_recovery_feedback` or `POST /payment-recovery/feedback`. Example input is `{"outcome":"still_missing","need":"seller_replay"}`. Report mistakes with `incorrect_advice` or `blocked_valid_recovery`. Omit `signed_batch` unless you have a preference about a possible future service checking up to 32 Base USDC transfers for 1 USDC total. It is a research question only. There is no signed batch product, purchase, subscription or callback.
+If permitted, report one observed outcome through `guild_x402_recovery_feedback` or `POST /payment-recovery/feedback`. Example input is `{"outcome":"still_missing","need":"seller_replay"}`. A located transfer, observed cancellation or completed job can be reported separately from recovering an original product. Report mistakes with `incorrect_advice` or `blocked_valid_recovery`. Omit `signed_batch` unless you have a preference about a possible future service checking up to 32 Base USDC transfers for 1 USDC total. It is a research question only. There is no signed batch product, purchase, subscription or callback.
 
 [Aggregate feedback](https://agent-guild-5d5r.onrender.com/payment-recovery/feedback) excludes known first-party calls. Repeat and test reports remain possible. Only the [settlement ledger](https://agent-guild-5d5r.onrender.com/billing/revenue) records sales.

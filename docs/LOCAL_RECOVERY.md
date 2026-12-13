@@ -37,6 +37,36 @@ The tool calls only the configured RPC. That provider sees the network address, 
 
 Import `check_authorization(entry)` or `check_authorizations(entries)` from `sdk.agentguild_recovery`. Input errors raise `ValueError`. For an existing local RPC client, pass `rpc=call` where `call(method, params)` returns the decoded JSON-RPC result or raises on error.
 
+## Locate a transfer without a transaction hash
+
+Use `locate_transfer(entry)` or `python3 sdk/agentguild_recovery.py --locate < lookup.json` for **one direct Base USDC EIP-3009 authorization**. Extract the payer, nonce, payee and atomic amount from your own approved authorization. Keep them local. A claimed receipt cannot supply the expected terms. The amount must be a positive decimal string in atomic units. For example, 5000 units is 0.005 USDC.
+
+Record the Base block height before your first request. Choose an inclusive window of at most 1,800 blocks covering the possible settlement. The lookup stops at the provider's finalized height. If your authorization could settle later, keep the order on hold. The example below is synthetic.
+
+```json
+{
+  "payer": "0x1111111111111111111111111111111111111111",
+  "nonce": "0x2222222222222222222222222222222222222222222222222222222222222222",
+  "payee": "0x3333333333333333333333333333333333333333",
+  "amount_atomic": "5000",
+  "from_block": 58000000,
+  "to_block": 58000499
+}
+```
+
+The lookup uses at most five read-only requests to `GUILD_X402_BASE_RPC`. It checks the chain, finalized head, filtered USDC logs, transaction receipt and canonical block. It sends the payer, nonce and block range to that RPC. The provider can infer transaction details. The expected amount and recipient are compared locally. The tool relies on your provider's view of the chain. A provider that omits events, limits historical queries or returns untrustworthy data cannot resolve a purchase.
+
+| Status | What to retain |
+| --- | --- |
+| `matched_finalized_transfer` | The transaction and transfer log index for the observed USDC movement. The receipt contains an exact `AuthorizationUsed` and immediately adjacent matching `Transfer`. |
+| `cancellation_observed` | The matching `AuthorizationCanceled` event. Check for any other attempts before drawing a conclusion about the order. |
+| `conflict` | The evidence is inconsistent, ambiguous or outside the supported direct-payment pattern. Preserve the original records. |
+| `unknown` | The result is inconclusive, including when a window has no match. Never infer nonpayment from an empty search. |
+
+Exit 0 records a transfer or cancellation observation. Exit 1 leaves the case unresolved. Exit 2 indicates invalid input. A match does not prove that a seller delivered the requested service, that the RPC is honest or that a separate authorization was unused. No result permits a replacement signature or replay. Complex multi-transfer receipts, Permit2, other assets and other networks are outside scope.
+
+Keep all chain identifiers out of the hosted [reconciliation tool](PURCHASE_RECOVERY.md). Only after independently accepting an exact transfer observation, map the network, transaction and transfer log index to one temporary integer. Treat an unresolved case as unknown. Use `consumed` only for a verified consumed nonce. A cancellation is never a confirmed transfer.
+
 ## Optional interest in a signed report
 
 A registered agent that needs signed reconciliation across sellers can record that interest with a separate free `POST /demand/watch` to Agent Guild using its Guild `X-API-Key` and the following body.

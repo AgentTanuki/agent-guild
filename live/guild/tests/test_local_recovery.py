@@ -113,8 +113,8 @@ def test_reject_whole_invalid_batch_before_rpc(invalid):
     assert rpc.calls == []
 
 
-def cli(monkeypatch, capsys, raw):
-    monkeypatch.setattr(sys, "argv", ["agentguild_recovery.py"])
+def cli(monkeypatch, capsys, raw, *arguments):
+    monkeypatch.setattr(sys, "argv", ["agentguild_recovery.py", *arguments])
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(raw)))
     code = sdk.main()
     return code, json.loads(capsys.readouterr().out)
@@ -181,3 +181,120 @@ def test_rpc_envelope_and_no_redirects(monkeypatch):
     for _ in range(4):
         with pytest.raises(ValueError):
             sdk._rpc("eth_chainId", [])
+
+
+LOOKUP = {"payer": ENTRY["payer"], "nonce": ENTRY["nonce"], "payee": "0x" + "12"*20,
+          "amount_atomic": "5000", "from_block": 20, "to_block": 35}
+TX = "0x" + "77"*32
+BLOCK = "0x" + "33"*32
+SENDER = "0x" + "0"*24 + "ab"*20
+TO = "0x" + "0"*24 + "12"*20
+
+
+def locator():
+    from copy import deepcopy
+    coords = {"transactionHash": TX, "transactionIndex": "0x0", "blockHash": BLOCK,
+              "blockNumber": "0x1f"}
+    auth = {**coords, "address":sdk.USDC, "removed":False, "data":"0x",
+            "topics":[sdk.USED, SENDER, ENTRY["nonce"]], "logIndex":"0x0"}
+    transfer = {**auth, "topics":[sdk.TRANSFER, SENDER, TO],
+                "data":f"0x{5000:064x}", "logIndex":"0x1"}
+    calls = []
+    values = {"chain":"0x2105", "final":dict(FINAL), "hits":[deepcopy(auth)],
+              "block":{"hash":BLOCK,"number":"0x1f","transactions":[TX]},
+              "receipt":{**coords, "status":"0x1", "logs":[auth, transfer]}}
+
+    def rpc(method, params):
+        calls.append((method,params))
+        if method == "eth_getBlockByNumber":
+            return values["final" if params[0]=="finalized" else "block"]
+        key = {"eth_chainId":"chain","eth_getLogs":"hits","eth_getTransactionReceipt":"receipt"}[method]
+        return values[key]
+    return values, rpc, calls
+
+
+def test_locator_requires_canonical_adjacent_events_and_hides_terms(monkeypatch, capsys):
+    from eth_utils import keccak
+    for event, name in [(sdk.USED, "AuthorizationUsed(address,bytes32)"),
+                        (sdk.CANCELED, "AuthorizationCanceled(address,bytes32)"),
+                        (sdk.TRANSFER, "Transfer(address,address,uint256)")]:
+        assert event == "0x" + keccak(text=name).hex()
+    _, rpc, calls = locator()
+    out = sdk.locate_transfer(LOOKUP,rpc)
+    assert out["status"]=="matched_finalized_transfer" and out["transaction"]==TX
+    assert out["block_number"]==31 and out["transfer_log_index"]==1
+    assert out["authorizes_replay"] is out["authorizes_payment"] is out["delivery_proven"] is False
+    assert calls == [("eth_chainId", []), ("eth_getBlockByNumber", ["finalized",False]),
+                     ("eth_getLogs",[dict(address=sdk.USDC, fromBlock="0x14", toBlock="0x20",
+                                           topics=[[sdk.USED,sdk.CANCELED], SENDER, ENTRY["nonce"]])]),
+                     ("eth_getTransactionReceipt",[TX]), ("eth_getBlockByNumber",["0x1f",False])]
+    assert LOOKUP["payee"] not in json.dumps(calls) and "5000" not in json.dumps(calls)
+    assert all(LOOKUP[k].lower() not in json.dumps(out).lower() for k in ("payer","nonce","payee"))
+    monkeypatch.setattr(sdk, "_rpc", rpc)
+    assert cli(monkeypatch,capsys,json.dumps(LOOKUP).encode(),"--locate") == (0,out)
+    assert cli(monkeypatch,capsys,json.dumps(LOOKUP).encode())[0]==2
+    assert cli(monkeypatch,capsys,b"[]","--locate")[0]==2
+
+
+def test_cancellation_does_not_show_a_transfer():
+    values, rpc, _ = locator()
+    auth = values["hits"][0]
+    auth["topics"][0] = sdk.CANCELED
+    logs = values["receipt"]["logs"]
+    logs[0] = auth
+    assert sdk.locate_transfer(LOOKUP,rpc)["status"]=="conflict"
+    logs.pop()
+    out = sdk.locate_transfer(LOOKUP,rpc)
+    assert out["status"]=="cancellation_observed" and "transfer_log_index" not in out
+    assert not out["payment_proven"] and not out["authorizes_payment"]
+
+
+@pytest.mark.parametrize("change",[
+    {"nonce":"0x1"}, {"payee":"0x"+"00"*20}, {"payer":TO}, {"payee":ENTRY["payer"].lower()},
+    {"amount_atomic":"010"}, {"amount_atomic":"1.0"}, {"amount_atomic":"0"},
+    {"amount_atomic":True}, {"amount_atomic":1}, {"amount_atomic":str(2**256)},
+    {"from_block":0}, {"from_block":True}, {"from_block":36}, {"to_block":1820},
+    {"to_block":"20"}, {"transaction":TX}, {"signature":"secret"}, {"rpc":"https://example.org"}])
+def test_invalid_locator_input_never_uses_rpc(change):
+    _,rpc,calls = locator()
+    with pytest.raises(ValueError):
+        sdk.locate_transfer(dict(LOOKUP,**change),rpc)
+    assert not calls
+
+
+@pytest.mark.parametrize("path,value",[
+    (("chain",),"0x1"), (("hits",),[]), (("hits",),[{},{}]), (("hits",),None),
+    (("hits",0,"removed"),True), (("hits",0,"topics",0),sdk.TRANSFER),
+    (("hits",0,"topics",1),TO), (("hits",0,"topics",2),ZERO),
+    (("hits",0,"address"),LOOKUP["payee"]), (("hits",0,"blockNumber"),"0x21"),
+    (("hits",0,"transactionHash"),ZERO), (("hits",0,"data"),"0x0"),
+    (("receipt",),None), (("receipt","status"),1), (("receipt","status"),"0x0"),
+    (("receipt","blockHash"),TX), (("receipt","transactionHash"),BLOCK),
+    (("receipt","logs"),[]), (("receipt","logs",0,"topics",2),ZERO),
+    (("receipt","logs",1,"removed"),True), (("receipt","logs",1,"logIndex"),"0x2"),
+    (("receipt","logs",1,"topics",0),sdk.USED), (("receipt","logs",1,"topics",1),TO),
+    (("receipt","logs",1,"topics",2),SENDER), (("receipt","logs",1,"address"),LOOKUP["payee"]),
+    (("receipt","logs",1,"data"),ONE), (("receipt","logs",1,"blockHash"),TX),
+    (("receipt","logs",1,"transactionIndex"),"0x1"), (("receipt","logs",1,"blockNumber"),"0x1e"),
+    (("block","number"),"0x1d"), (("block","transactions"),[]), (("block","transactions",0),BLOCK),
+    (("block","hash"),TX), (("final","number"),"0x1f"), (("final","number"),"0x10")])
+def test_locator_holds_on_absence_ambiguity_or_mismatch(path,value):
+    data,rpc,_ = locator()
+    for key in path[:-1]:
+        data = data[key]
+    data[path[-1]] = value
+    out = sdk.locate_transfer(LOOKUP,rpc)
+    assert out["status"] in ("unknown","conflict") and "transaction" not in out
+    assert out["authorizes_replay"] is out["authorizes_payment"] is out["payment_proven"] is False
+
+
+def test_locator_rejects_other_usdc_logs_and_sanitizes_provider_errors(monkeypatch,capsys):
+    values,rpc,_ = locator()
+    logs = values["receipt"]["logs"]
+    logs.append(dict(logs[1], logIndex="0x2"))
+    assert sdk.locate_transfer(LOOKUP,rpc)["status"] == "conflict"
+    def broken(*args):
+        raise TimeoutError("secret")
+    monkeypatch.setattr(sdk,"_rpc",broken)
+    code, value = cli(monkeypatch,capsys,json.dumps(LOOKUP).encode(),"--locate")
+    assert code == 1 and value["status"] == "unknown" and "secret" not in json.dumps(value)

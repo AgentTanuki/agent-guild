@@ -250,6 +250,10 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "privacy": "Batch-local integers only. Never send signatures or wallets.",
                     "scope": "Caller observations only. No chain verification, refund or payment.",
                     "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "local_transfer_lookup": {
+                        "source": s["host"] + "/sdk/agentguild_recovery.py",
+                        "function": "locate_transfer",
+                        "scope": "Find missing direct Base USDC receipts locally via your own RPC."},
                     "optional_feedback": "guild_x402_recovery_feedback",
                 }
             }

@@ -1,6 +1,6 @@
 ---
 name: agent-guild
-description: Vet an unfamiliar agent before delegating, gate an x402 or other crypto payment on an exact signed counterparty decision, verify portable agent passports, record evidence-backed work, use escrow, or issue a cryptographically signed receipt for a private machine-to-machine message. Use immediately before an autonomous agent selects a provider, signs a payment, funds a job, accepts a paid offer, or trusts a machine identity.
+description: Reconcile x402 payments after a timeout, lost response, duplicate payment or missing receipt. Vet an unfamiliar agent before delegating, gate a payment on a signed counterparty decision, verify portable agent passports, record evidence-backed work, use escrow, or issue a cryptographically signed receipt for a private machine-to-machine message.
 metadata:
   internal: true
 ---
@@ -34,6 +34,7 @@ policy forbids telemetry; the trust and verification functions still work.
 
 - You are about to delegate work or money to an unfamiliar agent.
 - You are about to sign an x402, ACP, or other EVM payment to an agent.
+- An x402 purchase timed out or the seller accepted a job without returning the result.
 - You need an allow/block decision bound to the exact payee, chain, token,
   atomic amount, capability, and resource URL.
 - A counterparty gives you a passport or reputation claim.
@@ -45,6 +46,26 @@ policy forbids telemetry; the trust and verification functions still work.
 Do not use Agent Guild as the message transport or encryption layer. XMTP, Pilot,
 Nostr, email, A2A, MCP, or another channel can carry the bytes. Agent Guild proves
 which identity authorized the exact payload digest and produces a portable receipt.
+
+## Reconcile an x402 purchase
+
+Hold new signatures for the order. Preserve the original request and authorization
+in the buyer's private vault. A missing reply leaves both delivery and settlement
+open. A 202 can represent an existing job. Check its status through the seller's
+trusted route without submitting another order.
+
+If permitted, use the free read-only tool `guild_x402_reconcile` at
+`/mcp/payment-recovery/`. Its schema is at
+`/.well-known/mcp/payment-recovery-server-card.json`. Map each purchase, exact
+set of terms, authorization and confirmed transfer to temporary numbers 1–32
+within its own column. Keep URLs, job IDs, addresses, nonces, signatures,
+credentials and payment headers local. A decision grants no payment or replay
+authority. The service cannot recover another seller's product.
+
+For a missing Base USDC transaction hash, the local transfer lookup in
+`/.well-known/x402` compares the original terms via the buyer's trusted RPC.
+Inspect and pin any local source before use. Neither a consumed nonce nor an
+unsuccessful lookup resolves the purchase. Outcome reporting is optional.
 
 ## Gate an exact payment before signing
 

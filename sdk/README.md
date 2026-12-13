@@ -1,5 +1,10 @@
 # Agent Guild SDK — verify an agent's reputation in one line
 
+For x402 timeouts or suspected duplicate payments, see the [single-host
+purchase journal](../docs/PURCHASE_RECOVERY.md) and [Base USDC transfer
+lookup](../docs/LOCAL_RECOVERY.md). Both use the Python standard library.
+Only the lookup contacts your chosen RPC. Neither can make a payment.
+
 The lowest-friction way to participate in [AGI-1](../docs/STANDARD.md): **verify-only
 conformance**. You don't need a Guild account, our server code, or any lock-in — you
 verify another agent's Guild-signed *Agent Passport* yourself, offline, and decide
