@@ -116,6 +116,34 @@ def _event_id(event):
     return _hash(chain.to_bytes(32, "big") + tx + index.to_bytes(32, "big"))
 
 
+def _allocation(binding, event):
+    if event is None:
+        raise Hold("a free job has no transfer allocation")
+    return _id("allocation", _binding(binding).hex(), event.hex())
+
+
+def compare_event_reuse(*, admission, pinned_binding, pinned_allocation, principal, operation,
+                        original, other_operation, other_request, proposed_event):
+    """Check locally for reuse of a previously allocated transfer under a second key.
+
+    Only compare orders within the same authenticated account. The receiver retains
+    the two pins separately at original admission. A match always means hold.
+    Failure to demonstrate this specific collision NEVER means free to proceed.
+    No statement about a submission, refusal, payment validity or event finality.
+    """
+    pin = pin_admission(admission, principal=principal, operation=operation, original=original)
+    if pin != _binding(pinned_binding).hex() or _hash(operation) == _hash(other_operation):
+        raise Hold("need the first binding and a different operation key")
+    allocation = _allocation(pin, _event_id(proposed_event))
+    if allocation != _binding(pinned_allocation).hex():
+        raise Hold("allocation mismatch or different event")
+    return {
+        "decision": "hold_event_reuse",
+        "comparison_id": _id("event-reuse", allocation, _hash(principal).hex(),
+                             _hash(other_operation).hex(), _hash(other_request).hex()),
+    }
+
+
 class HandoffJournal:
     """One job per authenticated principal and stable caller-generated key."""
 
@@ -185,6 +213,23 @@ class HandoffJournal:
         """Status-only lookup using a retained fingerprint. Authenticate first."""
         with self._transaction(False) as db:
             return self._read(db, (_hash(principal), _hash(operation)), _binding(request_sha256))
+
+    def pin_allocation(self, principal, operation, request, *, pinned_binding, verified_event):
+        """Local, private, read-only. Pin a verified event to an existing order.
+
+        Never expose this as a public event lookup. The scope is one authenticated
+        caller and its exact operation, request, retained admission and event.
+        """
+        key = _hash(principal), _hash(operation)
+        bound, event = _hash(request), _event_id(verified_event)
+        pin = _binding(pinned_binding).hex()
+        with self._transaction(False) as db:
+            row = db.execute("SELECT task FROM jobs WHERE principal=? AND operation=? "
+                             "AND binding=? AND event=? AND task IS NOT NULL",
+                             (*key, bound, event)).fetchone()
+            if row is None or _receipt(key, row[0], bound)["binding_receipt_id"] != pin:
+                raise Hold("no matching allocation under this binding")
+            return _allocation(pin, event)
 
     def admit(self, principal, operation, request, *, verified_event=None):
         """Register a job only. Repeated admissions never dispatch work.
@@ -266,7 +311,7 @@ class HandoffJournal:
             return row[0]
 
 
-def rehearsal():
+def rehearsal(*, event_check=False):
     """Offline synthetic example. Uses a disposable local database and no credentials."""
     from tempfile import TemporaryDirectory
 
@@ -298,6 +343,7 @@ def rehearsal():
         receiver = ExampleReceiver(path, pin)
         initial = receiver.admit(*args, verified_event=fake_event)
         pinned = pin_admission(initial, principal=principal, operation=operation, original=original)
+        allocation = receiver.pin_allocation(*args, pinned_binding=pinned, verified_event=fake_event)
         ticket = receiver.start(*args)
         in_flight = receiver.lookup(*args)
         receiver.finish(*args, ticket, output)
@@ -314,7 +360,51 @@ def rehearsal():
             "other_key": other.lookup(principal, b"other-operation", changed),
             "same_request": other.admit(*args, verified_event=fake_event),
         }
-        duplicate = other.admit(principal, b"second-order", original, verified_event=fake_event)
+        second = b"second-order"
+        compare = dict(admission=initial, pinned_binding=pinned, pinned_allocation=allocation,
+                       principal=principal, operation=operation, original=original,
+                       other_operation=second, other_request=original)
+        comparison = compare_event_reuse(**compare, proposed_event=fake_event)
+        duplicate = other.admit(principal, second, original, verified_event=fake_event)
+        if event_check:
+            if duplicate != {"state": "event_conflict"}:
+                raise Hold("unexpected synthetic admission")
+            changed_log = (*fake_event[:2], 1)
+            try:
+                compare_event_reuse(**compare, proposed_event=changed_log)
+            except Hold:
+                pass
+            else:
+                raise Hold("different log was treated as the same transfer")
+            event_fields = dict(chain_id=fake_event[0], transaction_hex=fake_event[1].hex(),
+                                log_index=fake_event[2])
+            return {
+                "contract": "agent-guild/handoff-event-check/v1",
+                "synthetic": True, "cost_credits": 0,
+                "authorizes_payment": False, "authorizes_replay": False,
+                "example_sha256": "4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18",
+                "first": dict(inputs(daily), admission=initial, event=event_fields),
+                "second": dict(inputs(daily), operation_key_utf8=second.decode(), event=dict(event_fields)),
+                "allocation_id": allocation, "comparison": comparison,
+                "control": {"changed_event": dict(event_fields, log_index=1),
+                            "same_allocation": False, "decision": "hold_inconclusive"},
+                "observed_in_rehearsal": {"response": duplicate,
+                    "second_lookup": other.lookup(principal, second, original)},
+                "verification": {
+                    "rule": "Verify the first admission against the saved example. Same caller, "
+                            "different keys. Recompute the allocation using each event. Both must "
+                            "match the first pin. A changed log index breaks this comparison.",
+                    "hash": "H is lowercase hex SHA-256. Strings use UTF-8. Join ID fields with a "
+                            "single LF byte and no final LF. The event input is binary, not text.",
+                    "event": "H(uint256_be(chain_id) || 32 decoded transaction bytes || uint256_be(log_index))",
+                    "allocation_id": ["agent-guild/handoff-allocation/v1", "binding_receipt_id", "event"],
+                    "comparison_id": ["agent-guild/handoff-event-reuse/v1", "allocation_id",
+                                      "H(second.caller_utf8)", "H(second.operation_key_utf8)",
+                                      "H(second.request_utf8)"],
+                    "scope": "Synthetic comparison only. No proof of refusal, execution, payment, "
+                             "delivery or external activity. Keep real events and pins private.",
+                },
+            }
         late = (principal, b"late", original)
         missed = other.lookup(*late)
         marker = other.close_if_absent(*late)

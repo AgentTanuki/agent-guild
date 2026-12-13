@@ -170,6 +170,12 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
         response["delivery_guidance"] = {k: v for k, v in guidance.items() if k in checks}
     if any(checks) or any("job_binding_conflict" in d["alerts"] for d in decisions):
         response["local"]["receiver_handoff"] = x402.handoff_guide()
+    if any(kind == "transfer" and len(ids) > 1 for (kind, _), ids in owners.items()):
+        response["local"]["event_reuse"] = x402.event_reuse_guide()
+        response.setdefault("delivery_guidance", {})["shared_transfer"] = (
+            "One transfer alias appears under different purchases. Hold both. Check the actual "
+            "chain, transaction and log index locally. For single-use events, a cooperating "
+            "receiver can compare its retained allocation. A shared alias cannot prove reuse.")
     if any("job_binding_conflict" in d["alerts"] for d in decisions):
         response.setdefault("delivery_guidance", {})["job_binding_conflict"] = (
             "Hold. Compare the caller, operation key, original request, presented request "

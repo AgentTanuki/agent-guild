@@ -69,7 +69,7 @@ export function checkHandoffExample(document) {
   return {
     synthetic: true, internally_consistent: true, changed_field: "period",
     binding_receipt_id: binding, conflict_id: conflict, result_receipt_id: stored,
-    execution_verified: false, delivery_verified: false, settlement_verified: false,
+    event_reuse_checked: false, execution_verified: false, delivery_verified: false, settlement_verified: false,
   };
 }
 

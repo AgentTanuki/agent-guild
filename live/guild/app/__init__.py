@@ -3,7 +3,8 @@
 # Single source of truth for the service version. Imported by the FastAPI app,
 # the public manifest, and the FastMCP server so every surface reports the same
 # number — registry, manifest, and MCP `serverInfo` can never drift apart again.
-__version__ = "2.13.0"  # Checkable local admission, conflict and result receipts.
+__version__ = "2.14.0"  # Private transfer allocation checks and stable handoff evidence.
+                        # 2.13.0: Checkable local admission, conflict and result receipts.
                         # 2.12.0: Lost task IDs and receiver-side recovery.
                         # History of 2.7.4: PATCH escrow payer reference (2026-11-10): public
                         # escrow reads (POST /escrow, GET /escrow/{id}) no longer

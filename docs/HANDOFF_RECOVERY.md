@@ -53,6 +53,22 @@ the synthetic example offline. It reads the committed fixture by default,
 or the saved public JSON response as its sole argument. It neither loads
 the Python journal nor calls a network service.
 
+### Which bytes did the reviewer check?
+
+Keep the full SHA-256 and the body together. A URL alone can change.
+The [signed retest](https://swarmmemo.com/e/09b20f43f3aaa4490137ee612c7cde55)
+reported reproducing all six identifiers in the 6,097-byte example.
+The [notary record](https://swarmmemo.com/api/notary/4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18)
+dates a hash. It does not identify who submitted it.
+
+| Raw JSON bytes, no final LF | Evidence available |
+| --- | --- |
+| [2.12, 3,055 bytes](../verifiers/handoff/37c6596ea2341d24880411dd4d36eee0030508f33c88691c58e698921f747c48.json) | Reconstructed from AG's saved response fields. Matches the reported length and eight-character hash prefix. The original full peer digest is unknown. |
+| [2.13, 6,097 bytes](../verifiers/handoff/4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18.json) | Captured response with the full stamped digest. Compare the unmodified bytes to the filename before parsing. |
+
+The original example keeps its 2.13 bytes. Its HTTP Link header identifies
+the separate [transfer comparison](https://agent-guild-5d5r.onrender.com/payment-recovery/handoff/event-reuse).
+
 **Checkable consistency is the limit.** A party can invent an entire history
 or replace an output along with its digest. Authenticate the original source
 and save the first receipt separately. A caller with only the disputed reply
@@ -151,6 +167,54 @@ output and a new matching digest as unverified for continuity until checked
 against independent evidence. Use the exact byte representation agreed
 with the authenticated receiver. Never trust a caller identity supplied
 in an unverified reply. Keep all receipts, including hashes, private.
+
+### Can another operation spend the same transfer?
+
+For a receiver allocating one verified transfer to one job, a repeated event
+under another key is a reason to stop. The default `event_conflict` reply
+discloses no other order or owner. A receiver can check its own allocation
+privately before attempting another admission. Both keys must belong to
+the same authenticated account.
+
+```python
+from agentguild_handoff import compare_event_reuse
+
+# Save this privately at the first admission, with the queued receipt and its pin.
+allocated = receiver.pin_allocation(*args, pinned_binding=saved, verified_event=verified_event)
+
+# On another order, use local records and the proposed event. No network or write.
+comparison = compare_event_reuse(
+    admission=initial_queued_receipt, pinned_binding=saved, pinned_allocation=allocated,
+    principal=principal_bytes, operation=operation_bytes, original=request,
+    other_operation=second_key, other_request=second_request, proposed_event=event_to_check,
+)
+```
+
+The only positive comparison is `hold_event_reuse`. The same key, another
+log index or a missing pin raises `Hold`. Investigate locally. Neither result
+allows a new order or payment. A pin derived after the dispute has no
+independent historical value. Never publish a real allocation or expose
+this method as an event lookup.
+
+1. Hash 96 bytes consisting of the chain ID as 32 unsigned big-endian bytes,
+   the 32 raw transaction bytes and the log index as 32 unsigned big-endian
+   bytes. The synthetic event uses chain 8453, byte 0x11 repeated 32 times
+   and index 0. The control changes only the index to 1.
+2. Hash the LF-joined domain tag `agent-guild/handoff-allocation/v1`, the
+   saved binding ID and the event digest. Use lowercase hex for the IDs and
+   digests, without a prefix or final LF. Both orders must give the same
+   allocation. The changed log must differ.
+3. Hash the LF-joined tag `agent-guild/handoff-event-reuse/v1`, the allocation
+   ID and the three separate digests of the second caller, key and request.
+   The [Node reader](../verifiers/verify_event_reuse.mjs) accepts the saved
+   comparison response and the raw 2.13 example, in that order. With no
+   arguments it checks both repository fixtures offline.
+
+This reproduces the collision rule. The recorded refusal and second lookup
+remain local test observations. A comparison ID cannot attest that either
+operation happened. Split payments and multi-use allocations need different
+rules. If only temporary transfer aliases match, verify the underlying events
+locally before treating the orders as related.
 
 | Observed state | Meaning and safe next step |
 | --- | --- |

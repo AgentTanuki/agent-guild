@@ -12,7 +12,8 @@ from threading import Barrier
 import pytest
 
 from app.artifacts.agentguild_handoff import (
-    HandoffJournal, Hold, MAX_RESULT, pin_admission, rehearsal, verify_conflict, verify_result,
+    HandoffJournal, Hold, MAX_RESULT, compare_event_reuse, pin_admission, rehearsal,
+    verify_conflict, verify_result,
 )
 
 
@@ -229,6 +230,97 @@ def test_one_event_one_allocation_including_across_tenants(location):
     store.finish(*CALL, ticket, OUTPUT)
     with pytest.raises(Hold):
         store.original(*OTHER)
+
+
+def test_local_event_pin_links_one_original_order_and_a_distinct_proposed_key(location):
+    first,args,recorded,_ = make_proof(location)
+    journal = HandoffJournal(*location)
+    before = location[0].read_bytes()
+    binding = args["pinned_binding"]
+    pinned = journal.pin_allocation(*CALL, pinned_binding=binding, verified_event=EVENT)
+    def h(b):
+        return sha256(b).hexdigest()
+    event = h(bytes.fromhex("00"*30+"2105") + b"\x01"*32 + b"\0"*32)
+    assert pinned == h(("agent-guild/handoff-allocation/v1\n" + binding + "\n" + event).encode())
+    second = b"next"
+    check = dict(args, admission=first, pinned_allocation=pinned, other_operation=second,
+                 other_request=CALL[2], proposed_event=EVENT)
+    actual = compare_event_reuse(**check)
+    expected = h("\n".join(["agent-guild/handoff-event-reuse/v1",pinned,h(CALL[0]),
+                             h(second),h(CALL[2])]).encode())
+    assert actual == {"decision":"hold_event_reuse","comparison_id":expected}
+    # An order key and request both contribute. Neither variant allocates a job.
+    for field in ("other_request","other_operation"):
+        variant = compare_event_reuse(**{**check,field:b"changed"})
+        assert variant["decision"] == actual["decision"] and variant["comparison_id"] != expected
+    for field,value in [("pinned_allocation","0"*64),("pinned_binding","0"*64),
+                        ("principal",OTHER[0]),("operation",second),("original",CHANGED[2]),
+                        ("admission",recorded),("admission",dict(first,task_id="0"*32)),
+                        ("other_operation",CALL[1]),("other_request",b""),
+                        ("other_request","string"),("proposed_event",None),
+                        ("proposed_event",(1,EVENT[1],0)),("proposed_event",(*EVENT[:2],1)),
+                        ("proposed_event",(8453,b"\x02"*32,0))]:
+        with pytest.raises(Hold):
+            compare_event_reuse(**{**check,field:value})
+    assert journal.lookup(CALL[0], second, CALL[2]) == {"state":"unknown"}
+    assert journal.lookup(*CALL) == recorded
+    assert location[0].read_bytes() == before
+
+
+def test_event_allocation_pin_never_finds_another_account_or_a_missing_event(location):
+    journal = HandoffJournal(*location)
+    first = journal.admit(*CALL, verified_event=EVENT)
+    pin = first["binding_receipt_id"]
+    free = journal.admit(*OTHER)
+    closed = (CALL[0],b"closed",CALL[2])
+    journal.close_if_absent(*closed)
+    unknown = (CALL[0],b"missing",CALL[2])
+    for call,code,event in [(CALL,pin,None), (CALL,pin,(*EVENT[:2],1)),
+                            (CALL,"a"*64,EVENT),(OTHER,pin,EVENT),
+                            (OTHER,free["binding_receipt_id"],None),(CHANGED,pin,EVENT),
+                            (unknown,pin,EVENT),(closed,pin,EVENT)]:
+        with pytest.raises(Hold, match="no matching allocation"):
+            journal.pin_allocation(*call, pinned_binding=code, verified_event=event)
+    # Even a collision reveals no linkage, digest or task of the other caller.
+    assert journal.admit(b"new",*CALL[1:],verified_event=EVENT) == {"state":"event_conflict"}
+    assert journal.admit(*unknown,verified_event=EVENT) == {"state":"event_conflict"}
+    assert journal.lookup(*unknown) == {"state":"unknown"}
+    assert journal.lookup(*CALL) == first
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="independent reader requires Node.js")
+def test_event_reader_checks_archived_bytes_inputs_and_derived_comparison(tmp_path):
+    verifier = Path(__file__).resolve().parents[3] / "verifiers" / "verify_event_reuse.mjs"
+    fixture = tmp_path / "synthetic.json"
+    archive = tmp_path / "evidence.json"
+    doc = rehearsal(event_check=True)
+    raw = (verifier.parent / "handoff" / (doc["example_sha256"]+".json")).read_bytes()
+    archive.write_bytes(raw)
+
+    def check(item):
+        fixture.write_text(json.dumps(item))
+        return subprocess.run(["node", str(verifier), str(fixture), str(archive)],
+                              capture_output=True, timeout=10)
+    assert doc == rehearsal(event_check=True)
+    proof = check(doc)
+    assert proof.returncode == 0, proof.stderr
+    report = json.loads(proof.stdout)
+    assert report["same_allocation"] and not report["changed_log_matches"]
+    assert not any(report[k+"_verified"] for k in ("refusal","execution","delivery","settlement"))
+    for path in ["example_sha256","first.event.transaction_hex","second.event.log_index",
+                 "first.event.chain_id","first.admission.binding_receipt_id","allocation_id",
+                 "second.caller_utf8","second.operation_key_utf8","second.request_utf8",
+                 "comparison.decision","comparison.comparison_id","control.changed_event.log_index",
+                 "control.same_allocation","authorizes_payment","authorizes_replay",
+                 "verification.comparison_id","observed_in_rehearsal.response.state"]:
+        trial = row = rehearsal(event_check=True)
+        *labels,last = path.split(".")
+        for label in labels:
+            row = row[label]
+        row[last] = "tampered"
+        assert check(trial).returncode != 0, path
+    archive.write_bytes(b" " + raw[1:])
+    assert check(doc).returncode != 0
 
 
 @pytest.mark.parametrize("bad", [

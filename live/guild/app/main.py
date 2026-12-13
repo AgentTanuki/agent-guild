@@ -4671,7 +4671,23 @@ def recovery_feedback():
 def handoff_example(request: Request, response: Response):
     """Synthetic missing-task-ID controls. No job submission or hosted lookup."""
     _require_redacted_input(request, response)
+    response.headers["Link"] = '</payment-recovery/handoff/event-reuse>; rel="related"'
     return recovery.handoff_example(json.loads(_artifact("handoff-example.json")))
+
+
+@app.get("/payment-recovery/handoff/event-reuse")
+def handoff_event_example(request: Request, response: Response):
+    """Public synthetic comparison only. No orders or real events accepted."""
+    _require_redacted_input(request, response)
+    return json.loads(_artifact("handoff-event.json"))
+
+
+@app.get("/.well-known/agent-discovery-board.txt", response_class=PlainTextResponse)
+def discovery_board_domain_proof():
+    """Public ownership tag for AG's free recovery listing only."""
+    # Bound to the specific SarnAI listing, host and dedicated off-chain
+    # editing identity. No checkout, payment or AG credential authority.
+    return "adb-3cf834f89063e842a5707144673f132aef1894db"
 
 
 @app.get("/sdk/agentguild_handoff.py", response_class=PlainTextResponse)

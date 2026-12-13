@@ -295,6 +295,55 @@ def test_locator_feedback_stays_outside_commercial_decisions(isolated):
     assert not isolated.billing_log and not isolated.demand_watches
 
 
+def test_guide_follows_a_shared_transfer_and_never_a_shared_authorization_alone(isolated):
+    client = TestClient(main.app)
+    second = dict(PAID, purchase=2, terms=2, authorization=2)
+    for case,expected in [(second,True),(dict(second,transfer=2),False),
+                          (dict(second,transfer=2,authorization=1),False), (PAID,False)]:
+        body = {"attempts":[PAID,case]}
+        direct = client.post("/payment-recovery/reconcile", json=body).json()
+        assert direct == call(TOOL, body).structured_content
+        assert ("event_reuse" in direct["local"]) == expected
+        assert ("shared_transfer" in direct.get("delivery_guidance",{})) == expected
+        assert direct["authorizes_payment"] is direct["authorizes_replay"] is False
+        if expected:
+            assert direct["local"]["event_reuse"] == x402.event_reuse_guide()
+            assert len(direct["decisions"]) == 2
+            assert all(d["action"]=="hold_and_compare_receipts" for d in direct["decisions"])
+    assert not isolated.billing_log and not isolated.demand_watches
+
+
+def test_event_example_extends_the_pinned_handoff_without_mutating_it(isolated):
+    client = TestClient(main.app)
+    guide = client.get("/.well-known/x402").json()["local_payment_recovery"]["event_reuse"]
+    meta = json.loads((ROOT / "registry/x402-payment-recovery/server.json").read_text())["_meta"]
+    registered = next(iter(next(iter(meta.values())).values()))["event_reuse"]
+    assert registered["example"] == guide["example"]
+    assert registered["local"] == guide["local"] == ["HandoffJournal.pin_allocation", "compare_event_reuse"]
+    served = client.get("/payment-recovery/handoff")
+    assert served.headers["link"] == '</payment-recovery/handoff/event-reuse>; rel="related"'
+    digest = "4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18"
+    prior = "37c6596ea2341d24880411dd4d36eee0030508f33c88691c58e698921f747c48"
+    for key,n in ((prior,3055), (digest,6097)):
+        body = (ROOT / "verifiers" / "handoff" / (key + ".json")).read_bytes()
+        assert len(body)==n and sha256(body).hexdigest()==key
+        assert json.loads(body)["synthetic"]
+    assert served.content == body
+    check = client.get(guide["example"])
+    assert check.headers["cache-control"] == "private, no-store"
+    doc = check.json()
+    assert doc == rehearsal(event_check=True)
+    assert doc["example_sha256"] == digest
+    assert doc["first"]["admission"] == served.json()["trace"]["admitted"]
+    assert doc["observed_in_rehearsal"]["response"] == served.json()["trace"]["second_order_same_event"]
+    assert doc["control"]["same_allocation"] is False
+    assert doc["comparison"]["decision"]=="hold_event_reuse"
+    for header in ("authorization","payment-signature","x-payment","x-api-key"):
+        assert client.get(guide["example"],headers={header:"example"}).status_code == 422
+    assert client.post(guide["example"],json={}).status_code == 405
+    assert not isolated.billing_log and not isolated.demand_watches
+
+
 def test_handoff_example_matches_real_receiver_and_buyer_transports(isolated):
     client = TestClient(main.app)
     guide = client.get("/.well-known/x402").json()["local_payment_recovery"]["receiver_handoff"]

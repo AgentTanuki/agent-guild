@@ -250,6 +250,10 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "privacy": "Batch-local integers only. Never send signatures or wallets.",
                     "scope": "Caller observations only. No chain verification, refund or payment.",
                     "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "event_reuse": {
+                        "example": s["host"] + "/payment-recovery/handoff/event-reuse",
+                        "local": ["HandoffJournal.pin_allocation", "compare_event_reuse"],
+                        "scope": "Same account and one retained allocation. Local hold only."},
                     "receiver_handoff": {
                         "source": s["host"] + "/sdk/agentguild_handoff.py",
                         "example": s["host"] + "/payment-recovery/handoff",
@@ -505,6 +509,8 @@ def main(write: bool = True) -> dict:
         from app.artifacts.agentguild_handoff import rehearsal
         example = HERE.parent / "app" / "artifacts" / "handoff-example.json"
         example.write_text(json.dumps(rehearsal(), indent=2, sort_keys=True) + "\n")
+        example.with_name("handoff-event.json").write_text(
+            json.dumps(rehearsal(event_check=True), indent=2, sort_keys=True) + "\n")
         (HERE / "contract.json").write_text(
             json.dumps(contract, indent=1, sort_keys=True) + "\n")
         (REPO / "server.json").write_text(
