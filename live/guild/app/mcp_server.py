@@ -979,6 +979,8 @@ def guild_x402_reconcile(attempts: recovery.Batch,
     set of terms, authorization and confirmed transfer with a batch-local number
     1–32. Reuse a number only for the same value within that field. Never send
     payment bytes, addresses, URLs or secrets. Nonce consumed can mean cancelled.
+    Optional response_state distinguishes 202 pending, 4xx, 5xx and missing
+    status. For lost Base USDC receipts see the local transfer lookup in the result.
     Returns holds and next checks, never permission to spend or retry. Set
     recipient_requires_provenance only for a required signed dispute message.
     """

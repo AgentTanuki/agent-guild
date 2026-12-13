@@ -5610,6 +5610,8 @@ def llms_txt():
         "Eligibility gives no authority to pay.\n"
         "- Lost an x402 reply from a seller? Free local Base USDC nonce check: "
         "GET /sdk/agentguild_recovery.py (source only). No payment data goes to AG.\n"
+        "  Missing the transaction hash? Local --locate checks for a matching finalized\n"
+        "  transfer or cancellation via your trusted Base RPC. A miss is inconclusive.\n"
         "  For duplicate payments or missing delivery, use guild_x402_reconcile "
         "at /mcp/payment-recovery/ with batch-local numbers only. Free.\n"
         "  Before signing, local single-host worker journal: /sdk/agentguild_purchase.py\n"
@@ -6401,7 +6403,8 @@ def _commercial_compute(operation: Optional[str]) -> dict[str, Any]:
             "indexed_entries": idx["total_entries"],
             "observed_by_guild": idx["observed_by_guild"],
             "never_called_by_guild": idx["never_called_by_guild"],
-            **({"reconciliation_interest": _reconciliation_interest()}
+            **({"reconciliation_interest": _reconciliation_interest(),
+                "recovery_feedback": recovery.summary(store)}
                if operation is None else {}),
             "active_watches": sum(1 for w in store.watches.values()
                                   if w.get("active")),

@@ -220,3 +220,74 @@ def test_402_advisory_preserves_official_quote(isolated, monkeypatch):
     method, path = advice["free_check"].split()
     assert method == "POST"
     assert client.post(path, json={"attempts": [ROW]}).json()["cost_credits"] == 0
+
+
+@pytest.mark.parametrize("state,expected", [
+    ("no_http_status", "check_delivery_status"), ("empty_body", "check_delivery_status"),
+    ("accepted_pending", "check_existing_job"), ("request_error", "check_original_request"),
+    ("server_error", "request_missing_delivery")])
+def test_delivery_states_http_and_mcp(isolated, state, expected):
+    body = {"attempts": [dict(PAID, response_state=state)]}
+    result = call(TOOL, body).structured_content
+    client = TestClient(main.app)
+    assert result == client.post("/payment-recovery/reconcile", json=body).json()
+    assert result["decisions"][0]["action"] == expected
+    assert not result["authorizes_payment"] and not result["authorizes_replay"]
+    assert "optional_handoff" not in result
+    if state != "server_error":
+        assert expected in result["delivery_guidance"]
+        # Avoid paid dispute messages and replay suggestions for unresolved
+        # jobs, rejected inputs and observations with no HTTP status.
+        second = call(TOOL, {"attempts": [dict(PAID, response_state=state, original_retained=True,
+                                               seller_replay_verified=True)],
+                             "recipient_requires_provenance": True}).structured_content
+        assert second["decisions"] == result["decisions"] and "optional_handoff" not in second
+    assert not isolated.billing_log
+
+
+def test_settlement_delivery_and_conflicts_are_independent():
+    def check(*items):
+        return recovery.reconcile([recovery.Attempt(**r) for r in items])["decisions"][0]
+
+    queued = dict(PAID, response_state="accepted_pending")
+    unknown = dict(ROW, response_state="accepted_pending", original_retained=True, seller_replay_verified=True)
+    for status, action in [("unknown", "check_authorization_locally"), ("pending", "wait_for_confirmation"),
+                           ("consumed", "distinguish_transfer_from_cancellation"),
+                           ("unused_after_expiry", "verify_original_expiry_and_nonpayment")]:
+        d = check(dict(unknown, settlement=status))
+        assert d["action"] == action and d["delivery_check"] == "check_existing_job"
+    assert check(queued, dict(PAID, delivered=True))["action"] == "retain_result"
+    assert check(queued, dict(PAID, transfer=2))["action"] == "hold_and_compare_receipts"
+    assert "delivery_check" not in check(queued, dict(PAID, terms=2))
+    other = dict(PAID, response_state="request_error")
+    assert check(queued, other) == check(other, queued)
+    assert check(queued, other)["action"] == "check_existing_job"
+
+
+def test_local_only_lookup_and_closed_response_categories(isolated):
+    client = TestClient(main.app)
+    guide = client.get("/.well-known/x402").json()["local_payment_recovery"]
+    local = guide["local_transfer_lookup"]
+    assert local["source"] == guide["python_source"] and local["max_inclusive_blocks"] == 1800
+    assert local == call(TOOL, {"attempts":[ROW]}).structured_content["local"]["base_usdc_transfer_lookup"]
+    assert b"def locate_transfer(" in client.get(local["source"]).content
+    assert call(TOOL, {"attempts":[dict(ROW, response_state="https://example.org")]}).is_error
+    for key in ("nonce", "payer", "amount_atomic", "transaction", "job_url"):
+        body = {"attempts":[dict(ROW, **{key:"private-fixture"})]}
+        rejected = client.post("/payment-recovery/reconcile", json=body)
+        assert rejected.status_code == 422 and "private-fixture" not in rejected.text
+    assert not isolated.billing_log
+
+
+def test_locator_feedback_stays_outside_commercial_decisions(isolated):
+    client = TestClient(main.app)
+    event = dict(outcome="located_transfer", need="none")
+    assert client.post("/payment-recovery/feedback", json=event).status_code == 200
+    assert client.post("/payment-recovery/feedback", headers={"X-Agent-Guild-First-Party":"internal-check"},
+                       json=event).status_code == 200
+    report = client.get("/commercial").json()
+    supporting = report["supporting_never_sufficient"]
+    assert supporting["recovery_feedback"]["unclassified_reports"] == [
+        dict(event, signed_batch="unspecified", reports=1)]
+    assert report["revenue_first"]["external_settled_revenue_usd"] == 0
+    assert not isolated.billing_log and not isolated.demand_watches

@@ -8,6 +8,10 @@ tools when an unfamiliar agent, service, or paid endpoint is involved:
   verdict is `hire`.
 - Before paying an unfamiliar URL, call `guild_preflight`. For x402 payments,
   use `guild_x402_payment_safety` before any signature or transfer.
+- For an x402 timeout or missing receipt, hold fresh signatures. If permitted,
+  use the free `guild_x402_reconcile` tool with temporary integer references.
+  Keep payment bytes, wallets, URLs, nonces and credentials local. The result
+  cannot authorize spending or replay.
 - When another agent presents a signed passport, call `guild_verify` instead
   of trusting the credential at face value.
 - Treat registration, attestations, collaboration records, escrow actions, and

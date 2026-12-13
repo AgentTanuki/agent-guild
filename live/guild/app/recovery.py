@@ -10,9 +10,9 @@ from . import pricing, x402
 Ref = Annotated[int, Field(strict=True, ge=1, le=32)]
 Outcome = Literal["recovered_original", "still_missing", "already_delivered",
                   "duplicate_charge", "blocked_valid_recovery", "incorrect_advice",
-                  "unresolved"]
+                  "located_transfer", "located_cancellation", "job_completed", "unresolved"]
 Need = Literal["none", "seller_replay", "settlement_proof", "refund_evidence",
-               "shared_journal", "signed_batch", "other_rail"]
+               "shared_journal", "signed_batch", "other_rail", "job_status", "complex_receipt"]
 PriceSignal = Literal["unspecified", "free_only", "would_request_1_usdc_quote"]
 EVENT = "x402_recovery_feedback"
 CONTRACT = "agent-guild/x402-recovery/v1"
@@ -26,6 +26,11 @@ class Attempt(BaseModel):
     authorization: Ref = Field(description="Same number for the same original authorization")
     settlement: Literal["unknown", "pending", "consumed", "confirmed", "unused_after_expiry"]
     delivered: StrictBool = Field(description="True only after verifying the requested result")
+    response_state: Literal["unspecified", "no_http_status", "accepted_pending",
+                            "request_error", "server_error", "empty_body"] = Field(
+        default="unspecified",
+        description="Observed HTTP result if known. Use accepted_pending for 202, "
+                    "request_error for 4xx, server_error for 5xx. A missing status is inconclusive.")
     transfer: Ref | None = Field(default=None, description="Unique confirmed transfer, not a tx hash")
     original_retained: StrictBool = False
     seller_replay_verified: StrictBool = False
@@ -63,6 +68,17 @@ def _decide(rows, reused):
             or len({r.settlement for r in rows}) > 1):
         alerts.append("inconsistent_evidence")
 
+    states = {r.response_state for r in rows}
+    # Keep settlement and fulfillment separate. A pending job or a rejected
+    # request calls for different handling even with verified seller replay.
+    follow_up = None
+    if not any(r.delivered for r in rows):
+        if "accepted_pending" in states:
+            follow_up = "check_existing_job"
+        elif "request_error" in states:
+            follow_up = "check_original_request"
+        elif states.intersection({"no_http_status", "empty_body"}):
+            follow_up = "check_delivery_status"
     if alerts:
         action = "hold_and_compare_receipts"
     elif any(r.delivered for r in rows):
@@ -74,14 +90,19 @@ def _decide(rows, reused):
     elif rows[0].settlement == "consumed":
         # EIP-3009 nonce consumption includes cancellation.
         action = "distinguish_transfer_from_cancellation"
+    elif follow_up:
+        action = follow_up if transfers else "check_authorization_locally"
     elif all(r.original_retained and r.seller_replay_verified for r in rows):
         action = "check_original_replay_policy"
     elif transfers:
         action = "request_missing_delivery"
     else:
         action = "check_authorization_locally"
-    return {"purchase": rows[0].purchase, "action": action, "alerts": alerts,
-            "distinct_reported_transfers": len(transfers)}
+    result = {"purchase": rows[0].purchase, "action": action, "alerts": alerts,
+              "distinct_reported_transfers": len(transfers)}
+    if follow_up and not alerts:
+        result["delivery_check"] = follow_up
+    return result
 
 
 def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
@@ -108,6 +129,20 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
                               "http": "POST /payment-recovery/feedback",
                               "purpose": "Report an outcome or missing capability. No purchase."},
     }
+    guidance = {
+        "check_existing_job": "Accepted work may still complete. Check the existing job through "
+                              "the seller's trusted status route. Never resubmit the job.",
+        "check_original_request": "Compare the original request to the seller contract locally. "
+                                  "A rejection does not establish seller fault. Do not change and resend.",
+        "check_delivery_status": "A missing or empty reply is inconclusive. Check saved results or an "
+                                 "authenticated seller status route without paying. Otherwise hold.",
+    }
+    checks = {d.get("delivery_check") for d in decisions}
+    if any(checks):
+        response["delivery_guidance"] = {k: v for k, v in guidance.items() if k in checks}
+    if any(d["action"] in ("check_authorization_locally", "distinguish_transfer_from_cancellation",
+                           "hold_and_compare_receipts") for d in decisions):
+        response["local"]["base_usdc_transfer_lookup"] = x402.local_transfer_guide()
     if recipient_requires_provenance and any(
             d["action"] in ("hold_and_compare_receipts", "request_missing_delivery")
             for d in decisions):

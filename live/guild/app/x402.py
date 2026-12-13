@@ -368,12 +368,27 @@ def example_resource_url(endpoint: str) -> str:
 RECONCILIATION_CAPABILITY = "signed-x402-batch-reconciliation"
 
 
+def local_transfer_guide() -> dict[str, Any]:
+    return {
+        "source": public_host() + "/sdk/agentguild_recovery.py",
+        "function": "locate_transfer", "cli_flag": "--locate",
+        "network": "eip155:8453", "asset": "USDC", "cost_credits": 0,
+        "local_input": ["payer", "nonce", "payee", "amount_atomic", "from_block", "to_block"],
+        "max_inclusive_blocks": 1800,
+        "scope": "No transaction hash needed. Compare a direct EIP-3009 transfer to your original "
+                 "terms via a trusted Base RPC. The RPC sees payer and nonce. Never send them to AG. "
+                 "No match is inconclusive. No delivery or spending authority.",
+        "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/LOCAL_RECOVERY.md",
+    }
+
+
 def local_recovery_guide() -> dict[str, Any]:
     """Free source and a voluntary capability watch, outside payable resources."""
     return {
         "use_case": "Lost payment response from any Base USDC EIP-3009 seller",
         "cost_credits": 0, "network": "eip155:8453",
         "python_source": public_host() + "/sdk/agentguild_recovery.py",
+        "local_transfer_lookup": local_transfer_guide(),
         "purchase_journal": {
             "source": public_host() + "/sdk/agentguild_purchase.py",
             "scope": "Before signing. Cooperating workers on one host with durable SQLite.",

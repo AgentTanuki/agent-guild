@@ -85,7 +85,8 @@ def test_recovery_source_is_free_and_the_optional_watch_is_separate(buyer, monke
     assert guide == manifest["local_payment_recovery"]
     url = guide["python_source"]
     assert guide["cost_credits"] == 0 and url not in manifest["resources"]
-    assert "/sdk/agentguild_recovery.py" in client.get("/llms.txt").text
+    text = client.get("/llms.txt").text
+    assert "/sdk/agentguild_recovery.py" in text and "--locate" in text
     served = client.get(url)
     assert served.status_code == 200 and served.headers["content-type"].startswith("text/plain")
     assert served.content == (Path(__file__).resolve().parents[3] /
