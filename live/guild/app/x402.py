@@ -386,6 +386,9 @@ def handoff_guide() -> dict[str, Any]:
     return {
         "source": public_host() + "/sdk/agentguild_handoff.py",
         "example": public_host() + "/payment-recovery/handoff",
+        "local_receipts": ["pin_admission", "verify_conflict", "verify_result"],
+        "receipt_scope": "Compare local bytes against a separately retained binding. "
+                         "No proof of identity or delivery. Keep all real inputs private.",
         "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/HANDOFF_RECOVERY.md",
         "cost_credits": 0,
         "scope": "Local receiver library for a missing task ID or a lost reply. One trusted "

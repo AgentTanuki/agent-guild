@@ -253,6 +253,7 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "receiver_handoff": {
                         "source": s["host"] + "/sdk/agentguild_handoff.py",
                         "example": s["host"] + "/payment-recovery/handoff",
+                        "local_receipts": ["pin_admission", "verify_conflict", "verify_result"],
                         "scope": "Lost task ID. Caller key lookup requires seller support."},
                     "local_transfer_lookup": {
                         "source": s["host"] + "/sdk/agentguild_recovery.py",

@@ -1,34 +1,85 @@
 {
   "admitted": {
+    "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
     "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
     "state": "queued",
-    "task_id": "task-A"
+    "task_id": "657f365e14d0fd1cf826d10596250566"
   },
   "after_lost_reply": {
+    "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
     "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "result_receipt_id": "e4abddd0b035fa697c687007f090ff996f52af5eafd8b296a350339cce5d3fc1",
     "result_sha256": "5acd3c636094184230526091a7fa1b53dbcd20ddc1de6fcadbc4d9233ff12633",
     "state": "stored",
-    "task_id": "task-A"
+    "task_id": "657f365e14d0fd1cf826d10596250566"
   },
   "before_finish": {
+    "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
     "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
     "state": "started_outcome_unknown",
-    "task_id": "task-A"
+    "task_id": "657f365e14d0fd1cf826d10596250566"
   },
   "before_late_arrival": {
     "state": "unknown"
   },
   "changed": "report:weekly",
   "changed_request": {
+    "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
     "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "conflict_id": "0c74e26beb06bead7900d835a3c7275de9d07f7155b2454a0be300770545ed5c",
     "presented_sha256": "59bd6b9e128161efe6a0ab02830f01fad7f04740da2800eadb90e7b065258af0",
     "state": "request_conflict",
-    "task_id": "task-A"
+    "task_id": "657f365e14d0fd1cf826d10596250566"
+  },
+  "controls": {
+    "other_caller": {
+      "state": "unknown"
+    },
+    "other_key": {
+      "state": "unknown"
+    },
+    "same_request": {
+      "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
+      "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+      "result_receipt_id": "e4abddd0b035fa697c687007f090ff996f52af5eafd8b296a350339cce5d3fc1",
+      "result_sha256": "5acd3c636094184230526091a7fa1b53dbcd20ddc1de6fcadbc4d9233ff12633",
+      "state": "stored",
+      "task_id": "657f365e14d0fd1cf826d10596250566"
+    }
   },
   "explicit_close": {
     "state": "closed_before_admission"
   },
   "hash_input": "Exact UTF-8 string value, no quotes or trailing newline.",
+  "inputs": {
+    "admitted": {
+      "caller_utf8": "test-buyer",
+      "fields": {
+        "method": "report",
+        "period": "daily"
+      },
+      "operation_key_utf8": "test-operation",
+      "request_utf8": "report:daily"
+    },
+    "after_lost_reply": {
+      "caller_utf8": "test-buyer",
+      "fields": {
+        "method": "report",
+        "period": "daily"
+      },
+      "operation_key_utf8": "test-operation",
+      "request_utf8": "report:daily"
+    },
+    "changed_request": {
+      "caller_utf8": "test-buyer",
+      "fields": {
+        "method": "report",
+        "period": "weekly"
+      },
+      "operation_key_utf8": "test-operation",
+      "request_utf8": "report:weekly"
+    }
+  },
   "late_arrival": {
     "state": "closed_before_admission"
   },
@@ -38,5 +89,38 @@
     "state": "event_conflict"
   },
   "synthetic": true,
-  "task_ids": "batch-local aliases"
+  "task_ids": "Fixed synthetic receiver-issued task ID stored in SQLite.",
+  "verification": {
+    "binding_receipt_id": [
+      "agent-guild/handoff-binding/v1",
+      "H(caller_utf8)",
+      "H(operation_key_utf8)",
+      "task_id",
+      "bound_sha256"
+    ],
+    "changed_fields": [
+      "period"
+    ],
+    "compared_fields": [
+      "caller_utf8",
+      "operation_key_utf8",
+      "method",
+      "period"
+    ],
+    "conflict_id": [
+      "agent-guild/handoff-conflict/v1",
+      "binding_receipt_id",
+      "presented_sha256"
+    ],
+    "hash": "H(x) is lowercase hex SHA-256 of the UTF-8 string x. Join each list with one LF byte between fields, no final newline, then apply H. Use the original admission binding_receipt_id for each subsequent row.",
+    "request_bytes": "The entire request is UTF-8(method + ':' + period). No other fields, quotes or newline. Compare the exact bytes.",
+    "result_bytes": "Exact UTF-8 value of recovered_bytes_utf8, no quotes or newline.",
+    "result_receipt_id": [
+      "agent-guild/handoff-result/v1",
+      "binding_receipt_id",
+      "result_sha256"
+    ],
+    "rule": "Match the same caller and operation key and pinned admission receipt. Different request hashes under that binding yield request_conflict. A different caller or key is a different lookup.",
+    "scope": "Synthetic inputs only. Receipt IDs check consistency. No signature or proof of execution, nonexecution, settlement or delivery."
+  }
 }

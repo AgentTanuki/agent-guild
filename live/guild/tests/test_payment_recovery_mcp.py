@@ -301,6 +301,8 @@ def test_handoff_example_matches_real_receiver_and_buyer_transports(isolated):
     meta = json.loads((ROOT / "registry/x402-payment-recovery/server.json").read_text())["_meta"]
     registered = next(iter(next(iter(meta.values())).values()))["receiver_handoff"]
     assert registered["source"] == guide["source"] and registered["example"] == guide["example"]
+    assert registered["local_receipts"] == guide["local_receipts"] == [
+        "pin_admission", "verify_conflict", "verify_result"]
     assert client.get(guide["source"]).content == (ROOT / "sdk/agentguild_handoff.py").read_bytes()
     sample = client.get(guide["example"]).json()
     assert sample["synthetic"] and sample["cost_credits"] == 0
@@ -353,7 +355,9 @@ def test_status_holds_override_replays_and_remain_separate_from_payment(isolated
 
 def test_status_rejects_raw_identifiers_and_never_fetches_a_job(isolated):
     client = TestClient(main.app)
-    for field in ("job_lookup", "client_key", "task_id", "request_sha256"):
+    for field in ("job_lookup", "client_key", "task_id", "request_sha256",
+                  "principal", "caller_utf8", "operation_key_utf8", "binding_receipt_id",
+                  "conflict_id", "presented_sha256", "result_receipt_id", "inputs"):
         body = {"attempts":[dict(PAID, **{field:"do-not-relay"})]}
         r = client.post("/payment-recovery/reconcile", json=body)
         assert r.status_code == 422 and "do-not-relay" not in r.text

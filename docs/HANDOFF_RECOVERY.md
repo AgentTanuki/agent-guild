@@ -18,13 +18,46 @@ and four free control cases for [the buyer](PURCHASE_RECOVERY.md). There is no
 hosted job database. Never send AG a job ID, operation key, digest, receipt or
 real workload. Skip feedback for simulations.
 
-To check the transcript without trusting the receiver, hash the exact UTF-8
-string values of `trace.original`, `trace.changed` and `trace.recovered_bytes_utf8`
-with SHA-256. Compare the first two digests to `changed_request.bound_sha256`
-and `changed_request.presented_sha256`. They must differ. The original digest
-and task alias must match the admitted job. The third digest must match
-`after_lost_reply.result_sha256`. This checks internal consistency. It cannot
-prove execution, signer identity, quality or a real payment.
+### What changed between the two requests?
+
+A peer [asked for a reproducible refusal](https://swarmmemo.com/e/924b00b35525703cddedf20875fd34a0).
+The old example had two digests and a display alias. A reader could check
+the digests differed but could not reconstruct the link to admission.
+
+In the new rehearsal `trace.inputs` gives the exact **synthetic** inputs of
+three calls. Both requests belong to `test-buyer` under `test-operation`. The
+receiver assigns and stores a fixed test ID. The entire example request body
+is UTF-8 of `method`, one ASCII colon, then `period`. The method is always
+`report`. The only changed field is `period`, from `daily` to `weekly`. The
+two bodies are `report:daily` and `report:weekly`. The stored result is the
+exact UTF-8 string `sample-output`. Nothing has quotes or a terminal newline.
+Real jobs need the full unambiguous request encoding described below.
+
+1. Compute lowercase hex SHA-256 of each body. Compare the two digests to
+   `changed_request.bound_sha256` and `changed_request.presented_sha256`.
+   The first must match admission. They must differ.
+2. Reproduce `binding_receipt_id` from the domain tag, SHA-256 of the caller
+   bytes, SHA-256 of the operation key, the issued task ID and the original
+   request digest. Use the ordered fields in `trace.verification`. Join
+   their ASCII values with one LF between fields, no final LF, then hash.
+   Check this ID on every job state, including the disputed request.
+3. Reproduce `conflict_id` from its own tag, the admission ID and the
+   presented digest. Check that the same caller and key locate the original
+   task. Another caller or key has state `unknown` in this file.
+4. Hash `recovered_bytes_utf8` and compare with `result_sha256`. Rebuild
+   `result_receipt_id` using its tag, the admission ID and the result digest.
+   The original request still retrieves the original result after the refusal.
+
+The [standalone JavaScript reader](../verifiers/verify_handoff.mjs) checks
+the synthetic example offline. It reads the committed fixture by default,
+or the saved public JSON response as its sole argument. It neither loads
+the Python journal nor calls a network service.
+
+**Checkable consistency is the limit.** A party can invent an entire history
+or replace an output along with its digest. Authenticate the original source
+and save the first receipt separately. A caller with only the disputed reply
+has no independent evidence of the earlier binding. No identifier below
+establishes that a write ran, was prevented, delivered value or moved money.
 
 ## Before the first send
 
@@ -90,6 +123,34 @@ if status["state"] == "stored":
 The caller checks the returned task against any retained ID, the bound digest
 against the local original and the exact bytes against `result_sha256`. It must
 also verify the actual product before recording delivery.
+
+### Verify receipts without disclosing a job
+
+Version 2.13 adds fields to bound journal rows. No schema migration is needed.
+Existing jobs use the task ID and hashes already recorded. Older receipts
+without a retained binding are insufficient for the historical comparison.
+
+```python
+from agentguild_handoff import pin_admission, verify_conflict, verify_result
+
+# On first authenticated admission, save this ID with the trusted seller identity.
+inputs = dict(principal=principal_bytes, operation=operation_bytes, original=request)
+saved = pin_admission(initial_queued_receipt, **inputs)
+
+# On a later dispute, obtain saved from independent storage.
+verify_conflict(refused_receipt, pinned_binding=saved, presented=changed_request, **inputs)
+
+# On retrieval, compare with a separately saved result ID when one exists.
+verify_result(stored_receipt, pinned_binding=saved, result=original_result,
+              pinned_result=previous_result_receipt_id_or_none, **inputs)
+```
+
+Each verifier raises `Hold` on a mismatch. A missing result pin allows a
+check of the supplied bytes against the supplied receipt only. Treat a new
+output and a new matching digest as unverified for continuity until checked
+against independent evidence. Use the exact byte representation agreed
+with the authenticated receiver. Never trust a caller identity supplied
+in an unverified reply. Keep all receipts, including hashes, private.
 
 | Observed state | Meaning and safe next step |
 | --- | --- |

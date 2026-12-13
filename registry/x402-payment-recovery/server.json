@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.AgentTanuki/x402-payment-recovery",
   "description": "Free x402 payment recovery checks for lost responses, duplicate charges and missing delivery.",
-  "version": "2.12.0",
+  "version": "2.13.0",
   "repository": {
     "url": "https://github.com/AgentTanuki/agent-guild",
     "source": "github"
@@ -35,6 +35,11 @@
         "receiver_handoff": {
           "source": "https://agent-guild-5d5r.onrender.com/sdk/agentguild_handoff.py",
           "example": "https://agent-guild-5d5r.onrender.com/payment-recovery/handoff",
+          "local_receipts": [
+            "pin_admission",
+            "verify_conflict",
+            "verify_result"
+          ],
           "scope": "Lost task ID. Caller key lookup requires seller support."
         },
         "local_transfer_lookup": {

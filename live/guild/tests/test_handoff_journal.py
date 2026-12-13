@@ -1,7 +1,9 @@
 """Receiver crash and contention tests. No seller, chain, credential or payment."""
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -9,7 +11,9 @@ from threading import Barrier
 
 import pytest
 
-from app.artifacts.agentguild_handoff import HandoffJournal, Hold, MAX_RESULT
+from app.artifacts.agentguild_handoff import (
+    HandoffJournal, Hold, MAX_RESULT, pin_admission, rehearsal, verify_conflict, verify_result,
+)
 
 
 CALL = (b"account-a", b"order-one", b"report:daily")
@@ -57,7 +61,10 @@ def test_lost_reply_and_read_after_restart(location):
 def test_conflict_receipt_can_be_recomputed_and_never_changes_the_binding(location):
     store = HandoffJournal(*location)
     first = store.admit(*CALL)
+    conflict = sha256(("agent-guild/handoff-conflict/v1\n" + first["binding_receipt_id"]
+                       + "\n" + sha256(CHANGED[2]).hexdigest()).encode()).hexdigest()
     refusal = {"state": "request_conflict", "task_id": first["task_id"],
+               "binding_receipt_id": first["binding_receipt_id"], "conflict_id": conflict,
                "bound_sha256": sha256(CALL[2]).hexdigest(),
                "presented_sha256": sha256(CHANGED[2]).hexdigest()}
     for op in [store.admit, store.lookup, store.close_if_absent]:
@@ -68,6 +75,142 @@ def test_conflict_receipt_can_be_recomputed_and_never_changes_the_binding(locati
     assert store.close_if_absent(*CALL) == first
     assert store.lookup(*OTHER) == {"state": "unknown"}
     assert store.admit(*OTHER)["task_id"] != first["task_id"]
+
+
+def make_proof(location):
+    s = HandoffJournal(*location)
+    first = s.admit(*CALL, verified_event=EVENT)
+    fields = dict(principal=CALL[0], operation=CALL[1], original=CALL[2])
+    pin = pin_admission(first, **fields)
+    ticket = s.start(*CALL)
+    assert s.lookup(*CALL)["binding_receipt_id"] == pin
+    result = s.finish(*CALL, ticket, OUTPUT)
+    conflict = HandoffJournal(*location).admit(*CHANGED, verified_event=EVENT)
+    return first, dict(fields, pinned_binding=pin), result, conflict
+
+
+def test_local_receipts_use_the_first_binding_and_fix_exact_bytes(location):
+    entry, args, result, conflict = make_proof(location)
+    assert entry["binding_receipt_id"] == result["binding_receipt_id"] == conflict["binding_receipt_id"]
+    assert verify_conflict(conflict, presented=CHANGED[2], **args)
+    assert verify_result(result, result=OUTPUT, pinned_result=result["result_receipt_id"], **args)
+    for record in (entry, result, conflict):
+        assert all(private not in str(record).encode() for private in (*CALL, CHANGED[2], OUTPUT))
+        for k in record:
+            with pytest.raises(Hold):
+                bad = dict(record, **{k: "0" * len(record[k])})
+                if record is entry:
+                    pin_admission(bad, **{k:v for k,v in args.items() if k!="pinned_binding"})
+                elif record is result:
+                    verify_result(bad, result=OUTPUT, **args)
+                else:
+                    verify_conflict(bad, presented=CHANGED[2], **args)
+    with pytest.raises(Hold):
+        verify_conflict(conflict, presented=CHANGED[2]+b"\n", **args)
+    with pytest.raises(Hold):
+        verify_conflict(conflict, presented=CALL[2], **args)
+    with pytest.raises(Hold):
+        verify_result(result, result=OUTPUT+b"\x00", **args)
+    with pytest.raises(Hold):
+        verify_result(result, result=OUTPUT, pinned_result="f"*64, **args)
+    with pytest.raises(Hold):
+        pin_admission(result, principal=CALL[0], operation=CALL[1], original=CALL[2])
+
+
+@pytest.mark.parametrize("change", [
+    {"principal":b"other-tenant"}, {"operation":b"other-key"}, {"original":CHANGED[2]},
+    {"pinned_binding":"0"*64}, {"pinned_binding":None}, {"pinned_binding":True},
+    {"pinned_binding":"A"*64}, {"original":b""},
+])
+def test_wrong_local_identity_or_pin_cannot_validate(location, change):
+    entry,args,result,conflict = make_proof(location)
+    wrong = dict(args, **change)
+    with pytest.raises(Hold):
+        verify_result(result, result=OUTPUT, **wrong)
+    with pytest.raises(Hold):
+        verify_conflict(conflict, presented=CHANGED[2], **wrong)
+
+
+def test_rebuilt_consistent_receipts_cannot_replace_separately_pinned_values(location, tmp_path):
+    entry,args,result,conflict = make_proof(location)
+    other = tmp_path / "elsewhere.db"
+    other_entry,other_args,other_result,other_conflict = make_proof((other,HandoffJournal.create(other)))
+    assert other_entry["task_id"] != entry["task_id"]
+    assert verify_result(other_result, result=OUTPUT, **other_args)
+    assert verify_conflict(other_conflict, presented=CHANGED[2], **other_args)
+    with pytest.raises(Hold):
+        verify_conflict(other_conflict, presented=CHANGED[2], **args)
+    with pytest.raises(Hold):
+        verify_result(other_result, result=OUTPUT, **args)
+    # Consistency by itself cannot distinguish a newly fabricated output and digest.
+    substitute = b"different output"
+    sha = sha256(substitute).hexdigest()
+    rid = sha256(("agent-guild/handoff-result/v1\n" + args["pinned_binding"] + "\n" + sha).encode()).hexdigest()
+    replaced = dict(result, result_sha256=sha, result_receipt_id=rid)
+    assert verify_result(replaced, result=substitute, **args)
+    with pytest.raises(Hold):
+        verify_result(replaced, result=substitute, pinned_result=result["result_receipt_id"], **args)
+
+
+def test_external_reader_can_recompute_refusal_from_v1_wire_fields_only():
+    trace = rehearsal()
+    assert trace == rehearsal()
+    rows = trace["inputs"]
+    def h(value):
+        return sha256(value.encode("utf-8")).hexdigest()
+    assert trace["verification"]["changed_fields"] == ["period"]
+    admitted = rows["admitted"]
+    assert admitted == rows["after_lost_reply"]
+    changed = rows["changed_request"]
+    for k in ("caller_utf8", "operation_key_utf8"):
+        assert changed[k] == admitted[k]
+    assert [k for k in admitted["fields"] if changed["fields"][k] != admitted["fields"][k]] == ["period"]
+    for row in rows.values():
+        assert row["request_utf8"] == row["fields"]["method"] + ":" + row["fields"]["period"]
+    original, presented = map(lambda r: h(r["request_utf8"]), (admitted,changed))
+    assert original != presented
+    task = trace["admitted"]["task_id"]
+    binding = h("\n".join(["agent-guild/handoff-binding/v1",h(admitted["caller_utf8"]),
+                            h(admitted["operation_key_utf8"]), task, original]))
+    assert binding == "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291"
+    for name in ("admitted","before_finish","after_lost_reply","changed_request"):
+        assert trace[name]["binding_receipt_id"] == binding
+        assert trace[name]["task_id"] == task and trace[name]["bound_sha256"] == original
+    refused = trace["changed_request"]
+    assert refused["presented_sha256"] == presented
+    assert refused["conflict_id"] == h("\n".join(["agent-guild/handoff-conflict/v1",binding,presented]))
+    result = trace["after_lost_reply"]
+    assert result["result_sha256"] == h(trace["recovered_bytes_utf8"])
+    assert result["result_receipt_id"] == h("\n".join(["agent-guild/handoff-result/v1",binding,result["result_sha256"]]))
+    assert trace["controls"] == {"other_caller":{"state":"unknown"},"other_key":{"state":"unknown"},
+                                 "same_request": result}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="independent reader requires Node.js")
+def test_node_verifier_rejects_mutated_public_inputs(tmp_path):
+    verifier = Path(__file__).resolve().parents[3] / "verifiers" / "verify_handoff.mjs"
+    sample = tmp_path / "synthetic.json"
+
+    def check(trace):
+        sample.write_text(json.dumps(trace))
+        return subprocess.run(["node", str(verifier), str(sample)], capture_output=True, timeout=10)
+
+    result = check(rehearsal())
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["internally_consistent"] and report["execution_verified"] is False
+    for path in [("admitted","binding_receipt_id"), ("changed_request","task_id"),
+                 ("inputs","changed_request","caller_utf8"),
+                 ("inputs","changed_request","operation_key_utf8"),
+                 ("inputs","changed_request","fields","period"),
+                 ("inputs","changed_request","request_utf8"),
+                 ("changed_request","presented_sha256"), ("changed_request","conflict_id"),
+                 ("after_lost_reply","result_receipt_id"), ("recovered_bytes_utf8",)]:
+        root = row = rehearsal()
+        for key in path[:-1]:
+            row = row[key]
+        row[path[-1]] += "!"
+        assert check(root).returncode != 0, path
 
 
 def test_one_event_one_allocation_including_across_tenants(location):
