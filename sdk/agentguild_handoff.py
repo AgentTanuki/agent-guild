@@ -33,6 +33,75 @@ def _binding(request_sha256):
     return bytes.fromhex(request_sha256)
 
 
+def _id(kind, *values):
+    # Every component after the domain tag is fixed-width lowercase hex.
+    return sha256("\n".join(("agent-guild/handoff-" + kind + "/v1", *values)).encode("ascii")).hexdigest()
+
+
+def _receipt(key, task, bound, *, presented=None, result=None):
+    binding_id = _id("binding", key[0].hex(), key[1].hex(), task, bound.hex())
+    row = {"task_id": task, "binding_receipt_id": binding_id, "bound_sha256": bound.hex()}
+    if presented is not None:
+        row.update(state="request_conflict", presented_sha256=presented.hex(),
+                   conflict_id=_id("conflict", binding_id, presented.hex()))
+    elif result is not None:
+        row.update(state="stored", result_sha256=result.hex(),
+                   result_receipt_id=_id("result", binding_id, result.hex()))
+    return row
+
+
+def _check_receipt(receipt, pinned_binding, principal, operation, original, **evidence):
+    if type(receipt) is not dict:
+        raise Hold("expected receipt")
+    task = receipt.get("task_id")
+    if (type(task) is not str or len(task) != 32
+            or any(c not in "0123456789abcdef" for c in task)):
+        raise Hold("invalid task ID")
+    key = _hash(principal), _hash(operation)
+    expected = _receipt(key, task, _hash(original), **evidence)
+    if (_binding(pinned_binding).hex() != expected["binding_receipt_id"]
+            or receipt != expected):
+        raise Hold("receipt inconsistent with pinned binding or supplied bytes")
+    return True
+
+
+def pin_admission(receipt, *, principal, operation, original):
+    """Check an authenticated initial response against local bytes and retain its ID.
+
+    A pin taken from the contested record itself establishes no independent history.
+    """
+    if type(receipt) is not dict or receipt.get("state") != "queued":
+        raise Hold("expected initial queued receipt")
+    pin = receipt.get("binding_receipt_id")
+    _check_receipt({k: v for k, v in receipt.items() if k != "state"}, pin,
+                   principal, operation, original)
+    return pin
+
+
+def verify_conflict(receipt, *, pinned_binding, principal, operation, original, presented):
+    """Check a disputed request locally. Pin from a separate authenticated record.
+
+    True means internal consistency only. This cannot attest the sender, establish
+    chronology, or prove that a write was attempted or prevented.
+    """
+    if _hash(original) == _hash(presented):
+        raise Hold("same request cannot establish a conflict")
+    return _check_receipt(receipt, pinned_binding, principal, operation, original,
+                          presented=_hash(presented))
+
+
+def verify_result(receipt, *, pinned_binding, principal, operation, original, result,
+                  pinned_result=None):
+    """Check the binding and stored bytes. Separately authenticate and check the product."""
+    if type(result) is not bytes or not 0 < len(result) <= MAX_RESULT:
+        raise Hold("invalid result length")
+    if pinned_result is not None and (type(receipt) is not dict or
+            _binding(pinned_result).hex() != receipt.get("result_receipt_id")):
+        raise Hold("result changed since the retained receipt")
+    return _check_receipt(receipt, pinned_binding, principal, operation, original,
+                          result=_hash(result))
+
+
 def _event_id(event):
     """One independently verified EVM transfer log. Normalize before hashing."""
     if event is None:
@@ -97,14 +166,16 @@ class HandoffJournal:
         if task is None:
             return {"state": "closed_before_admission"}
         if binding != bound:
-            return {"state": "request_conflict", "task_id": task,
-                    "bound_sha256": bound.hex(), "presented_sha256": binding.hex()}
-        result = {"state": "queued", "task_id": task, "bound_sha256": bound.hex()}
-        if owner is not None:
-            result["state"] = "started_outcome_unknown"
+            return _receipt(key, task, bound, presented=binding)
+        result = _receipt(key, task, bound, result=digest)
         if digest is not None:
-            result.update(state="stored", result_sha256=digest.hex())
+            return result
+        result["state"] = "started_outcome_unknown" if owner is not None else "queued"
         return result
+
+    @staticmethod
+    def _new_task_id():
+        return secrets.token_hex(16)
 
     def lookup(self, principal, operation, request):
         """Resolve the original key without a task ID. Absence is inconclusive."""
@@ -138,7 +209,7 @@ class HandoffJournal:
                 # Do not expose the other order, its owner, task or digest.
                 return {"state": "event_conflict"}
             db.execute("INSERT INTO jobs(principal, operation, binding, task, event) "
-                       "VALUES (?,?,?,?,?)", (*key, binding, secrets.token_hex(16), event))
+                       "VALUES (?,?,?,?,?)", (*key, binding, self._new_task_id(), event))
             return self._read(db, key, binding)
 
     def close_if_absent(self, principal, operation, request):
@@ -199,15 +270,34 @@ def rehearsal():
     """Offline synthetic example. Uses a disposable local database and no credentials."""
     from tempfile import TemporaryDirectory
 
+    class ExampleReceiver(HandoffJournal):
+        # Exactly one admitted job in a disposable file. The receiver really
+        # stores this test ID. No production path or caller gets to select it.
+        @staticmethod
+        def _new_task_id():
+            return sha256(b"agent-guild/example-task/v1").hexdigest()[:32]
+
+    def request(period):
+        return {"method": "report", "period": period}
+
+    def wire(body):
+        return (body["method"] + ":" + body["period"]).encode("utf-8")
+
+    def inputs(body):
+        return {"caller_utf8": principal.decode(), "operation_key_utf8": operation.decode(),
+                "fields": body, "request_utf8": wire(body).decode()}
+
     principal, operation = b"test-buyer", b"test-operation"
-    original, changed, output = b"report:daily", b"report:weekly", b"sample-output"
+    daily, weekly = request("daily"), request("weekly")
+    original, changed, output = wire(daily), wire(weekly), b"sample-output"
     args = principal, operation, original
     fake_event = (8453, b"\x11" * 32, 0)
     with TemporaryDirectory() as temp:
         path = Path(temp) / "demo.sqlite"
         pin = HandoffJournal.create(path)
-        receiver = HandoffJournal(path, pin)
+        receiver = ExampleReceiver(path, pin)
         initial = receiver.admit(*args, verified_event=fake_event)
+        pinned = pin_admission(initial, principal=principal, operation=operation, original=original)
         ticket = receiver.start(*args)
         in_flight = receiver.lookup(*args)
         receiver.finish(*args, ticket, output)
@@ -216,20 +306,47 @@ def rehearsal():
         found = other.lookup_digest(principal, operation, sha256(original).hexdigest())
         retrieved = other.original_by_digest(principal, operation, sha256(original).hexdigest())
         refusal = other.admit(principal, operation, changed, verified_event=fake_event)
+        checks = dict(principal=principal, operation=operation, original=original, pinned_binding=pinned)
+        verify_conflict(refusal, presented=changed, **checks)
+        verify_result(found, result=retrieved, **checks)
+        controls = {
+            "other_caller": other.lookup(b"other-buyer", operation, changed),
+            "other_key": other.lookup(principal, b"other-operation", changed),
+            "same_request": other.admit(*args, verified_event=fake_event),
+        }
         duplicate = other.admit(principal, b"second-order", original, verified_event=fake_event)
         late = (principal, b"late", original)
         missed = other.lookup(*late)
         marker = other.close_if_absent(*late)
         blocked = other.admit(*late)
-        # The trace is portable. Replace the sole random task identifier with a local alias.
         for receipt in (initial, in_flight, found, refusal):
-            if receipt["task_id"] != found["task_id"]:
+            if receipt["task_id"] != found["task_id"] or receipt["binding_receipt_id"] != pinned:
                 raise Hold("unexpected task identity")
-        for receipt in (initial, in_flight, found, refusal):
-            receipt["task_id"] = "task-A"
         return {
-            "synthetic": True, "task_ids": "batch-local aliases",
+            "synthetic": True, "task_ids": "Fixed synthetic receiver-issued task ID stored in SQLite.",
             "hash_input": "Exact UTF-8 string value, no quotes or trailing newline.",
+            "inputs": {"admitted": inputs(daily), "changed_request": inputs(weekly),
+                       "after_lost_reply": inputs(daily)},
+            "verification": {
+                "scope": "Synthetic inputs only. Receipt IDs check consistency. No signature or "
+                         "proof of execution, nonexecution, settlement or delivery.",
+                "request_bytes": "The entire request is UTF-8(method + ':' + period). "
+                                 "No other fields, quotes or newline. Compare the exact bytes.",
+                "compared_fields": ["caller_utf8", "operation_key_utf8", "method", "period"],
+                "changed_fields": ["period"],
+                "rule": "Match the same caller and operation key and pinned admission receipt. "
+                        "Different request hashes under that binding yield request_conflict. "
+                        "A different caller or key is a different lookup.",
+                "result_bytes": "Exact UTF-8 value of recovered_bytes_utf8, no quotes or newline.",
+                "hash": "H(x) is lowercase hex SHA-256 of the UTF-8 string x. Join each list with "
+                        "one LF byte between fields, no final newline, then apply H. "
+                        "Use the original admission binding_receipt_id for each subsequent row.",
+                "binding_receipt_id": ["agent-guild/handoff-binding/v1", "H(caller_utf8)",
+                                       "H(operation_key_utf8)", "task_id", "bound_sha256"],
+                "conflict_id": ["agent-guild/handoff-conflict/v1", "binding_receipt_id", "presented_sha256"],
+                "result_receipt_id": ["agent-guild/handoff-result/v1", "binding_receipt_id", "result_sha256"],
+            },
+            "controls": controls,
             "original": original.decode(), "changed": changed.decode(),
             "admitted": initial, "before_finish": in_flight,
             "after_lost_reply": found, "recovered_bytes_utf8": retrieved.decode(),

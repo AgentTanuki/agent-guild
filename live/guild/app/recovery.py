@@ -172,8 +172,9 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
         response["local"]["receiver_handoff"] = x402.handoff_guide()
     if any("job_binding_conflict" in d["alerts"] for d in decisions):
         response.setdefault("delivery_guidance", {})["job_binding_conflict"] = (
-            "Hold. Compare the original and presented request digests, task and caller locally. "
-            "Do not accept an unrelated job or change the operation key.")
+            "Hold. Compare the caller, operation key, original request, presented request "
+            "and task locally against a separately saved admission receipt. No earlier "
+            "binding means the history is unverified. Do not change the operation key.")
     if any(d["action"] in ("check_authorization_locally", "distinguish_transfer_from_cancellation",
                            "hold_and_compare_receipts") for d in decisions):
         response["local"]["base_usdc_transfer_lookup"] = x402.local_transfer_guide()
