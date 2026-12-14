@@ -29,6 +29,10 @@ status authorizes payment.
 
 ## Prepare a sample
 
+If the bytes already pass through your worker, the [local recorder](RESPONSE_OBSERVATION.md)
+can prepare the HTTP fields without a second read. Keep unpaid quotes and
+later job lookups separate from the response to the paid request.
+
 Select the network and original settlement time from your verified records.
 Check finality, token, amount, payer, recipient and the transfer event with
 two trusted sources first. Verify the connection to the original order and

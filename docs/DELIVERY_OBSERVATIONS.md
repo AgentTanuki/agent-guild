@@ -6,6 +6,10 @@ result is missing. Another risk appeared in the settlement history. Two
 initial failure reports were later corrected to settled. **Keep the original
 order on hold until you can check both the transfer and the result.**
 
+For your own calls, [record response bytes once](RESPONSE_OBSERVATION.md)
+and [count missing evidence](DELIVERY_COVERAGE.md) without sharing the body.
+The reader below is for another monitor's signed observations.
+
 ## Try one correction offline
 
 The [public receipt pair](../verifiers/delivery/2026-12-14/receipt-pair.json)

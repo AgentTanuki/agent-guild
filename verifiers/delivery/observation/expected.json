@@ -1,0 +1,70 @@
+[
+  {
+    "contract": "agent-guild/http-observation/v1",
+    "phase": "unpaid",
+    "http": {
+      "at": "2026-12-14T15:20:00Z",
+      "status": 402,
+      "bytes": 17,
+      "sha256": "f3d261bb95a49b23febdd26fb6a29756c4b785c19fa7d6f9fc39c81123f1841a",
+      "scope": "after_content_decoding"
+    },
+    "reason": null,
+    "representation": "after_content_decoding",
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  {
+    "contract": "agent-guild/http-observation/v1",
+    "phase": "paid_response",
+    "http": {
+      "at": "2026-12-14T15:20:01Z",
+      "status": 202,
+      "bytes": 35,
+      "sha256": "379f044399ee84dba26b73e9c23e112d5cce78f7b238dce294ba3022830f7b84",
+      "scope": "after_content_decoding"
+    },
+    "reason": null,
+    "representation": "after_content_decoding",
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  {
+    "contract": "agent-guild/http-observation/v1",
+    "phase": "lookup",
+    "http": {
+      "at": "2026-12-14T15:20:04Z",
+      "status": 200,
+      "bytes": 36,
+      "sha256": "60203732215ece9076071051ffd4158ced9a890c6d62575ced9a39e9208c971e",
+      "scope": "after_content_decoding"
+    },
+    "reason": null,
+    "representation": "after_content_decoding",
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  {
+    "contract": "agent-guild/http-observation/v1",
+    "phase": "paid_response",
+    "http": {
+      "at": "2026-12-14T15:20:05Z",
+      "status": 503,
+      "bytes": 5,
+      "sha256": null,
+      "scope": "incomplete"
+    },
+    "reason": "interrupted",
+    "representation": "after_content_decoding",
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  }
+]
