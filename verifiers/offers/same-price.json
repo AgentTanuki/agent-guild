@@ -1,0 +1,20 @@
+{
+  "before": {
+    "method": "GET",
+    "url": "https://example.invalid/block",
+    "status": 402,
+    "payment_required": [
+      "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvYmxvY2siLCJkZXNjcmlwdGlvbiI6IkN1cnJlbnQgQmFzZSBibG9jayIsIm1pbWVUeXBlIjoiYXBwbGljYXRpb24vanNvbiJ9LCJhY2NlcHRzIjpbeyJuZXR3b3JrIjoiZWlwMTU1OjEzNyIsImFzc2V0IjoiMHhhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwic2NoZW1lIjoiZXhhY3QiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwfV19"
+    ],
+    "body_utf8": "{\"x402Version\":2,\"resource\":{\"url\":\"https://example.invalid/block\",\"description\":\"Current Base block\",\"mimeType\":\"application/json\"},\"accepts\":[{\"network\":\"eip155:137\",\"asset\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"amount\":\"1000\",\"payTo\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"scheme\":\"exact\",\"maxTimeoutSeconds\":300}],\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"block_number\":{\"type\":\"integer\"}}}}"
+  },
+  "after": {
+    "method": "GET",
+    "url": "https://example.invalid/block",
+    "status": 402,
+    "payment_required": [
+      "eyJ4NDAyVmVyc2lvbiI6MiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvYmxvY2siLCJkZXNjcmlwdGlvbiI6IkN1cnJlbnQgUG9seWdvbiBibG9jayIsIm1pbWVUeXBlIjoiYXBwbGljYXRpb24vanNvbiJ9LCJhY2NlcHRzIjpbeyJuZXR3b3JrIjoiZWlwMTU1OjEzNyIsImFzc2V0IjoiMHhhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiYW1vdW50IjoiMTAwMCIsInBheVRvIjoiMHhiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwic2NoZW1lIjoiZXhhY3QiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwfV19"
+    ],
+    "body_utf8": "{\"x402Version\":2,\"resource\":{\"url\":\"https://example.invalid/block\",\"description\":\"Current Polygon block\",\"mimeType\":\"application/json\"},\"accepts\":[{\"network\":\"eip155:137\",\"asset\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"amount\":\"1000\",\"payTo\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"scheme\":\"exact\",\"maxTimeoutSeconds\":300}],\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"block_number\":{\"type\":\"integer\"}}}}"
+  }
+}
