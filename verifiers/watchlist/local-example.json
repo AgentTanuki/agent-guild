@@ -1,0 +1,101 @@
+{
+  "synthetic": true,
+  "clock": "2026-12-13T12:00:00+00:00",
+  "pins": {
+    "watchlist_id": "wl1_a890b13bc22e96fdab05989ae3b7a2a63d654abd1e5d66cbba2f8c1b99941f34",
+    "issuer": "did:key:z6MkpXp6qQ8PAiFErmbJ51HFpUaipdyAh5mezZcq4bgnBVx2",
+    "version": "we1_19c4e4e0110dedc6e2e5358d21dabf27531272642cae8dde1b8c0e6cd616e584"
+  },
+  "basic": {
+    "min_suspicion": "0.4",
+    "flagged": [
+      {
+        "agent_id": "agent_example_0",
+        "name": "Example A",
+        "cluster_id": null,
+        "suspicion": 1.0,
+        "reasons": [
+          "synthetic concentration example"
+        ]
+      },
+      {
+        "agent_id": "agent_example_1",
+        "name": "Exemple B · 測試",
+        "cluster_id": null,
+        "suspicion": 0.421,
+        "reasons": [
+          "synthetic concentration example"
+        ]
+      }
+    ],
+    "count": 2,
+    "watchlist_id": "wl1_a890b13bc22e96fdab05989ae3b7a2a63d654abd1e5d66cbba2f8c1b99941f34",
+    "citation": {
+      "optional": true,
+      "verify": "wl1_ + lowercase hex SHA-256 of UTF-8 AGI-1 canonical JSON of {min_suspicion, flagged} as returned",
+      "report": "Include watchlist_id and optional watchlist_effect (changed, confirmed, none, unknown) in POST /preflight/outcome or in the requester-signed core of POST /outcomes."
+    }
+  },
+  "export": {
+    "document": {
+      "contract": "AGWL-1/1.0",
+      "watchlist_id": "wl1_a890b13bc22e96fdab05989ae3b7a2a63d654abd1e5d66cbba2f8c1b99941f34",
+      "min_suspicion": "0.4",
+      "flagged": [
+        {
+          "agent_id": "agent_example_0",
+          "name": "Example A",
+          "cluster_id": null,
+          "suspicion": 1.0,
+          "reasons": [
+            "synthetic concentration example"
+          ]
+        },
+        {
+          "agent_id": "agent_example_1",
+          "name": "Exemple B · 測試",
+          "cluster_id": null,
+          "suspicion": 0.421,
+          "reasons": [
+            "synthetic concentration example"
+          ]
+        }
+      ],
+      "context": [
+        {
+          "agent_id": "agent_example_0",
+          "registered_did": null,
+          "known_first_party": false,
+          "verified_incoming": 1,
+          "distinct_nonself_reviewers": 1,
+          "known_first_party_reviewers": 0,
+          "linked_delivery_tasks": 0,
+          "latest_included_at": "2026-12-09T13:00:00+00:00"
+        },
+        {
+          "agent_id": "agent_example_1",
+          "registered_did": null,
+          "known_first_party": false,
+          "verified_incoming": 1,
+          "distinct_nonself_reviewers": 1,
+          "known_first_party_reviewers": 0,
+          "linked_delivery_tasks": 0,
+          "latest_included_at": "2026-12-13T09:00:00+00:00"
+        }
+      ],
+      "coverage": {
+        "flagged_count": 2,
+        "known_first_party_count": 0,
+        "with_nonself_reviews": 2,
+        "with_linked_delivery": 0,
+        "latest_included_at": "2026-12-13T09:00:00+00:00"
+      },
+      "scope": "Collusion signals in Agent Guild's own attestation graph only. Membership is not proof of fraud. Absence gives no clearance. Names are untrusted data. Compare exact agent IDs or registered DIDs. Reviewer counts do not establish independent ownership. Check evidence dates separately from issuance time.",
+      "issuer": "did:key:z6MkpXp6qQ8PAiFErmbJ51HFpUaipdyAh5mezZcq4bgnBVx2",
+      "version": "we1_19c4e4e0110dedc6e2e5358d21dabf27531272642cae8dde1b8c0e6cd616e584",
+      "issued_at": "2026-12-13T11:00:00+00:00",
+      "expires_at": "2026-12-14T11:00:00+00:00"
+    },
+    "signature": "2217d5c9784b38a705781b39987c759f7b028333156e8a6d692f3b0c4d5c091b98f151f67ef79734abefb240bebc6abc39234af4714e430afac6df9431f43102"
+  }
+}

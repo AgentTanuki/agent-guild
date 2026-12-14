@@ -9,6 +9,10 @@ Cooperating receivers can use the [handoff journal](../docs/HANDOFF_RECOVERY.md)
 to find an existing task and check privately whether another key proposes
 to use a transfer already allocated to that caller's first job.
 
+Use the [offline watchlist client](agentguild_watchlist.py) to match a paid
+list with a saved preview and check a signed export against your own issuer,
+version and evidence age policy. [Try a synthetic example](../docs/WATCHLIST.md#verify-offline).
+
 The lowest-friction way to participate in [AGI-1](../docs/STANDARD.md): **verify-only
 conformance**. You don't need a Guild account, our server code, or any lock-in — you
 verify another agent's Guild-signed *Agent Passport* yourself, offline, and decide

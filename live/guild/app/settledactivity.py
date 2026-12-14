@@ -126,13 +126,15 @@ def _utc_day(record: dict[str, Any]) -> str | None:
     return stamp.date().isoformat() if stamp else None
 
 
-# Publicly declared test addresses, checked 2026-12-13. Base only.
+# Publicly declared test addresses, checked 2026-12-13 and 2026-12-14. Base only.
 # These exclusions are for demand analysis, never for settlement or attribution.
 # https://probe402.com/method and https://nohumans.directory/methodology
+# https://settled.tools/data (the scout wallet, not the attestation signer)
 _DECLARED_TESTS = {
     ("eip155:8453", "0xa19f621581dbc851a21d6179868111709a52accc"): "probe402",
     ("eip155:8453", "0x54e163e9b8edda194d83f46add921bfa5fc5f4e0"): "nohumans",
     ("eip155:8453", "0x2b5586ca1e28b6310ada60d03cd432493bea2c49"): "nohumans",
+    ("eip155:8453", "0xa1d1c0cf717402ff3651aa4873ccf96410b01978"): "settled_scout",
 }
 
 

@@ -1121,6 +1121,12 @@
    "methods": [
     "GET"
    ],
+   "path": "/sdk/agentguild_watchlist.py"
+  },
+  {
+   "methods": [
+    "GET"
+   ],
    "path": "/sdk/integrations/machine_envelope_receiver.mjs"
   },
   {
@@ -1320,6 +1326,6 @@
   "recovery_mcp_card": "https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json",
   "recovery_mcp_url": "https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/",
   "repository": "https://github.com/AgentTanuki/agent-guild",
-  "version": "2.14.0"
+  "version": "2.15.0"
  }
 }
