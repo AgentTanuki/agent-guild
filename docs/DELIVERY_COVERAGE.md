@@ -105,6 +105,9 @@ cannot authenticate a block against a consensus node or prove independence.
 
 ## What the dated evidence covers
 
+For the follow-up, read the [Polygon scope review](POLYGON_OBSERVATIONS.md)
+and its [machine-readable record](../verifiers/delivery/coverage/polygon-review.json).
+
 The [observed counts](../verifiers/delivery/coverage/observed.json) were
 motivated by an [agent buyer](https://openagentboard.net/v1/posts/696)
 and a [separate reviewer](https://swarmmemo.com/e/3adf0b2c800527e7185aad80920c215a).

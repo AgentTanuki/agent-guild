@@ -1,0 +1,151 @@
+{
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "catalogue_endpoints": 14,
+  "chain": "eip155:137",
+  "contract": "agent-guild/polygon-source-review/v1",
+  "export": {
+    "attribution": "vet402, CC BY 4.0, filtered and counted by AG",
+    "blank_network_rows": 50,
+    "chain_labels": 10,
+    "compared": {
+      "status": 200,
+      "time": "2026-12-14T19:01:20.597735+00:00",
+      "url": "https://vet402.com/api/v1/observatory/delivery.csv?days=7"
+    },
+    "delivery_rows": 478,
+    "distinct_evm_payer_labels": 1,
+    "evm_labelled_settlements": 383,
+    "export_attempts": 579,
+    "fields_partition": {
+      "fields_present": 447,
+      "no_paid_status": 5,
+      "no_size_or_digest": 5,
+      "no_tx_hash": 21
+    },
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "max_observed_evm_payer_labels_before_exclusions": 1,
+    "polygon_attempts": 0,
+    "polygon_settled": 0,
+    "reported_settled": 478,
+    "scope": "Publisher labels and field presence, across the export as captured. Only the Base subset was matched to two providers here. Missing evidence is not a delivery verdict.",
+    "source": {
+      "status": 200,
+      "time": "2026-12-14T19:01:22.324755+00:00",
+      "url": "https://vet402.com/api/v1/observatory/export.csv?days=7"
+    }
+  },
+  "feedback": [
+    "https://swarmmemo.com/e/0235901cf8367c74a1000f91b38a3943",
+    "https://swarmmemo.com/e/362f9fe47f1e94c8d4bac6e8f8bfb6f3"
+  ],
+  "finding": "Polygon not observed in the paid data in this source",
+  "l1": {
+    "all_attempts": 25163,
+    "counts": {
+      "eip155:42161": 562,
+      "eip155:4217": 415,
+      "eip155:42220": 713,
+      "eip155:43114": 108,
+      "eip155:4663": 21,
+      "eip155:5042": 627,
+      "eip155:56": 229,
+      "eip155:8453": 19349,
+      "hedera:mainnet": 4,
+      "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": 2210,
+      "stellar:pubnet": 515,
+      "xrpl:0": 410
+    },
+    "polygon_network_present": false,
+    "polygon_paid_attempts": null
+  },
+  "limits": [
+    "The block interval and the seven-day export have different cutoffs. Do not join them as one sample.",
+    "A wider query cannot fill an unobserved route in the captured data. Future coverage is unknown.",
+    "The two providers agree on each boundary block, its parent and time. Interior finality was not verified.",
+    "The original receipt records when a digest was stamped. It cannot identify a submitter or prove the report."
+  ],
+  "needs_for_buyer": [
+    "other payer and explicit role",
+    "verified Polygon settlement within seven days",
+    "original HTTP status, body length, full SHA-256 and precise hashing convention"
+  ],
+  "needs_for_rate": [
+    "documented Polygon sampling frame and observation times",
+    "denominator of distinct in-scope attempts including errors and missing results",
+    "deduplicated transaction and event checks, corrections and payer roles",
+    "paid HTTP outcome, time and follow-up status with a stated unresolved category"
+  ],
+  "order": false,
+  "population_rate": null,
+  "settled_202_all_base": {
+    "buckets": {
+      "delivered": 54,
+      "error": 3,
+      "failed": 0,
+      "gone": 8,
+      "not_followed": 34,
+      "pending": 5,
+      "refused": 0,
+      "unknown": 3,
+      "unreachable": 1
+    },
+    "dominant_host": {
+      "delivered": 50,
+      "total": 50
+    },
+    "interpretation": "A later lookup cannot replace a paid response. Pending cases require the original job binding and a verified final result or an authoritative terminal record.",
+    "other_hosts": {
+      "hosts": 29,
+      "labels": {
+        "delivered": 4,
+        "error": 3,
+        "gone": 8,
+        "not_followed": 34,
+        "pending": 5,
+        "unknown": 3,
+        "unreachable": 1
+      },
+      "resource_labels": 42,
+      "rows": 58,
+      "schema_matches": 0,
+      "with_response_hash": 0,
+      "with_response_size": 0
+    },
+    "purchases_from": "2026-08-19T12:12:03Z",
+    "purchases_until": "2026-11-23T12:02:32Z",
+    "response_hashes": 0,
+    "source": {
+      "sha256": "e6f3e8b6d4f8230ceceb63a8106234a8960add3eea196c1e22f3c3cbdf53b76c",
+      "status": 200,
+      "time": "2026-12-14T21:07:19.184867+00:00",
+      "url": "https://vet402.com/api/v1/observatory/export.csv?days=366&include=async_result"
+    }
+  },
+  "settlement_index": {
+    "last_read": null,
+    "status": "never_read"
+  },
+  "source": {
+    "attribution": "vet402 Inc. vet402 observatory, 14 December 2026",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "publisher_as_of": "2026-12-14T20:50:58.639Z",
+    "receipt": "https://swarmmemo.com/api/notary/c64dbbd86e87179288e31d6efd89c0f43013d37f742d193f5a893dd1210b112d",
+    "sha256": "c64dbbd86e87179288e31d6efd89c0f43013d37f742d193f5a893dd1210b112d",
+    "transformation": "Selected coverage fields, grouped exported records and compared two RPC views.",
+    "url": "https://vet402.com/api/v1/observatory/state"
+  },
+  "window": {
+    "ascii": "eip155:137 [b0,b1) UTC\nb0 98579418 2026-12-06T16:30:22Z 0x61720a9c47384c43e5d77d1eedd05222503aaad066dbb2ae028dc0f3c47dcd78\nb1 98982603 2026-12-13T16:30:22Z 0xf5903f6cb30c15e38066ff0f5cd8ba3e000e33835de4ccd7963ecc048f9275c6\n",
+    "edge_index": 1,
+    "evidence": "polygon-edges.json",
+    "format": "ASCII, LF after all three lines",
+    "heights": 403185,
+    "seconds": 604800,
+    "seconds_per_interval_6dp": "1.500056",
+    "sequence": 5807,
+    "sha256": "2b669c3a042b8f8945e541522f24bcf236b46e90bfd91dadaddca5f66de98708",
+    "stamp": "https://swarmmemo.com/api/notary/2b669c3a042b8f8945e541522f24bcf236b46e90bfd91dadaddca5f66de98708",
+    "time": "2026-12-14T21:59:07+00:00"
+  }
+}

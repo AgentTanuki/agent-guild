@@ -1,5 +1,8 @@
 """Aggregate-only offline example, real signed counterexample and public chain brackets."""
 from copy import deepcopy
+from datetime import datetime, timezone
+from decimal import Decimal
+from base64 import b64decode
 from hashlib import sha256
 import importlib.util
 import json
@@ -171,6 +174,57 @@ def test_cli_never_echoes_records_or_identifiers_and_fails_closed():
         assert local({"rows": [], "buyers": value})["error"] == "invalid_sample"
     for n in (0, 8, 2.0, True):
         assert local(sample(), days=n)["error"] == "invalid_sample"
+
+
+def test_review_counts_and_boundary_stamps():
+    data = json.loads((DATA / "polygon-review.json").read_bytes())
+    assert data["catalogue_endpoints"] == 14 and data["population_rate"] is None
+    l1 = data["l1"]
+    assert len(l1["counts"]) == 12
+    assert sum(l1["counts"].values()) == l1["all_attempts"] == 25163
+    assert CHAIN not in l1["counts"] and l1["polygon_paid_attempts"] is None
+    assert data["settlement_index"] == {"status":"never_read", "last_read":None}
+    scope = data["export"]
+    assert sum(scope["fields_partition"].values()) == scope["reported_settled"] == 478
+    assert scope["evm_labelled_settlements"] == 383 and scope["distinct_evm_payer_labels"] == 1
+    async_info = data["settled_202_all_base"]
+    stats = async_info["buckets"]
+    count_202 = async_info["dominant_host"]["total"] + async_info["other_hosts"]["rows"]
+    assert sum(stats.values()) == count_202 == 108 and async_info["response_hashes"] == 0
+    assert sum(async_info["other_hosts"]["labels"].values()) == 58
+    assert stats["delivered"] == 54 == (async_info["dominant_host"]["delivered"]
+                                        + async_info["other_hosts"]["labels"]["delivered"])
+    assert not data["order"] and not data["authorizes_payment"] and not data["authorizes_replay"]
+
+    w = data["window"]
+    source = json.loads((DATA / "polygon-edges.json").read_bytes())[1]["result"]
+    a, b = source["first_inclusive"], source["stop_exclusive"]
+    def coordinate(item):
+        t = datetime.fromtimestamp(item["timestamp"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return f'{item["number"]} {t} {item["hash"]}'
+    expected = f'{CHAIN} [b0,b1) UTC\nb0 {coordinate(a)}\nb1 {coordinate(b)}\n'
+    assert w["ascii"] == expected and (DATA / "boundary.txt").read_bytes() == expected.encode("ascii")
+    assert w["heights"] == b["number"] - a["number"] == 403185
+    assert w["seconds"] == b["timestamp"] - a["timestamp"] == 604800
+    assert w["seconds_per_interval_6dp"] == format(Decimal(604800)/403185, ".6f")
+    assert sha256(expected.encode()).hexdigest() == w["sha256"]
+    assert sha256(expected.rstrip().encode()).hexdigest() != w["sha256"]
+
+    def decode(s):
+        return b64decode(s + "="*(-len(s)%4), altchars=b"-_", validate=True)
+    receipts = json.loads((DATA / "review-stamps.json").read_bytes())
+    for i, receipt in enumerate(receipts):
+        raw = receipt["payload"].encode()
+        key = decode(receipt["public_key"])
+        assert sha256(key).hexdigest() == receipt["key_id"] == (
+            "be1b4ee432dc9e21dcc367a6be4a5c0fb55cf1535663b5a5489dcd8cc56d4e22")
+        Ed25519PublicKey.from_public_bytes(key).verify(decode(receipt["signature"]), raw)
+        fields = ("schema", "service_id", "key_id", "hash", "seq", "time")
+        assert json.loads(raw) == {k:receipt[k] for k in fields}
+        assert receipt["schema"] == "swarmmemo-notary/1" and receipt["service_id"] == "swarmmemo.com"
+        assert receipt["seq"] == 5806+i
+        assert receipt["hash"] == [data["source"]["sha256"], w["sha256"]][i]
+    assert len(receipts) == 2 and receipts[0]["time"] < receipts[1]["time"]
 
 
 def test_two_real_windows_and_mixed_provider_evidence():
