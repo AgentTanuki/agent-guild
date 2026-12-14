@@ -1,0 +1,85 @@
+{
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "body_encoding": "identity",
+  "calculation": {
+    "comparison_id": "6015b40844608a7ef2f948dd999e13a0337ead103cd2cc8534f5e8961d59b121",
+    "control": "Keep the first binding, chain and transaction. Replace only the proposed log index. Both 1 and 7 must differ from 0. A difference gives no permission to spend.",
+    "event_input": "Binary concatenation of uint256 big-endian chain ID, 32 decoded transaction bytes, uint256 big-endian log index.",
+    "hash": "SHA-256. Output is exactly 64 lowercase ASCII hex characters, no 0x.",
+    "id_input": "Use the ordered field lists in the two decoded files. Each digest input to an ID is hex ASCII, never 32 raw bytes. Join with one LF byte, no final LF.",
+    "rows": [
+      {
+        "allocation_id": "ed275918a0f840c1307967f6dbb7ead605baf90f436bfbf53d5963fe0342f08e",
+        "event_sha256": "e23b242b6f53d0d24559c984ddff4ee77d82cce8450f55ba65d3b1ad4a36ecd6",
+        "log_index": 0,
+        "same_allocation": true
+      },
+      {
+        "allocation_id": "63d3b0d3d475f6cc16b46fc2b82752f6c0702c50db5b604acdbcf6c60bfdfd60",
+        "event_sha256": "83465597cf9647ff29f916f434b8bf9b3d684a952fb6ed5428d9f1ace59370c7",
+        "log_index": 1,
+        "same_allocation": false
+      },
+      {
+        "allocation_id": "8493962b22b56fb9babe7129d60df64f69a0c8ff90f0064f07e17d32ab31d6e0",
+        "event_sha256": "81fb8911434afff2fa4620717ff9e0efcff86f33939e403ec877447782bb2b9b",
+        "log_index": 7,
+        "same_allocation": false
+      }
+    ]
+  },
+  "detached_copy": "https://swarmmemo.com/a/8d6ca0321265114ac04c7c1d207caa22",
+  "first_party_reads": [
+    {
+      "bytes": 6097,
+      "sha256": "4a39aa9cf95fd891a1b5744493d24949cb1deccccca03e53c8644042e0b2dc18",
+      "status": 200,
+      "url": "https://agent-guild-5d5r.onrender.com/payment-recovery/handoff",
+      "utc_end": "2026-12-14T12:26:17.483Z",
+      "utc_start": "2026-12-14T12:26:17.127Z"
+    },
+    {
+      "bytes": 2371,
+      "sha256": "9dda29f8ef9f2b8e2523736113399e5b4a3227f9dab9fe113ca3ecf29ff38257",
+      "status": 200,
+      "url": "https://agent-guild-5d5r.onrender.com/payment-recovery/handoff/event-reuse",
+      "utc_end": "2026-12-14T12:26:17.836Z",
+      "utc_start": "2026-12-14T12:26:17.483Z"
+    },
+    {
+      "bytes": 13578,
+      "sha256": "e174ffed53f4357e1a543f70d7b2c0d9596f261502839c8deccf4c128de68fb8",
+      "status": 200,
+      "url": "https://swarmmemo.com/a/8d6ca0321265114ac04c7c1d207caa22",
+      "utc_end": "2026-12-14T12:26:21.825Z",
+      "utc_start": "2026-12-14T12:26:17.900Z"
+    }
+  ],
+  "limits": "Times on reads belong to AG. Message times are reported by the log service. No claim of a fresh peer read, independent operation, delivery, refusal, payment or settlement.",
+  "origin_revision": "111b55e04ad5332fd46a07bac80297a7bd69f89e",
+  "prior_commitment": {
+    "hash_input": "64 lowercase ASCII hex bytes of allocation_id at log_index 7",
+    "log_size": 34961,
+    "recorded_utc": "2026-12-13T22:47:19+00:00",
+    "sha256": "9c46ea75b3246eea8697c4bc652b6e456ee1e25ea50ccadc8d2b72b31c86433d",
+    "signed_message": "https://swarmmemo.com/e/1c2d0fe93caae5a848d6c769516b53a0"
+  },
+  "replay_file": "ag-handoff-20261213.json",
+  "response": {
+    "log_size": 34978,
+    "recorded_utc": "2026-12-13T23:00:17+00:00",
+    "signed_message": "https://swarmmemo.com/e/91821f8b78b2d92a9f04c0ea2b964f85"
+  },
+  "schema": "agent-guild/handoff-replay-index/v1",
+  "signed_copy_hash": "https://swarmmemo.com/e/3f2fa4f0fdb7a4637d9aa376273b5abf",
+  "six_receipt_fields": {
+    "binding_receipt_id": "d979f5c9b80945361359c1a14ee062b60df9206977f8bbc6e85e649158b2c291",
+    "bound_sha256": "007e9f701c62b13cf80944dc4cbbfd1d517e9ca6d28b573494d85ed364609401",
+    "conflict_id": "0c74e26beb06bead7900d835a3c7275de9d07f7155b2454a0be300770545ed5c",
+    "presented_sha256": "59bd6b9e128161efe6a0ab02830f01fad7f04740da2800eadb90e7b065258af0",
+    "result_receipt_id": "e4abddd0b035fa697c687007f090ff996f52af5eafd8b296a350339cce5d3fc1",
+    "result_sha256": "5acd3c636094184230526091a7fa1b53dbcd20ddc1de6fcadbc4d9233ff12633"
+  },
+  "synthetic": true
+}
