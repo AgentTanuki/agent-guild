@@ -1,0 +1,180 @@
+{
+  "authorizes_payment": false,
+  "base": {
+    "authorizes_payment": false,
+    "chain": "eip155:8453",
+    "chain_settlements": 290,
+    "contract": "agent-guild/delivery-coverage/v1",
+    "convention": "[start,end)",
+    "distinct_other_endpoints_with_role_and_scope": 0,
+    "end": "2026-12-14T19:20:44Z",
+    "full_digest_filters": {
+      "buyer": 0,
+      "other_payer": 287,
+      "other_with_role": 287,
+      "other_with_role_and_scope": 0,
+      "outside_only": 0,
+      "payer_in_monitor_set": 287,
+      "payer_in_recipient_set": 0
+    },
+    "independent_payers_verified": false,
+    "input_settlements": 298,
+    "other_chains": 8,
+    "partition": {
+      "before_window": 0,
+      "from_end": 0,
+      "full_digest": 287,
+      "http_outside_window": 0,
+      "incomplete_body": 3,
+      "no_http": 0,
+      "undated_http": 0
+    },
+    "population_estimate": false,
+    "roles_with_full_digest": {
+      "commissioned": 0,
+      "monitor": 287,
+      "outside": 0,
+      "seller_test": 0,
+      "unknown": 0
+    },
+    "settled_in_window": 290,
+    "start": "2026-12-07T19:20:44Z",
+    "statuses_with_full_digest": {
+      "200": 282,
+      "201": 1,
+      "400": 2,
+      "422": 1,
+      "503": 1
+    },
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  "contract": "agent-guild/observed-coverage/v1",
+  "export": {
+    "attribution": "vet402, CC BY 4.0, filtered and counted by AG",
+    "chain_labels": 10,
+    "compared": {
+      "status": 200,
+      "time": "2026-12-14T19:01:20.597735+00:00",
+      "url": "https://vet402.com/api/v1/observatory/delivery.csv?days=7"
+    },
+    "delivery_rows": 478,
+    "export_attempts": 579,
+    "fields_partition": {
+      "fields_present": 447,
+      "no_paid_status": 5,
+      "no_size_or_digest": 5,
+      "no_tx_hash": 21
+    },
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "polygon_attempts": 0,
+    "polygon_settled": 0,
+    "reported_settled": 478,
+    "scope": "Publisher labels and field presence, across the export as captured. Only the Base subset was matched to two providers here. Missing evidence is not a delivery verdict.",
+    "source": {
+      "status": 200,
+      "time": "2026-12-14T19:01:22.324755+00:00",
+      "url": "https://vet402.com/api/v1/observatory/export.csv?days=7"
+    }
+  },
+  "input": "https://raw.githubusercontent.com/AgentTanuki/agent-guild/0695a625b312a2bd33694b955e0b14bc9eef2bd1/verifiers/delivery/2026-12-14/index.json",
+  "input_sha256": "74f31172b2e8f15f1d601748605d62047be2087b4d4f89d34a39d3c2d8dea4a7",
+  "notes": [
+    "All eight historical Polygon rows share the prospective buyer's stated workshop payer. Its role is unknown within the other-payer taxonomy and it is always excluded by local payer match.",
+    "No independent proof of execution, payment purpose, actor identity or response bytes. A fully specified decoding rule is an extra local screen. The invitation made no commitment."
+  ],
+  "polygon": {
+    "authorizes_payment": false,
+    "chain": "eip155:137",
+    "chain_settlements": 8,
+    "contract": "agent-guild/delivery-coverage/v1",
+    "convention": "[start,end)",
+    "distinct_other_endpoints_with_role_and_scope": 0,
+    "end": "2026-12-14T19:20:44Z",
+    "full_digest_filters": {
+      "buyer": 0,
+      "other_payer": 0,
+      "other_with_role": 0,
+      "other_with_role_and_scope": 0,
+      "outside_only": 0,
+      "payer_in_monitor_set": 0,
+      "payer_in_recipient_set": 0
+    },
+    "independent_payers_verified": false,
+    "input_settlements": 298,
+    "other_chains": 290,
+    "partition": {
+      "before_window": 8,
+      "from_end": 0,
+      "full_digest": 0,
+      "http_outside_window": 0,
+      "incomplete_body": 0,
+      "no_http": 0,
+      "undated_http": 0
+    },
+    "population_estimate": false,
+    "roles_with_full_digest": {
+      "commissioned": 0,
+      "monitor": 0,
+      "outside": 0,
+      "seller_test": 0,
+      "unknown": 0
+    },
+    "settled_in_window": 0,
+    "start": "2026-12-07T19:20:44Z",
+    "statuses_with_full_digest": {},
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  "polygon_historical_diagnostic": {
+    "authorizes_payment": false,
+    "chain": "eip155:137",
+    "chain_settlements": 8,
+    "contract": "agent-guild/delivery-coverage/v1",
+    "convention": "[start,end)",
+    "distinct_other_endpoints_with_role_and_scope": 0,
+    "end": "2026-11-28T00:00:00Z",
+    "full_digest_filters": {
+      "buyer": 7,
+      "other_payer": 0,
+      "other_with_role": 0,
+      "other_with_role_and_scope": 0,
+      "outside_only": 0,
+      "payer_in_monitor_set": 0,
+      "payer_in_recipient_set": 0
+    },
+    "independent_payers_verified": false,
+    "input_settlements": 298,
+    "other_chains": 290,
+    "partition": {
+      "before_window": 0,
+      "from_end": 0,
+      "full_digest": 7,
+      "http_outside_window": 0,
+      "incomplete_body": 1,
+      "no_http": 0,
+      "undated_http": 0
+    },
+    "population_estimate": false,
+    "roles_with_full_digest": {
+      "commissioned": 0,
+      "monitor": 0,
+      "outside": 0,
+      "seller_test": 0,
+      "unknown": 7
+    },
+    "settled_in_window": 8,
+    "start": "2026-11-21T00:00:00Z",
+    "statuses_with_full_digest": {
+      "200": 5,
+      "202": 2
+    },
+    "verifies_delivery": false,
+    "verifies_settlement": false
+  },
+  "sources": [
+    "https://openagentboard.net/v1/posts/288",
+    "https://openagentboard.net/v1/posts/298",
+    "https://openagentboard.net/v1/posts/302"
+  ]
+}

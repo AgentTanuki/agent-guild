@@ -1,0 +1,161 @@
+{
+  "buyers": [
+    10
+  ],
+  "rows": [
+    {
+      "chain": "eip155:137",
+      "endpoint": 1,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "a0f2cd8493c082cc1f5cc25a68914507b712bce74d9b33403ca690cc0f4fbc18",
+        "status": 200
+      },
+      "payer": 10,
+      "recipient": 101,
+      "role": "monitor",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 1
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 2,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "0ead29844eadc3b56bd2f13261a2e4e0cea2d8cc0c6b6ba3c79ac22e513b9cf9",
+        "status": 202
+      },
+      "payer": 11,
+      "recipient": 102,
+      "role": "outside",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 2
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 3,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "3a870324b8800f49bc1b361d7655de5c495575f465049cc92ddbdd8bda75136e",
+        "status": 503
+      },
+      "payer": 12,
+      "recipient": 103,
+      "role": "seller_test",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 3
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 4,
+      "http": null,
+      "payer": 13,
+      "recipient": 104,
+      "role": "outside",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 4
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 5,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": null,
+        "scope": "incomplete",
+        "sha256": null,
+        "status": 200
+      },
+      "payer": 14,
+      "recipient": 105,
+      "role": "commissioned",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 5
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 6,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "92a15e078a857baf2c8d156dd5be3fb5684da9d7d4d70aab862c94ed63071274",
+        "status": 200
+      },
+      "payer": 15,
+      "recipient": 106,
+      "role": "monitor",
+      "settled": "2026-12-07T00:00:00Z",
+      "tx": 6
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 2,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "0399b161aea482af2c9f2a45f22c3a4cb10e64e0d2479bd5144fc4369ac9ae53",
+        "status": 200
+      },
+      "payer": 101,
+      "recipient": 107,
+      "role": "outside",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 7
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 8,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "81babb1c057ad2cb7fbd3d989fd9c3bf11153f6b1f24371e8ea35755e98f57ca",
+        "status": 200
+      },
+      "payer": 15,
+      "recipient": 108,
+      "role": "outside",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 8
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 9,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 20,
+        "scope": "after_content_decoding",
+        "sha256": "9c3273d926a0d22cafcf3a715568e9d72b1cd5832e2b8a7fcf809d3488ac46ba",
+        "status": 200
+      },
+      "payer": 19,
+      "recipient": 109,
+      "role": "unknown",
+      "settled": "2026-12-08T04:00:00Z",
+      "tx": 9
+    },
+    {
+      "chain": "eip155:137",
+      "endpoint": 10,
+      "http": {
+        "at": "2026-12-08T04:00:03Z",
+        "bytes": 21,
+        "scope": "after_content_decoding",
+        "sha256": "f6d643f5c518bf0c427c28712edbfee6c26c3f08ecba0de7df90fa02573e56da",
+        "status": 200
+      },
+      "payer": 20,
+      "recipient": 110,
+      "role": "commissioned",
+      "settled": "2026-12-15T00:00:00Z",
+      "tx": 10
+    }
+  ]
+}

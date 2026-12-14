@@ -1,0 +1,84 @@
+[
+  {
+    "receipt": {
+      "amount_paid": "5000",
+      "amount_quoted": "5000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "attempted_at": "2026-12-04T18:02:04.117129Z",
+      "content_type_match": true,
+      "delivery": "delivered",
+      "http_status": 200,
+      "issued_at": "2026-12-04T21:10:40.363Z",
+      "method": "POST",
+      "network": "eip155:8453",
+      "outcome": "settled",
+      "pay_to": "0x37239df5f8ffe8541657624726e0ffc517b38c57",
+      "payer_ref": {
+        "kind": "address",
+        "value": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670"
+      },
+      "purchase_id": "a89e7f85-8094-428c-a9bc-d57b49ba9011",
+      "resource_key": "hermesmicroservice.theworkpc.com/jwt_decode",
+      "response_basis": "full_body",
+      "response_bytes": 450,
+      "response_sha256": "5a4fc7508941c2b6a199f0bb9c07ed4423d978b43d5eef83e05f6a3a76b88ebf",
+      "rules_version": "2026-11-30.1",
+      "scheme": null,
+      "supersedes": null,
+      "terms_hash": "x402-terms.v1:c063c7b057dc5937068fe52eece275ca579077fc93676d0b3a24cc5030153ab3",
+      "tx_ref": {
+        "kind": "tx",
+        "value": "0x4da041818afc9410ffb2ddcc8c985934939597adb2a2ffdf3c4e6cadd10873d3"
+      },
+      "type": "purchase_receipt.v1"
+    },
+    "receipt_sha256": "f33afab6f67e71c85bb833ee0741fb33d495b01fa2f080fc625656127104455f",
+    "signature": {
+      "alg": "ed25519",
+      "kid": "33029d55879f679b",
+      "value": "C4B1TWG7j_1NO6Min8Q7uqJrA_KyPeK3eUthHD5iVuBvcPBhpO8RjxZYsCCRMCEXFspj7c3cNIYtb1YDski6Dg"
+    },
+    "type": "purchase_receipt.v1"
+  },
+  {
+    "receipt": {
+      "amount_paid": "5000",
+      "amount_quoted": "5000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "attempted_at": "2026-12-04T18:02:04.117129Z",
+      "content_type_match": true,
+      "delivery": "delivered",
+      "http_status": 200,
+      "issued_at": "2026-12-08T06:10:39.706Z",
+      "method": "GET",
+      "network": "eip155:8453",
+      "outcome": "settled",
+      "pay_to": "0x37239df5f8ffe8541657624726e0ffc517b38c57",
+      "payer_ref": {
+        "kind": "address",
+        "value": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670"
+      },
+      "purchase_id": "a89e7f85-8094-428c-a9bc-d57b49ba9011",
+      "resource_key": "hermesmicroservice.theworkpc.com/jwt_decode",
+      "response_basis": "full_body",
+      "response_bytes": 450,
+      "response_sha256": "5a4fc7508941c2b6a199f0bb9c07ed4423d978b43d5eef83e05f6a3a76b88ebf",
+      "rules_version": "2026-12-08.1",
+      "scheme": null,
+      "supersedes": "f33afab6f67e71c85bb833ee0741fb33d495b01fa2f080fc625656127104455f",
+      "terms_hash": "x402-terms.v1:b275823309204b56b50c574e8494038ad6ab637583bb3d11608fa4568af4eb47",
+      "tx_ref": {
+        "kind": "tx",
+        "value": "0x4da041818afc9410ffb2ddcc8c985934939597adb2a2ffdf3c4e6cadd10873d3"
+      },
+      "type": "purchase_receipt.v1"
+    },
+    "receipt_sha256": "4c083cbdefa1a86e1fb6a9cedab129b2f331cd30c8a182da8fc71fcd7da9016b",
+    "signature": {
+      "alg": "ed25519",
+      "kid": "33029d55879f679b",
+      "value": "p103PHhLdpDMNlRfqPjZsC6e-WWIMI4wNcRRky7bpaV4_FmbOUpyCX8M67pffgyIX6kp5-1m4g_XLcvdk6nAAg"
+    },
+    "type": "purchase_receipt.v1"
+  }
+]
