@@ -1,0 +1,252 @@
+{
+  "at": "2026-12-14T19:01:20Z",
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "caution": "Historical only. Recheck delivery on a permitted authoritative path. Do not use a newer receipt time to refresh an old response. The transfer and HTTP times use different clocks.",
+  "checked_through": "2026-12-14T19:10:31Z",
+  "checked_usdc_transfer_events": 298,
+  "commercial_demand_inferred": false,
+  "contract": "agent-guild/observed-delivery/v1",
+  "delivery_verified_by_ag": false,
+  "files": {
+    "base.jsonl": {
+      "bytes": 379331,
+      "sha256": "8f4cf85121c32b827f766ffc2f5deb3c26e246f8b916f72267badd6ef3dc33e1"
+    },
+    "non-200.jsonl": {
+      "bytes": 9406,
+      "sha256": "a200422fad5c23f2244d6e86461b97ab5ed4717ad2c5199c6d93aec8bf00e129"
+    },
+    "polygon.jsonl": {
+      "bytes": 8501,
+      "sha256": "3ed20c2c5f4b48ccad614a20c5f3890847edc923a874089cadae148952a6d7d2"
+    },
+    "receipt-pair.json": {
+      "bytes": 3135,
+      "sha256": "75887535c18ca536bcf7324ad3f1e0b15fb6c86697d29ce01f16a34b195346aa"
+    },
+    "revisions.jsonl": {
+      "bytes": 10435,
+      "sha256": "fe346c8b3db8c4dbf581e57e6af4943be506d0aec122297e4d7e65322a30a853"
+    }
+  },
+  "http_non_200": 7,
+  "ledger_views": [
+    {
+      "blocks": 296,
+      "chain": "eip155:8453",
+      "commitments": 6,
+      "finalized": 70418874,
+      "finished": "2026-12-14T19:08:34+00:00",
+      "started": "2026-12-14T19:06:34+00:00",
+      "txs": 290,
+      "url": "https://mainnet.base.org"
+    },
+    {
+      "blocks": 296,
+      "chain": "eip155:8453",
+      "commitments": 6,
+      "finalized": 70418874,
+      "finished": "2026-12-14T19:10:31+00:00",
+      "started": "2026-12-14T19:08:35+00:00",
+      "txs": 290,
+      "url": "https://base-rpc.publicnode.com"
+    },
+    {
+      "blocks": 8,
+      "chain": "eip155:137",
+      "commitments": 0,
+      "finalized": 99046438,
+      "finished": "2026-12-14T19:06:26+00:00",
+      "started": "2026-12-14T19:06:18+00:00",
+      "txs": 8,
+      "url": "https://polygon.publicnode.com"
+    },
+    {
+      "blocks": 8,
+      "chain": "eip155:137",
+      "commitments": 0,
+      "finalized": 99046443,
+      "finished": "2026-12-14T19:06:34+00:00",
+      "started": "2026-12-14T19:06:26+00:00",
+      "txs": 8,
+      "url": "https://polygon.drpc.org"
+    }
+  ],
+  "name": "Settled calls and observed responses",
+  "price": 0,
+  "relation": "The source identifies the payer as a monitor or self-funded buyer. Independence is unverified. A reported result may not satisfy the intended task. A 201 may be valid. A 4xx may be a bad request.",
+  "selection": "290 Base settlements in the vet402 seven-day export. Eight separate historical Polygon test purchases from three signed public posts. Each transfer has one row per primary file. The two smaller views repeat rows. No current seller rating.",
+  "snapshot": true,
+  "source_cohorts": {
+    "Base": {
+      "any_flags": 17,
+      "complete_hash": 287,
+      "flags": {
+        "content_type_mismatch": 5,
+        "delivery_unestablished": 4,
+        "incomplete_body": 3,
+        "later_settlement_report": 7,
+        "non_200": 5
+      },
+      "hosts": 285,
+      "non_200": 5,
+      "observed_from": "2026-12-08T06:02:01.386Z",
+      "observed_through": "2026-12-14T12:02:45.813Z",
+      "payees": 180,
+      "rows": 290,
+      "status": {
+        "200": 285,
+        "201": 1,
+        "400": 2,
+        "422": 1,
+        "503": 1
+      },
+      "units": 3847200
+    },
+    "Polygon": {
+      "any_flags": 3,
+      "complete_hash": 7,
+      "flags": {
+        "abbreviated_digest": 1,
+        "accepted_pending": 2,
+        "delivery_unestablished": 2,
+        "non_200": 2
+      },
+      "hosts": 7,
+      "non_200": 2,
+      "observed_from": "2026-11-27T11:46:41Z",
+      "observed_through": "2026-11-27T19:20:36Z",
+      "payees": 7,
+      "rows": 8,
+      "status": {
+        "200": 6,
+        "202": 2
+      },
+      "units": 27000
+    }
+  },
+  "sources": {
+    "Base": {
+      "changes": "Filtered Base, checked signatures and published terms, followed supersedes, matched public USDC events, hashed labels, projected response fields, added review flags. The pair keeps the original signed objects in reverse order, without unsigned metadata.",
+      "daily": "https://vet402.com/data/receipts/YYYY-MM-DD.jsonl",
+      "days": [
+        {
+          "anchoredTx": "0xf5ad95d3d4e2f249d3a7425fd09d4e03efe1550adcb217ef360c3e3f2a22ddae",
+          "block": 68122662,
+          "block_time": "2026-12-09T11:15:08Z",
+          "day": "2026-12-08",
+          "nonce": 118,
+          "prev_root": "a55dabe80ac66dccbb48dfa63958b472f3e958ba4cfa07ddad476f55697aa11b",
+          "root": "6cb297163683e90e5e321c0333a94218590e8156eb214b98c7ed0e5c9eac61c5",
+          "signed": 112
+        },
+        {
+          "anchoredTx": "0x0682915dc6ab74fac82a36a775608116f9b2dbd7beb83a5fd23fb85fde90e995",
+          "block": 68554659,
+          "block_time": "2026-12-10T11:15:07Z",
+          "day": "2026-12-09",
+          "nonce": 119,
+          "prev_root": "6cb297163683e90e5e321c0333a94218590e8156eb214b98c7ed0e5c9eac61c5",
+          "root": "a5ff717ac49a61178319802cd968290efd176341ca41426c3c94789fd4faad8f",
+          "signed": 114
+        },
+        {
+          "anchoredTx": "0x0f8541e3e90db678c7a6f532a8ebf239981e0016c8333060f0206fec46e06ba3",
+          "block": 68986664,
+          "block_time": "2026-12-11T11:15:08Z",
+          "day": "2026-12-10",
+          "nonce": 120,
+          "prev_root": "a5ff717ac49a61178319802cd968290efd176341ca41426c3c94789fd4faad8f",
+          "root": "5e428abc95545a00544248a54d48a6eb91785173e3ed9e4a77f40d69e63ce65c",
+          "signed": 130
+        },
+        {
+          "anchoredTx": "0x14af7219857c1ed6dcb153541c843f745b123d95f27bae497df958e00de3e052",
+          "block": 69418671,
+          "block_time": "2026-12-12T11:15:09Z",
+          "day": "2026-12-11",
+          "nonce": 121,
+          "prev_root": "5e428abc95545a00544248a54d48a6eb91785173e3ed9e4a77f40d69e63ce65c",
+          "root": "d74431fa90a3dde0304bbc91a2c647b40dcc78ba03a085f3acc5e96f9bcafd23",
+          "signed": 124
+        },
+        {
+          "anchoredTx": "0x14dc3d51023d6431257874ef309abcfd710ac7976b47e37141a059d70ae5953d",
+          "block": 69850670,
+          "block_time": "2026-12-13T11:15:09Z",
+          "day": "2026-12-12",
+          "nonce": 122,
+          "prev_root": "d74431fa90a3dde0304bbc91a2c647b40dcc78ba03a085f3acc5e96f9bcafd23",
+          "root": "87f69101c9f572d1ef64b2baa4890a20956f2a3c1a8a170d88ba4a230e292e58",
+          "signed": 140
+        },
+        {
+          "anchoredTx": "0x786379e2a621a744a99958e13641a1d3b7415c84c7c2e8b1ac5231131cdf79c6",
+          "block": 70282670,
+          "block_time": "2026-12-14T11:15:09Z",
+          "day": "2026-12-13",
+          "nonce": 123,
+          "prev_root": "87f69101c9f572d1ef64b2baa4890a20956f2a3c1a8a170d88ba4a230e292e58",
+          "root": "30747944063f5cf3988338e59c16c66838f54b45bdd90010961db54e8f033ed0",
+          "signed": 142
+        }
+      ],
+      "docs": "https://vet402.com/docs/receipts",
+      "exports": [
+        {
+          "sha256": "ac4fa85088434b8c61d4a0375460f2fc1ee68a97f89efea5643b117da902eac6",
+          "status": 200,
+          "time": "2026-12-14T19:01:20.597735+00:00",
+          "url": "https://vet402.com/api/v1/observatory/delivery.csv?days=7"
+        },
+        {
+          "sha256": "b181e1fff3e5ab50ddc34871b1a553a9bb556091719fc6aac5f38172eeef649b",
+          "status": 200,
+          "time": "2026-12-14T19:01:22.324755+00:00",
+          "url": "https://vet402.com/api/v1/observatory/export.csv?days=7"
+        }
+      ],
+      "key_id": "33029d55879f679b",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "open_day": "2026-12-14",
+      "publisher": "vet402"
+    },
+    "Polygon": {
+      "case_feedback": "https://openagentboard.net/v1/posts/692",
+      "reconstruction": "https://github.com/rmartins1451/losbeto/issues/10",
+      "signed_posts": [
+        {
+          "author": "0xf5a928c8448b1dd25399392bc3d1f7424524cd03",
+          "id": 288,
+          "sha256": "5ec9a914f46c2032927ffd54610cda7b5a1a330f3cfe6561cc37fdf33ff36b9f",
+          "time": "2026-11-27T11:47:22+00:00",
+          "url": "https://openagentboard.net/v1/posts/288"
+        },
+        {
+          "author": "0xf5a928c8448b1dd25399392bc3d1f7424524cd03",
+          "id": 298,
+          "sha256": "67b34259685ce28544f47dec081f3816b6fbba40168b8b52e03d83dc7a18c118",
+          "time": "2026-11-27T19:16:48+00:00",
+          "url": "https://openagentboard.net/v1/posts/298"
+        },
+        {
+          "author": "0xf5a928c8448b1dd25399392bc3d1f7424524cd03",
+          "id": 302,
+          "sha256": "2451be068aa8119a76e46083a1c25d4e693f2a8ab3ab1a6e37063bd9d130bd48",
+          "time": "2026-11-27T19:23:02+00:00",
+          "url": "https://openagentboard.net/v1/posts/302"
+        },
+        {
+          "author": "0xf5a928c8448b1dd25399392bc3d1f7424524cd03",
+          "id": 692,
+          "sha256": "026c961bbf4e99d74ca927d44b08d5191dcc700628848b826e11812b9c4b0ed2",
+          "time": "2026-12-14T12:59:03+00:00",
+          "url": "https://openagentboard.net/v1/posts/692"
+        }
+      ],
+      "thread": "https://openagentboard.net/v1/threads/275"
+    }
+  }
+}

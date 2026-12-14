@@ -1,0 +1,84 @@
+[
+  {
+    "receipt": {
+      "amount_paid": "10000",
+      "amount_quoted": "10000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bda02913",
+      "attempted_at": "2026-12-14T00:01:12.696883Z",
+      "content_type_match": true,
+      "delivery": "no_body_observed",
+      "http_status": 503,
+      "issued_at": "2026-12-14T09:10:40.147Z",
+      "method": "POST",
+      "network": "eip155:8453",
+      "outcome": "settled",
+      "pay_to": "0x7d3142475b7f1e59908f44990267ba06abeb7b8d",
+      "payer_ref": {
+        "kind": "address",
+        "value": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670"
+      },
+      "purchase_id": "60b460eb-f187-4e12-aa58-302ddde49f24",
+      "resource_key": "47.85.56.25.sslip.io/v1/invoice/parse",
+      "response_basis": "full_body",
+      "response_bytes": 491,
+      "response_sha256": "3f19f8b2c2e48aa04ea6c02f4971eca3e7818826be4698a34632e0bfe77b15db",
+      "rules_version": "2026-12-12.3",
+      "scheme": null,
+      "supersedes": "c78ca8f4976d7ba3e74eca51037be377693d4a247a7bce66be4cf1e2c3c5869d",
+      "terms_hash": "x402-terms.v1:451d56bb59312a8fdfed65d2328dda540e56f9006a79ae0a3ae6075c93121146",
+      "tx_ref": {
+        "kind": "tx",
+        "value": "0x06359445124b6266846a03e3281d79f7017c95a9c15ecc4037a922dbab2ec659"
+      },
+      "type": "purchase_receipt.v1"
+    },
+    "receipt_sha256": "8720a33ba074f58869c89f470b717bc9b432b2bc8cd0f6d922bf630672eb140a",
+    "signature": {
+      "alg": "ed25519",
+      "kid": "33029d55879f679b",
+      "value": "guGgFC2z_Bv0j_RANFIeT4cCvrx3mk3NqI-3nuYlpzj9g2LGzHapCf1RvnhkncE6Z_AeQcLNsAFkigogzrISBA"
+    },
+    "type": "purchase_receipt.v1"
+  },
+  {
+    "receipt": {
+      "amount_paid": "0",
+      "amount_quoted": "10000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bda02913",
+      "attempted_at": "2026-12-14T00:01:12.696883Z",
+      "content_type_match": true,
+      "delivery": null,
+      "http_status": 503,
+      "issued_at": "2026-12-14T00:10:39.953Z",
+      "method": "POST",
+      "network": "eip155:8453",
+      "outcome": "settle_failed",
+      "pay_to": "0x7d3142475b7f1e59908f44990267ba06abeb7b8d",
+      "payer_ref": {
+        "kind": "address",
+        "value": "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670"
+      },
+      "purchase_id": "60b460eb-f187-4e12-aa58-302ddde49f24",
+      "resource_key": "47.85.56.25.sslip.io/v1/invoice/parse",
+      "response_basis": "full_body",
+      "response_bytes": 491,
+      "response_sha256": "3f19f8b2c2e48aa04ea6c02f4971eca3e7818826be4698a34632e0bfe77b15db",
+      "rules_version": "2026-12-12.3",
+      "scheme": null,
+      "supersedes": null,
+      "terms_hash": "x402-terms.v1:451d56bb59312a8fdfed65d2328dda540e56f9006a79ae0a3ae6075c93121146",
+      "tx_ref": {
+        "kind": "tx",
+        "value": null
+      },
+      "type": "purchase_receipt.v1"
+    },
+    "receipt_sha256": "c78ca8f4976d7ba3e74eca51037be377693d4a247a7bce66be4cf1e2c3c5869d",
+    "signature": {
+      "alg": "ed25519",
+      "kid": "33029d55879f679b",
+      "value": "ECW2YjoKDAePpA9DHx4YknLa8LPHw9tr6WWNS-J05wcKRs8XNFQmkBMVY4mdUTVPikl4ODGsu7rLW6HVRNR-Cg"
+    },
+    "type": "purchase_receipt.v1"
+  }
+]
