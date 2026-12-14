@@ -4690,6 +4690,12 @@ def discovery_board_domain_proof():
     return "adb-3cf834f89063e842a5707144673f132aef1894db"
 
 
+@app.get("/sdk/agentguild_watchlist.py", response_class=PlainTextResponse)
+def sdk_watchlist_py():
+    """Local watchlist and signed export verifier. Source only."""
+    return _artifact("agentguild_watchlist.py")
+
+
 @app.get("/sdk/agentguild_handoff.py", response_class=PlainTextResponse)
 def sdk_handoff_py():
     """Local receiver status and result journal. Source only."""

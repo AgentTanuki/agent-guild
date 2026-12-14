@@ -180,6 +180,16 @@ def preview(store):
     material = _material(store)
     version = _version(material) if _available(material) else None
     return {**offer(), "version": version, "watchlist_id": material["watchlist_id"],
+            "local_check": {
+                "source": "/sdk/agentguild_watchlist.py", "cost_credits": 0,
+                "basic": {"function": "verify_basic", "pin": "watchlist_id",
+                          "required": ["min_suspicion", "flagged", "count", "watchlist_id", "citation"],
+                          "score": "flagged[].suspicion"},
+                "signed": {"function": "verify_signed", "pins": ["watchlist_id", "version", "issuer"],
+                           "clock": "Use a trusted local time and a per-subject evidence age limit."},
+                "scope": "Default 0.4 only. Save preview pins separately. Pin the issuer independently. "
+                         "Basic checks compare list content only. Neither check authorizes a payment or retry.",
+            },
             "coverage": material["coverage"], "count": len(material["flagged"]),
             "evidence_url": "/flags/evidence?version=" + version if version else None,
             "availability": "available" if version else "insufficient_evidence",

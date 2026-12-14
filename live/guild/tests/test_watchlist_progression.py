@@ -167,6 +167,7 @@ def test_invalid_offer_evidence_is_omitted(store, changes):
 PROBE = "0xA19F621581DBc851a21D6179868111709a52aCCC"
 SCOUT = "0x54E163e9B8eDDa194D83F46AdD921bfA5fc5f4E0"
 TEST = "0x2b5586cA1E28b6310Ada60d03Cd432493bEA2C49"
+SETTLED_SCOUT = "0xA1d1C0cf717402ff3651aA4873CcF96410B01978"
 
 
 def test_exclude_declared_probes_after_dedup_only_in_demand_view(store):
@@ -198,6 +199,37 @@ def test_exclude_declared_probes_after_dedup_only_in_demand_view(store):
     assert store.billing_log == before
     assert all(addr.lower() not in json.dumps([d, activity(store)]).lower()
                for addr in [SCOUT, PROBE, TEST, OTHER, WALLET])
+
+
+def test_scout_receipts_stay_in_totals_and_out_of_eligible_demand_on_base_only(store):
+    # Three basic calls across dates, one duplicate, a synthetic upgrade,
+    # the same address on a different chain and an unrelated paying wallet.
+    for i, at in enumerate([START, LATER, "2026-12-02T14:02:00Z"], 100):
+        receipt(store, i, payer=SETTLED_SCOUT, at=at)
+    receipt(store, 100, payer=SETTLED_SCOUT.lower(), at=START)
+    first = report(store)
+    assert first["by_product"]["watchlist"]["transactions"] == 3
+    demand = first["demand_estimate"]
+    assert demand["transactions"] == demand["distinct_wallets"] == demand["revenue_usd"] == 0
+    assert demand["excluded"] == {"settled_scout": {"transactions": 3, "revenue_usd": 0.015}}
+    assert demand["without_unique_largest_wallet_by_count"] is None
+    receipt(store, 103, SIGNED, payer=SETTLED_SCOUT.upper(), at=LATER, amount_atomic="50000")
+    receipt(store, 104, payer=SETTLED_SCOUT, network="eip155:1", at=START)
+    receipt(store, 105, payer=OTHER, at=START)
+    before = copy.deepcopy(store.billing_log)
+    all_products = report(store)
+    assert all_products["by_product"]["watchlist"]["transactions"] == 5
+    d = all_products["demand_estimate"]
+    assert d["transactions"] == d["distinct_wallets"] == 2
+    assert d["revenue_usd"] == 0.01 and d["by_product"]["signed_watchlist"]["transactions"] == 0
+    assert d["excluded"] == {"settled_scout": {"transactions": 4, "revenue_usd": 0.065}}
+    raw = activity(store)
+    assert raw["offered_wallets"] == 3 and raw["wallets_with_later_matching_purchase"] == 1
+    clean = raw["excluding_declared_tests"]
+    assert clean["offered_wallets"] == clean["offered_transactions"] == 2
+    assert clean["wallets_with_later_matching_purchase_within_7_days"] == 0
+    assert SETTLED_SCOUT.lower() not in json.dumps([d, raw]).lower()
+    assert store.billing_log == before
 
 
 def test_no_arbitrary_leader_or_eligibility_from_conflicts(store):
