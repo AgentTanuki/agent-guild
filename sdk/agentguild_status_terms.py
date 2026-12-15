@@ -40,18 +40,31 @@ def _invalid(_):
     raise ValueError("non-integer number")
 
 
-def parse(raw):
-    """Read a bounded UTF-8 object without duplicate keys or numeric coercion."""
+def _parse(raw, float_parser):
     if type(raw) is not bytes or not 0 < len(raw) <= 8192:
         raise ValueError("expected 1 to 8192 bytes")
     try:
         obj = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique,
-                         parse_constant=_invalid, parse_float=_invalid)
+                         parse_constant=_invalid, parse_float=float_parser)
     except (ValueError, RecursionError) as error:
         raise ValueError("invalid JSON object") from error
     if type(obj) is not dict:
         raise ValueError("expected object")
     return obj
+
+
+def parse(raw):
+    """Read a signed object without duplicate keys or numeric coercion."""
+    return _parse(raw, _invalid)
+
+
+def catalogue_bytes(raw):
+    """Screen a complete example. Unrelated fractional numbers need no conversion.
+
+    Opaque markers cannot satisfy any status_read field, even if a floating
+    literal would round to an allowed integer or zero.
+    """
+    return catalogue(_parse(raw, lambda _: object()))
 
 
 def catalogue(example):

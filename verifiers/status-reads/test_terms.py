@@ -214,6 +214,27 @@ class Terms(unittest.TestCase):
         self.assertNotIn(b"discardme", raw(rows))
         self.assertNotIn(self.doc["signature"].encode(), raw(rows))
 
+    def test_decimal_outside_terms(self):
+        obj = {"amount": 0.25, "nested": [{"weight": 1.5}], **self.doc}
+        line, = screen(BytesIO(raw(obj)))
+        self.assertTrue(line["complete"])
+        self.verdict("invalid_json", payload=raw(obj))
+
+    def test_catalogue_does_not_round_amounts_and_times(self):
+        for field, value in (("fee_atomic", 0.0), ("expires_at", float(END)),
+                             ("v", 1.0), ("first_after_expiry_atomic", 0.0001)):
+            fields = {**self.terms, field: value}
+            line, = screen(BytesIO(raw({"status_read": fields, "aux": 0.25})))
+            self.assertEqual(line["invalid"], [field])
+            self.assertFalse(line["complete"])
+
+    def test_no_numeric_underflow_or_duplicate_key(self):
+        rows = list(screen(BytesIO(b'{"status_read":{"fee_atomic":1e-4000}}\n'
+                                  b'{"a":1.1,"a":0.0}\n{"a":NaN}\n')))
+        self.assertIn("fee_atomic", rows[0]["invalid"])
+        for r in rows[1:]:
+            self.assertEqual(r["invalid"], ["invalid_json_or_size"])
+
     def test_one_slot_and_recheck_on_wake(self):
         now = START + 1
         secret = bytes.fromhex(digest())

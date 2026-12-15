@@ -4,7 +4,7 @@ import json
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sdk"))
-from agentguild_status_terms import catalogue, parse  # noqa: E402
+from agentguild_status_terms import catalogue, catalogue_bytes  # noqa: E402
 
 
 def screen(source):
@@ -19,7 +19,7 @@ def screen(source):
                 raw = source.readline(8194)
             raw = b""
         try:
-            result = catalogue(parse(raw.removesuffix(b"\n").removesuffix(b"\r")))
+            result = catalogue_bytes(raw.removesuffix(b"\n").removesuffix(b"\r"))
         except ValueError:
             result = catalogue(None)
             result["invalid"] = ["invalid_json_or_size"]
