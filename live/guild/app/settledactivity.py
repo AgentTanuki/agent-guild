@@ -7,6 +7,8 @@ from datetime import datetime, timedelta, timezone
 import re
 from typing import Any, Iterable
 
+from .artifacts import agentguild_test_payers
+
 
 def _transaction_key(record: dict[str, Any]) -> tuple[str, str] | None:
     network = str(record.get("network") or "").strip().lower()
@@ -126,16 +128,9 @@ def _utc_day(record: dict[str, Any]) -> str | None:
     return stamp.date().isoformat() if stamp else None
 
 
-# Publicly declared test addresses, checked 2026-12-13 and 2026-12-14. Base only.
-# These exclusions are for demand analysis, never for settlement or attribution.
-# https://probe402.com/method and https://nohumans.directory/methodology
-# https://settled.tools/data (the scout wallet, not the attestation signer)
-_DECLARED_TESTS = {
-    ("eip155:8453", "0xa19f621581dbc851a21d6179868111709a52accc"): "probe402",
-    ("eip155:8453", "0x54e163e9b8edda194d83f46add921bfa5fc5f4e0"): "nohumans",
-    ("eip155:8453", "0x2b5586ca1e28b6310ada60d03cd432493bea2c49"): "nohumans",
-    ("eip155:8453", "0xa1d1c0cf717402ff3651aa4873ccf96410b01978"): "settled_scout",
-}
+# Same dated disclosures that sellers can check locally. The aggregation
+# excludes address matches for sensitivity only. Never affect a settlement.
+_DECLARED_TESTS = agentguild_test_payers.roles()
 
 
 def _product_counts(products):
@@ -189,7 +184,8 @@ def _demand_estimate(products):
         "without_unique_largest_wallet_by_count": None if len(leaders) != 1 else {
             "transactions": n - largest,
             "revenue_usd": round((total - amounts[leaders[0]]) / 1e6, 6)},
-        "interpretation": "Sensitivity only. Remaining wallets can include tests. No "
+        "interpretation": "Sensitivity only. Matches use /x402/test-payers. A wallet "
+                          "match alone cannot establish intent. Remaining wallets can include tests. No "
                           "inference of customers, independent ownership or delivery. "
                           "Ledger revenue and first-party attribution are unchanged.",
     }
@@ -316,7 +312,7 @@ def watchlist_offer_activity(confirmed, events, origin):
         {k: times for k, times in basic.items() if k[0] not in _DECLARED_TESTS}, signed)
     result["interpretation"] = (
         "Confirmed default-list offers excluding known Guild payments. The additional "
-        "view excludes public probe402 and nohumans test wallets. A conversion needs a "
+        "view excludes published test payer matches from /x402/test-payers. A conversion needs a "
         "strictly later purchase of that signed version by the same network and wallet. "
         "The week is 168 hours inclusive. Missing offers are excluded. Offers do not "
         "prove delivery, causation, independent ownership or useful outcomes.")
