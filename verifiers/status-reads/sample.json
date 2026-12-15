@@ -1,0 +1,63 @@
+{
+  "synthetic": true,
+  "public_key": "7af4459e55147314d03aa06e08fdb094da86573bdbf93842d61774aaae0796b4",
+  "context": {
+    "seller": "https://seller.invalid",
+    "principal": "synthetic-tenant",
+    "order": "synthetic-order-42",
+    "status_id": "task-9",
+    "target": "https://seller.invalid/status?batch=2&task=9",
+    "quote_digest": "9340c8860f2a155cc02f348ff78747c7485a3d52bb2e9fb41063a8e20a5e7855"
+  },
+  "example": {
+    "status_read": {
+      "v": 1,
+      "method": "GET",
+      "key": "operation_id",
+      "access": "session",
+      "idempotent": true,
+      "terminal_immutable": true,
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "fee_atomic": "0",
+      "starts_at": 1800000000,
+      "expires_at": 1800000060,
+      "first_after_expiry_atomic": "1000"
+    },
+    "binding_sha256": "3ebb328f08d0466343b6774c6fc6d7ceee624a11ece71aab3672f4a746aec806",
+    "signature": "59239ac35501a8b955856e625993464b0d9faa056f4ac5bd580aeb5679cb060e03fb9523ac28e86d66bb9d1d040bf63f694e75c1d72a94344cf5492dc2116a0d"
+  },
+  "priced": {
+    "status_read": {
+      "v": 1,
+      "method": "GET",
+      "key": "operation_id",
+      "access": "session",
+      "idempotent": true,
+      "terminal_immutable": true,
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "fee_atomic": "1000",
+      "starts_at": 1800000000,
+      "expires_at": 1800000060,
+      "first_after_expiry_atomic": "1000"
+    },
+    "binding_sha256": "3ebb328f08d0466343b6774c6fc6d7ceee624a11ece71aab3672f4a746aec806",
+    "signature": "a439bb9f0aba5ca03522a14dd94c467c478d5c7c58924acad59118201dd68a78cf5234779e9a06eb246d6032f2dc57854c249ea4263ecbbe58a807e51c545c05"
+  },
+  "closed": {
+    "status_read": {
+      "v": 1,
+      "method": "GET",
+      "key": "operation_id",
+      "access": "session",
+      "idempotent": true,
+      "terminal_immutable": true,
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "fee_atomic": "0",
+      "starts_at": 1800000000,
+      "expires_at": 1800000060,
+      "first_after_expiry_atomic": "unavailable"
+    },
+    "binding_sha256": "3ebb328f08d0466343b6774c6fc6d7ceee624a11ece71aab3672f4a746aec806",
+    "signature": "5b036665877cbb4c27a3df852ebb331453b829feac54d13224b3f79baadc84f201290b38cdda2d03bdcb0150dc6b0a64857ff07eef84c09404f885ae342c7209"
+  }
+}

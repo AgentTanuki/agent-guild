@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Guild experimental status_read object",
+  "description": "Structural screen for the status_read member, separate from binding, signature, authority and time checks. Also require starts_at < expires_at and integer JSON syntax.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "method",
+    "key",
+    "access",
+    "idempotent",
+    "terminal_immutable",
+    "asset",
+    "fee_atomic",
+    "starts_at",
+    "expires_at",
+    "first_after_expiry_atomic"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "method": {
+      "const": "GET"
+    },
+    "key": {
+      "enum": [
+        "operation_id",
+        "client_key",
+        "settlement_id"
+      ],
+      "description": "A settlement identifier alone cannot establish job delivery."
+    },
+    "access": {
+      "enum": [
+        "public",
+        "session"
+      ]
+    },
+    "idempotent": {
+      "type": "boolean",
+      "description": "Repeated reads cannot create a new job or repeat its effects. Check price separately."
+    },
+    "terminal_immutable": {
+      "type": "boolean",
+      "description": "Whether a terminal result for this identifier and revision is immutable. Retention is separate."
+    },
+    "asset": {
+      "const": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    },
+    "fee_atomic": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]{0,17})(?![\\s\\S])",
+      "description": "All-in price per read in millionths of one Base USDC within the window."
+    },
+    "starts_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 253402300799,
+      "description": "Inclusive UTC Unix seconds."
+    },
+    "expires_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 253402300799,
+      "description": "Exclusive UTC Unix seconds. Last bound on both link reuse and the advertised price."
+    },
+    "first_after_expiry_atomic": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]{0,17})(?![\\s\\S])"
+        },
+        {
+          "const": "unavailable"
+        }
+      ],
+      "description": "Price for the first request at or after expiry, or unavailable if no service is offered. Always stop at expiry."
+    }
+  }
+}
