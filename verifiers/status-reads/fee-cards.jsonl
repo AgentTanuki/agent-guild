@@ -1,0 +1,2 @@
+{"status_idempotent":true,"status_fee":{"amount":"0","unit":"per_call","billing":"none","method":"GET","key":"operation_id","scope":"same_session","source":"provider_terms","observed_at":1800000000,"valid_until":1800000060}}
+{"status_idempotent":true,"status_fee":"unknown"}

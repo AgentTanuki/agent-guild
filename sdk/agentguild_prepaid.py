@@ -62,6 +62,58 @@ def screen(card):
     return out
 
 
+def compare_status_price(raw, *, now, clock_error, read_budget, session_until,
+                         trusted_until, meter="unknown"):
+    """Summarize a proposed two-field catalogue entry without authorizing traffic.
+
+    The worker supplies integer UTC seconds and a bound on the read duration.
+    This strict example is for session-scoped GET by operation_id only. A
+    matching hint still needs independently bound terms and a local decision.
+    Never spend to obtain an observation of the meter.
+    """
+    out = dict(action="hold", status_fee="unknown", status_idempotent="unknown",
+               reason="invalid_card", authorizes_read=False, authorizes_payment=False,
+               authorizes_replay=False, delivery_proven=False)
+    try:
+        card = parse(raw)
+    except ValueError:
+        return out
+    if not set(card) <= {"status_idempotent", "status_fee"}:
+        return out
+    flag = card.get("status_idempotent")
+    if type(flag) is bool:
+        out["status_idempotent"] = flag
+    if "status_fee" not in card:
+        return dict(out, reason="absent_fee")
+    fee = card["status_fee"]
+    if fee == "unknown":
+        return dict(out, reason="explicit_unknown")
+    if screen(card)["status_fee"] == "prepaid_credit":
+        return dict(out, status_fee="prepaid_credit", reason="metered")
+    fixed = dict(amount="0", unit="per_call", billing="none", source="provider_terms",
+                 scope="same_session", method="GET", key="operation_id")
+    if (type(fee) is not dict or set(fee) != set(fixed) | {"observed_at", "valid_until"}
+            or any(fee[k] != v for k, v in fixed.items())):
+        return dict(out, reason="unrecognized_or_conflicting_terms")
+    start, end = fee["observed_at"], fee["valid_until"]
+    if (any(type(x) is not int or not 0 < x <= 253402300799
+            for x in (start, end, now, read_budget, session_until, trusted_until))
+            or type(clock_error) is not int or not 0 <= clock_error <= 253402300799
+            or start >= end):
+        return dict(out, reason="invalid_window")
+    out["status_fee"] = "advertised_zero"
+    if flag is not True:
+        return dict(out, reason="idempotence_unconfirmed")
+    bound = min(end, session_until, trusted_until)
+    if now - clock_error < start or now + clock_error + read_budget >= bound:
+        return dict(out, reason="outside_window")
+    if type(meter) is not str or meter != "unchanged":
+        return dict(out, reason="meter_changed" if type(meter) is str and meter == "changed"
+                    else "meter_unknown")
+    return dict(out, action="verify_binding_locally", reason="candidate",
+                must_finish_before=bound)
+
+
 def _domain(kind, fields):
     _need(kind in ("policy", "receipt"))
     raw = json.dumps(fields, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
