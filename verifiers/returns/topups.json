@@ -1,0 +1,68 @@
+{
+  "schema": "agent-guild/return-comparison/v1",
+  "network": "eip155:8453",
+  "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+  "payments": [
+    {
+      "event": 1,
+      "sender": 1,
+      "recipient": 2,
+      "atomic": "1610000"
+    },
+    {
+      "event": 2,
+      "sender": 1,
+      "recipient": 2,
+      "atomic": "1610000"
+    },
+    {
+      "event": 4,
+      "sender": 1,
+      "recipient": 2,
+      "atomic": "1610000"
+    },
+    {
+      "event": 5,
+      "sender": 1,
+      "recipient": 2,
+      "atomic": "1610000"
+    }
+  ],
+  "returns": [
+    {
+      "event": 3,
+      "sender": 2,
+      "recipient": 1,
+      "atomic": "1610000"
+    },
+    {
+      "event": 6,
+      "sender": 2,
+      "recipient": 1,
+      "atomic": "1610000"
+    },
+    {
+      "event": 7,
+      "sender": 2,
+      "recipient": 1,
+      "atomic": "1610000"
+    }
+  ],
+  "reported_unreturned": [
+    1
+  ],
+  "reported_pairs": [
+    [
+      2,
+      3
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      7
+    ]
+  ]
+}
