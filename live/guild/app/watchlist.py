@@ -1,6 +1,8 @@
 """Content references for the filtered fraud watchlist."""
+from datetime import datetime, timedelta, timezone
 import hashlib
 import re
+from typing import Literal, get_args
 
 from .crypto import canonicalize_jcs
 from .attribution import is_guild_operated_agent
@@ -176,10 +178,68 @@ def buyer_listing(store, threshold):
         return result
 
 
-def preview(store):
+EvidenceWindow = Literal["1d", "7d", "30d", "90d"]
+_UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                  r"(?:\.[0-9]{1,6})?(?:Z|\+00:00)")
+
+
+def age_guide():
+    return {
+        "method": "GET", "path": "/flags/preview?evidence_window=7d",
+        "mcp": "guild_watchlist_preview", "arguments": {"evidence_window": "7d"},
+        "windows": list(get_args(EvidenceWindow)), "cost_credits": 0,
+        "scope": "Counts the newest included attestation per subject at the server clock. "
+                 "No subject details. Check the signed export with your own pins and clock before use.",
+        "authorizes_payment": False, "authorizes_replay": False,
+    }
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _age_counts(context: list, window: EvidenceWindow, now: datetime) -> dict:
+    """Count one timestamp per subject. Keep clock-dependent fields out of signed material."""
+    if window not in get_args(EvidenceWindow):
+        raise ValueError("unsupported evidence window")
+    limit = timedelta(days=int(window[:-1]))
+    counts = dict(within_age_limit=0, older_than_limit=0, undated=0, invalid_date=0, future=0)
+    for entry in context:
+        t = entry["latest_included_at"]
+        if t is None:
+            counts["undated"] += 1
+            continue
+        if type(t) is not str or not _UTC.fullmatch(t):
+            counts["invalid_date"] += 1
+            continue
+        try:
+            date = datetime.fromisoformat(t.replace("Z", "+00:00"))
+        except ValueError:
+            counts["invalid_date"] += 1
+            continue
+        if date > now:
+            counts["future"] += 1
+        elif now - date > limit:
+            counts["older_than_limit"] += 1
+        else:
+            counts["within_age_limit"] += 1
+    # A counterexample suffices even if other subjects are undated. No
+    # vacuous success for an empty graph or dates that cannot be assessed.
+    all_recent = None
+    if counts["older_than_limit"]:
+        all_recent = False
+    elif context and counts["within_age_limit"] == len(context):
+        all_recent = True
+    return dict(window=window, max_age_seconds=limit.days * 86400,
+                checked_at=now.isoformat(), subjects=len(context), **counts,
+                all_subjects_recent=all_recent, authorizes_payment=False,
+                authorizes_replay=False, establishes_safety=False)
+
+
+def preview(store, evidence_window: EvidenceWindow | None = None):
     material = _material(store)
     version = _version(material) if _available(material) else None
-    return {**offer(), "version": version, "watchlist_id": material["watchlist_id"],
+    result = {**offer(), "version": version, "watchlist_id": material["watchlist_id"],
             "local_check": {
                 "source": "/sdk/agentguild_watchlist.py", "cost_credits": 0,
                 "basic": {"function": "verify_basic", "pin": "watchlist_id",
@@ -196,6 +256,9 @@ def preview(store):
             "reuse": "Compare version with the last export. Reuse an unexpired "
                      "match. After a change, replace the full prior set including "
                      "removals. Apply your own maximum evidence age."}
+    if evidence_window is not None:
+        result["evidence_age"] = _age_counts(material["context"], evidence_window, _now())
+    return result
 
 
 def issue(store, version):
