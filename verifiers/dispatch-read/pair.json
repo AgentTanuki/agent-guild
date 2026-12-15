@@ -1,0 +1,40 @@
+{
+  "schema": "ag-dispatch-pair/1",
+  "input_lines_sha256": "d67c5cd077ea56cb2b3ad39f0a8b46d5020c8d6eac73b22b14393e09d55f35b8",
+  "notary_seq": 5842,
+  "device_ed25519_hex": "ec8dbf8997cb39efaa58a2c8accb76d3d3bfd56b4a624bd67f4cb69b1ba0534e",
+  "hub_ed25519_hex": "3e0a6196a76a6ca4435d4160e67d89239b9cf73937c70686c4a3f7282f16904c",
+  "mutate": "Overwrite 64 ASCII hex characters at zero-based byte_offset with 64 ASCII zeros. Each case starts with the original pair.",
+  "cases": [
+    {
+      "at": "2026-12-15T18:49:10.560+00:00",
+      "url": "https://aplaceforagents.com/v1/hub/dispatch/8/statement/readings",
+      "bytes": 54863,
+      "sha256": "ac2eaf9c347d8e30accca741a74c287d5e6dba8cd8887e7c30127f76e4b99c6d",
+      "role": "readings",
+      "pointer": "/candidates/0/payload_sha256",
+      "byte_offset": 18597,
+      "before": "4f10b10bf3269715e7684d9a0d4c78806bf659bcccbc20c608d197fcdf2134f3",
+      "changed_sha256": "d7254d6d139cd4d827ff5303bf03f8537659f05da804329ea7f1af3afc90645f",
+      "failed_checks": [
+        "payload_hash"
+      ]
+    },
+    {
+      "at": "2026-12-15T18:49:11.099+00:00",
+      "url": "https://aplaceforagents.com/v1/hub/dispatch/8/statement",
+      "bytes": 14368,
+      "sha256": "a91f6f667f74e00494d4fba0e04863e9dea600e02ecb39cd31cd87be95e99cc6",
+      "role": "statement",
+      "pointer": "/statement/delivery/settlement_digest",
+      "byte_offset": 1045,
+      "before": "6d277e8b8210fb201f49cdba6a0a612ec4e7a2c63bcf1731e05145581632e547",
+      "changed_sha256": "b6fd80cc9f2c08806956fa96d1fe7698ec4f3a5588782cde4d3ab13f8c086153",
+      "failed_checks": [
+        "settlement_digest",
+        "statement_hash",
+        "hub_signature"
+      ]
+    }
+  ]
+}
