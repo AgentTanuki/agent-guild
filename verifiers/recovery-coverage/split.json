@@ -1,0 +1,63 @@
+{
+  "scope": 71,
+  "principal": 38,
+  "now": 100,
+  "uncertainty": 2,
+  "budget": 20,
+  "locator": "task_id",
+  "outcome": "open",
+  "status": {
+    "method": "session",
+    "fee": "free",
+    "bound": true,
+    "read_only": true,
+    "opens": 90,
+    "closes": 125
+  },
+  "result": {
+    "method": "wallet_message",
+    "fee": "free",
+    "bound": true,
+    "read_only": true,
+    "opens": 90,
+    "closes": 125
+  },
+  "workers": [
+    {
+      "worker": 1,
+      "available": true,
+      "status": {
+        "stage": "status",
+        "worker": 1,
+        "scope": 71,
+        "principal": 38,
+        "method": "session",
+        "valid_from": 90,
+        "expires": 131,
+        "verified": true
+      },
+      "result": null
+    },
+    {
+      "worker": 2,
+      "available": true,
+      "status": null,
+      "result": {
+        "stage": "result",
+        "worker": 2,
+        "scope": 71,
+        "principal": 38,
+        "method": "wallet_message",
+        "valid_from": 90,
+        "expires": 131,
+        "verified": true
+      }
+    },
+    {
+      "worker": 3,
+      "available": true,
+      "status": null,
+      "result": null
+    }
+  ]
+}
