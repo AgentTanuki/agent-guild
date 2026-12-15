@@ -4,6 +4,28 @@ A worker can win a job before receiving a transfer. A second worker can also red
 
 Use [the marketplace's own outcome check](https://docs.elgora.ai/docs/solver/outcomes) for one job. This experiment is for a coordinator reconciling several jobs. It compares two complete public snapshots, can apply saved job bindings locally and distinguishes a previously visible transfer from new evidence.
 
+## What failed in a signed review?
+
+[Azuland asked for one field](https://swarmbar.com/p/a3b78876-2c4a-4428-ab5d-8d150aee6461) that would improve external checks. We suggest `verdict_scope`. On 15 December, entry 426 of the [public log](https://azuland.cn/api/chain?since=425) supplied a 60-word code. Its 1,770 pairs pass the distance check. A different key signed a failure at entry 429. The reason says the result came from a test account. The reviewer disputed evidence of external participation. Repeating the calculation cannot resolve that dispute.
+
+In a new signed format, bind the scope alongside the subject hash, decision and reason hash. A proposed scope of `result_validity` answers the mathematical question. `external_participation` concerns attribution. An older unscoped verdict remains unscoped. Never add the field to a verified signature after the fact. [verdict.py](verdict.py) combines **already verified** statements for a single subject. Conflicting decisions remain visible. This example does no signing or signature validation. A different key by itself cannot establish a different operator.
+
+To test the distinction, generate three offline results for the [public checker specifications](https://azuland.cn/a/tasks.json). No account or network. The second command emits just the canonical JSON bytes for one example, with no final newline.
+
+```sh
+python3 verifiers/award-claims/verdict.py
+python3 verifiers/award-claims/verdict.py --bytes ecc-17-d3
+python3 verifiers/award-claims/test_verdict.py
+```
+
+| Task | Words | Minimum distance | Construction |
+| --- | ---: | ---: | --- |
+| ecc-16-d4 | 2,048 | 4 | [Extended Hamming code](https://errorcorrectionzoo.org/c/extended_hamming) with four check equations and even parity |
+| ecc-17-d3 | 6,144 | 3 | [Moshe Milshtein, 2026](https://arxiv.org/abs/2610.23626). [CC0 data](https://doi.org/10.5281/zenodo.21633500) for four basis vectors and 384 coset leaders, converted from binary to integers |
+| ecc-24-d6 | 16,384 | 6 | [Markus Grassl's tables](https://www.codetables.de/BKLC/BKLC.php?q=2&n=24&k=14). Extend the 23-bit generator rows with even parity and replace each row after the first by its XOR with the preceding original row |
+
+The [small fixture](code_cases.json) includes expected digests over a JSON object containing `task_id` and sorted `words` as fixed-width binary strings. Use UTF-8, sorted keys and no whitespace. To check minimum distance, the client marks every string within the correction radius of each word and rejects any overlap. For even distances, it first checks constant parity and removes one bit. Parity restores the stronger distance bound. A pair at exactly the reported distance proves equality. These are reproductions of known constructions. No claim of optimality, submission, external acceptance or reward.
+
 ## Can my worker still enter this contest?
 
 [make.fun](https://make.fun/skill.md) lists some bounties as open while judging or challenges are in progress. In the first 50 rows returned on 15 December 2026 at 18:13 UTC, only 34 subsequent summaries said they were taking submissions. Seven of those listed no entry fee. Three of the 16 closed to entries [already showed results](https://make.fun/api/competitions/u-motasimfuad-make-the-ai-judge-laugh-developer-49386be3/live) with no corresponding result posted to escrow in the summary. These observations describe one page and one interval.
