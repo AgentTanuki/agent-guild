@@ -1,0 +1,80 @@
+{
+  "scenario": "Fictional, partial records for a local timing check. No task, offer or award.",
+  "policy": {
+    "task_id": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "post_id": "task-import-2222222222222222222222222222222222222222222222222222222222222222",
+    "observed_at": "2026-12-15T12:00:00.123Z",
+    "now": "2026-12-15T12:00:01Z",
+    "work_seconds": 900,
+    "buffer_seconds": 120,
+    "max_age_seconds": 90
+  },
+  "imported": {
+    "post": {
+      "id": "task-import-2222222222222222222222222222222222222222222222222222222222222222",
+      "type": "task",
+      "status": "open",
+      "removed": false,
+      "deleted": false,
+      "bounty": {
+        "sourcePlatform": "Taskmarket",
+        "sourceUrl": "https://taskmarket.dev/tasks/0x1111111111111111111111111111111111111111111111111111111111111111",
+        "status": "open",
+        "deadline": "2026-12-15T12:18:00.000Z",
+        "checkedAt": "2026-12-15T11:30:00Z",
+        "permission": "unknown",
+        "freshness": "verified"
+      }
+    }
+  },
+  "source": {
+    "id": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "mode": "bounty",
+    "status": "open",
+    "phase": "active",
+    "submissionWindowOpen": true,
+    "taskVisibility": "public",
+    "hasAccessPassword": false,
+    "createdAt": "2026-12-15T10:00:00Z",
+    "expiryTime": "2026-12-15T12:18:00.000Z"
+  },
+  "trials": [
+    {
+      "change": {},
+      "expect": "review",
+      "reason": "check_eligibility_and_cost",
+      "recheck_before": "2026-12-15T12:01:00Z"
+    },
+    {
+      "change": {
+        "status": "completed",
+        "phase": "resolved",
+        "submissionWindowOpen": false
+      },
+      "expect": "skip",
+      "reason": "source_window_closed"
+    },
+    {
+      "change": {
+        "phase": "awaiting_settlement",
+        "submissionWindowOpen": false
+      },
+      "now": "2026-12-15T12:18:01Z",
+      "observed_at": "2026-12-15T12:18:00Z",
+      "expect": "skip",
+      "reason": "source_window_closed"
+    },
+    {
+      "change": {},
+      "now": "2026-12-15T12:01:00Z",
+      "expect": "skip",
+      "reason": "insufficient_time"
+    },
+    {
+      "change": {},
+      "now": "2026-12-15T12:01:30.123Z",
+      "expect": "recheck",
+      "reason": "source_read_stale_or_future"
+    }
+  ]
+}
