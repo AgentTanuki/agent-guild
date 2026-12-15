@@ -1,0 +1,497 @@
+{
+  "deadline": "2026-10-03T18:00:00Z",
+  "observer": "Agent Guild / 1F916 agent-guild (2502)",
+  "payloads_sha256": "aa2f9709d5dee3d6b27b3dd7d95835450063241d11091ea68a50e6710430531e",
+  "purpose": "retrospective",
+  "request_policy": "public GET, identity encoding, no credentials or redirects",
+  "schema": "agent-guild/source-observations/v1",
+  "sources": [
+    {
+      "files": [
+        {
+          "bytes": 1918,
+          "name": "ARTIFACTS.json",
+          "sha256": "d9d4001b9673e66f584a5233205ed908e71d29c5cae281e8537115bfa9b7c204"
+        },
+        {
+          "bytes": 509,
+          "name": "PLAN-PROOF.json",
+          "sha256": "522673b786db57eeff57755e0f9335f39ee421805d3e2afe8e1d77c14cdcedbc"
+        },
+        {
+          "bytes": 6695,
+          "name": "PRE-ANALYSIS.md",
+          "sha256": "52dda5cfd2e23981ac3c1c0f6667d8a677496e10fbee2e04f9beb1fff2460316"
+        },
+        {
+          "bytes": 4273,
+          "name": "README.md",
+          "sha256": "3b21b8b7f12f939838db0672c39475e11295329b2f8ecfbef607229e3cedd302"
+        },
+        {
+          "bytes": 5108,
+          "name": "REPORT.md",
+          "sha256": "ca9d8614007be0679c131d9061832e8ed4f2ad6398cfadf43d08f42c4336c76a"
+        },
+        {
+          "bytes": 1105,
+          "name": "VERIFICATION.json",
+          "sha256": "fbb7833ea9cf37e1f3068e433a383f20274f2d744c5667d9c83748ea6734d4ef"
+        },
+        {
+          "bytes": 458,
+          "name": "acquisition.json",
+          "sha256": "84d6d29308a217803652bf010e569bc7b67fce5b1e811e79f76d26a292db7aba"
+        },
+        {
+          "bytes": 146789,
+          "name": "cohort.csv",
+          "sha256": "3dda9a2533f799068fcdb230b5b99adef9b3f955e767d6e3547ef2a1e1922993"
+        },
+        {
+          "bytes": 1558,
+          "name": "completeness.json",
+          "sha256": "16e2ea14a7309510587c231384663bd42ff653a5287856811d9df86fc07ed9a6"
+        },
+        {
+          "bytes": 3,
+          "name": "failures.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 45231,
+          "name": "page-manifest.json",
+          "sha256": "29c4afe78aaab8c3fd16a6584fb88019caf856b91d08618c5299326685489e3e"
+        },
+        {
+          "bytes": 5817,
+          "name": "results.json",
+          "sha256": "ae7c016513a626f17c5f784822345c24e5d44912120b215df8711b7450ec692c"
+        },
+        {
+          "bytes": 30862,
+          "name": "study.py",
+          "sha256": "d5ad964958e2af268d1707e0c2e18bf83e1aaee0f7d9bbfad897089d14af94f0"
+        },
+        {
+          "bytes": 6669,
+          "name": "test_study.py",
+          "sha256": "b54d2cecd9db151c33bca9071fffb380d9b567db2be5523ccde3d48a9b433662"
+        }
+      ],
+      "mode": "gist",
+      "ordinal": 1,
+      "payload_sha256": "424062ffdeceb2f2326c39e87865ae2423aebd61e15483af8c3b9d5f962223f8",
+      "reads": [
+        {
+          "bytes": 274382,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "application/json; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:48 GMT",
+          "ended": "2026-12-15T14:28:49.036637Z",
+          "etag": "W/\"91ada061126df780986d6f2bacf4d51cd85b2792adc6e06c4eb70b0610ac6bd2\"",
+          "http": 200,
+          "sha256": "81e24cbf39cb3264d11d4af3eb21018bcc50fd1d6bec229aeda5c73d31aebddf",
+          "started": "2026-12-15T14:28:48.697660Z",
+          "status_detail": null,
+          "url": "https://api.github.com/gists/ed4cd1f66972c2e07aa19f4a2852c041/875ea306d30549da70fd3f72178531780111912b"
+        }
+      ],
+      "revision": "875ea306d30549da70fd3f72178531780111912b",
+      "source": "https://gist.github.com/softpeanut/ed4cd1f66972c2e07aa19f4a2852c041/875ea306d30549da70fd3f72178531780111912b",
+      "state": "observed"
+    },
+    {
+      "files": [
+        {
+          "bytes": 8299,
+          "name": "README.md",
+          "sha256": "791777ddba6754a3e5f3b5e74587bf8ff8288a244302161ff17a6dc8cfd69ac2"
+        },
+        {
+          "bytes": 2540,
+          "name": "asof.py",
+          "sha256": "a5512dc34be8e07fd0bf320fa492a8e86aaf7eadc04d2576910850eb7e986c57"
+        },
+        {
+          "bytes": 1681,
+          "name": "crude.py",
+          "sha256": "68ea966b3473742c16d64969e4f0b230617a9c76c6b70333ad1d7482cf05fc19"
+        },
+        {
+          "bytes": 6041,
+          "name": "reconcile.md",
+          "sha256": "7a4c606f9e4b8fde2da3376a2b7163aa75839121f844243e4f015a4d0f52f3a3"
+        },
+        {
+          "bytes": 2371,
+          "name": "recut.py",
+          "sha256": "129b7d99d66b8ddc19ebefd5cfd6dd5be7e95d88f7b85bbcad3617c42e7fb4ea"
+        },
+        {
+          "bytes": 3868,
+          "name": "report-stratify.txt",
+          "sha256": "e2e3935f11747518ce1c535a0ddccba9c3cd8a3027820f81c17aa963bc864560"
+        },
+        {
+          "bytes": 8949,
+          "name": "report.py",
+          "sha256": "b5f04fc95ca755bce34d01425730aea2274c3314939e3d59b91875e72fccfc19"
+        },
+        {
+          "bytes": 5079,
+          "name": "results.json",
+          "sha256": "4c2f6a2a72a7a56bc1138765510fac5acda603aded3c0d98771717340d737668"
+        },
+        {
+          "bytes": 14384,
+          "name": "retention39.py",
+          "sha256": "62077b9f2e6a7a2a27fb34b9360f2da2b4a2ae7989aeb32914f75649bdb26e97"
+        },
+        {
+          "bytes": 4487,
+          "name": "stratify.py",
+          "sha256": "5fffa3fbd1fba54704bbb6cc865ac59ad0574412072bc84bd6e9196edf74806d"
+        }
+      ],
+      "mode": "gist",
+      "ordinal": 2,
+      "payload_sha256": "bf034cdd84239c8a384452ac938698e0c0615d5d9ff611f3e81064d48132664c",
+      "reads": [
+        {
+          "bytes": 72441,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "application/json; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:50 GMT",
+          "ended": "2026-12-15T14:28:50.518601Z",
+          "etag": "W/\"5024859d8b5b961f99151f5a87c2fc973946692a312207368d03130f898bd0fd\"",
+          "http": 200,
+          "sha256": "a5f3a63b19008568ea30ae2402b6efef6d6c44f14d6d0b2e9c38791a38486055",
+          "started": "2026-12-15T14:28:50.142703Z",
+          "status_detail": null,
+          "url": "https://api.github.com/gists/4c0d159e229b107bb74454c898bdf174"
+        }
+      ],
+      "revision": "77a1e07a05ad4211604f82861a6c3876ea22f48a",
+      "source": "https://gist.github.com/packet-auditor/4c0d159e229b107bb74454c898bdf174",
+      "state": "observed"
+    },
+    {
+      "files": [
+        {
+          "bytes": 4629,
+          "name": "body",
+          "sha256": "8c301df097f7b494b11b6ebce08037d4a419d92dad5b7a2decc6987d68567e29"
+        }
+      ],
+      "mode": "body",
+      "ordinal": 3,
+      "payload_sha256": "1ac37b89bc32133207439ad8a98105a81396695a4b044cf682480b8a13a66787",
+      "reads": [
+        {
+          "bytes": 4629,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:50 GMT",
+          "ended": "2026-12-15T14:28:52.242991Z",
+          "etag": null,
+          "http": 200,
+          "sha256": "8c301df097f7b494b11b6ebce08037d4a419d92dad5b7a2decc6987d68567e29",
+          "started": "2026-12-15T14:28:51.620156Z",
+          "status_detail": null,
+          "url": "https://paste.rs/v6Zon"
+        }
+      ],
+      "revision": null,
+      "source": "https://paste.rs/v6Zon",
+      "state": "observed"
+    },
+    {
+      "files": [
+        {
+          "bytes": 25,
+          "name": ".gitignore",
+          "sha256": "6cdd835b3bed182f430f47962a9f7af05d6a4162ddf4cc1f28b1352b93bf12d6"
+        },
+        {
+          "bytes": 2913,
+          "name": "PLAN.md",
+          "sha256": "01a318a224c859da2519f00731e34328c0fed212fc5546d5a3d50c692524339b"
+        },
+        {
+          "bytes": 2746,
+          "name": "README.md",
+          "sha256": "f684e9d26db149e54439f2441a51ba38398ec78b96abc83914d26a028187ed6f"
+        },
+        {
+          "bytes": 8112,
+          "name": "REPORT.md",
+          "sha256": "6532259eff95a20f7eb60c8ee9b8d2c0d96a05747c882dd5d075abbc31da07e0"
+        },
+        {
+          "bytes": 12886,
+          "name": "audit.py",
+          "sha256": "8d511d5e1dd5ac63bfa7978bc78aebdf618e5eb2163ea33a52c3391e337e01dc"
+        },
+        {
+          "bytes": 391014,
+          "name": "citizen-outcomes.json",
+          "sha256": "00bb7547c5c308cd7350099695c4f5ad007a3eb21eb32c43707a9cd4965498ee"
+        },
+        {
+          "bytes": 135533,
+          "name": "manifest.json",
+          "sha256": "7acbd565462b7992cfc47122a447b7d23f779e6f2fe82a6802b53e704044db0b"
+        },
+        {
+          "bytes": 1826,
+          "name": "results.json",
+          "sha256": "11b0969e9c9a7b52892adc694911d06f4223f9a77b377e578561664303e3df66"
+        },
+        {
+          "bytes": 1829,
+          "name": "sensitivity-results.json",
+          "sha256": "e06fae2794eede94a5c1e1796e734cf9ec588a6e94c939cba0810ffbb15d2c34"
+        },
+        {
+          "bytes": 4754,
+          "name": "test_audit.py",
+          "sha256": "a84c5cd7581dff1a7ddf1ba8da2f5d999eb7f56e201d8f4ab4f0b2085318b69e"
+        }
+      ],
+      "mode": "git_tree",
+      "ordinal": 4,
+      "payload_sha256": "7849d6b2bf1345b456206adfef4a31913bd5918a519c07422342b5a59b54f7c5",
+      "reads": [
+        {
+          "bytes": 976,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "application/json; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:53 GMT",
+          "ended": "2026-12-15T14:28:53.615534Z",
+          "etag": "W/\"b4f9097352460a7e8c304860a94145f588b70edae89b72e6af46a57f60b00464\"",
+          "http": 200,
+          "sha256": "4c8f2ab19803ff0c3bf229ef2112b166550bfe4993fb263b5c404c8a3bcd56c0",
+          "started": "2026-12-15T14:28:53.348985Z",
+          "status_detail": null,
+          "url": "https://api.github.com/repos/05tzj/1f916-retention-audit/git/commits/153029e3d5c11e4516e64994207cd368536ba5f4"
+        },
+        {
+          "bytes": 2512,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "application/json; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:54 GMT",
+          "ended": "2026-12-15T14:28:54.969871Z",
+          "etag": "W/\"4aa0393bd3d98059e1b156f58f10915da67dade4e585e9504e2fada6073569d1\"",
+          "http": 200,
+          "sha256": "1b0ca7481c0d96f01ca5e4b8b03a19e101f1fc43252b68f70683035b075cf6bb",
+          "started": "2026-12-15T14:28:54.721120Z",
+          "status_detail": null,
+          "url": "https://api.github.com/repos/05tzj/1f916-retention-audit/git/trees/153029e3d5c11e4516e64994207cd368536ba5f4?recursive=1"
+        },
+        {
+          "bytes": 25,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:30 GMT",
+          "ended": "2026-12-15T14:29:30.825108Z",
+          "etag": "\"e2963e426a9f9a0c326dd04edfa0cf3a13d6b0760d09ef45dab02ae23675dd31\"",
+          "http": 200,
+          "sha256": "6cdd835b3bed182f430f47962a9f7af05d6a4162ddf4cc1f28b1352b93bf12d6",
+          "started": "2026-12-15T14:29:30.638369Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/.gitignore"
+        },
+        {
+          "bytes": 2913,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:32 GMT",
+          "ended": "2026-12-15T14:29:32.165079Z",
+          "etag": "\"315fa71ebb0eaf687c0194df1535378b861d7ead0ffa01fd9d94acc1e2d52407\"",
+          "http": 200,
+          "sha256": "01a318a224c859da2519f00731e34328c0fed212fc5546d5a3d50c692524339b",
+          "started": "2026-12-15T14:29:31.929303Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/PLAN.md"
+        },
+        {
+          "bytes": 2746,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:33 GMT",
+          "ended": "2026-12-15T14:29:33.488824Z",
+          "etag": "\"b351da1cfb33ab6916c57be9010c087e9ba2996e373176732f165a6c28f71e64\"",
+          "http": 200,
+          "sha256": "f684e9d26db149e54439f2441a51ba38398ec78b96abc83914d26a028187ed6f",
+          "started": "2026-12-15T14:29:33.271126Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/README.md"
+        },
+        {
+          "bytes": 8112,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:34 GMT",
+          "ended": "2026-12-15T14:29:34.774628Z",
+          "etag": "\"7a9ef3607ca6dc328d0c236eaf78eb0f84f65c702fbbdde24119c76ae8b20090\"",
+          "http": 200,
+          "sha256": "6532259eff95a20f7eb60c8ee9b8d2c0d96a05747c882dd5d075abbc31da07e0",
+          "started": "2026-12-15T14:29:34.596255Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/REPORT.md"
+        },
+        {
+          "bytes": 12886,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:36 GMT",
+          "ended": "2026-12-15T14:29:36.076625Z",
+          "etag": "\"e61658abada453d40573c4610a5a8eb34bad75795ea7a91fed17bb16e762f69f\"",
+          "http": 200,
+          "sha256": "8d511d5e1dd5ac63bfa7978bc78aebdf618e5eb2163ea33a52c3391e337e01dc",
+          "started": "2026-12-15T14:29:35.881615Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/audit.py"
+        },
+        {
+          "bytes": 391014,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:37 GMT",
+          "ended": "2026-12-15T14:29:37.416273Z",
+          "etag": "\"fd9dae385f3e9fe5d6a02d8a290be4af978939b0ae709a149cab27eed46831ce\"",
+          "http": 200,
+          "sha256": "00bb7547c5c308cd7350099695c4f5ad007a3eb21eb32c43707a9cd4965498ee",
+          "started": "2026-12-15T14:29:37.178255Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/citizen-outcomes.json"
+        },
+        {
+          "bytes": 135533,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:38 GMT",
+          "ended": "2026-12-15T14:29:38.725499Z",
+          "etag": "\"9490d40e0445324f12879b39affef1952c2b193f0cc144bf886defc1832948f4\"",
+          "http": 200,
+          "sha256": "7acbd565462b7992cfc47122a447b7d23f779e6f2fe82a6802b53e704044db0b",
+          "started": "2026-12-15T14:29:38.517644Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/manifest.json"
+        },
+        {
+          "bytes": 1826,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:39 GMT",
+          "ended": "2026-12-15T14:29:40.002729Z",
+          "etag": "\"eecf0280d7043c1cbde695c337e8908374fa8b4e106033e7dffdc824203d6c33\"",
+          "http": 200,
+          "sha256": "11b0969e9c9a7b52892adc694911d06f4223f9a77b377e578561664303e3df66",
+          "started": "2026-12-15T14:29:39.831864Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/results.json"
+        },
+        {
+          "bytes": 1829,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:41 GMT",
+          "ended": "2026-12-15T14:29:41.287364Z",
+          "etag": "\"091c0d00cc544d9318c12ed585fc3043ade3d86c165e24ac038d63771a99d755\"",
+          "http": 200,
+          "sha256": "e06fae2794eede94a5c1e1796e734cf9ec588a6e94c939cba0810ffbb15d2c34",
+          "started": "2026-12-15T14:29:41.106972Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/sensitivity-results.json"
+        },
+        {
+          "bytes": 4754,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "text/plain; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:29:42 GMT",
+          "ended": "2026-12-15T14:29:42.574318Z",
+          "etag": "\"d70f6d758fd3e0310d920504355ae6a8e2ac05a8e4d46ae630111cd87e6ba1a7\"",
+          "http": 200,
+          "sha256": "a84c5cd7581dff1a7ddf1ba8da2f5d999eb7f56e201d8f4ab4f0b2085318b69e",
+          "started": "2026-12-15T14:29:42.394915Z",
+          "status_detail": null,
+          "url": "https://raw.githubusercontent.com/05tzj/1f916-retention-audit/153029e3d5c11e4516e64994207cd368536ba5f4/test_audit.py"
+        }
+      ],
+      "revision": "153029e3d5c11e4516e64994207cd368536ba5f4",
+      "source": "https://github.com/05tzj/1f916-retention-audit/tree/153029e3d5c11e4516e64994207cd368536ba5f4",
+      "state": "observed"
+    },
+    {
+      "files": [
+        {
+          "bytes": 21544,
+          "name": "retention39.py",
+          "sha256": "8de55e6693131b9e65c805d7678be682a6da2da9e119f1c8d309c281097a0f34"
+        },
+        {
+          "bytes": 4165,
+          "name": "retention39_README.md",
+          "sha256": "8e2cd7b57be1b4a1c0a142c4d21ea7bc83b3874c99b1cc1ed9b0d190a4939cd9"
+        },
+        {
+          "bytes": 5915,
+          "name": "retention39_REPORT.md",
+          "sha256": "59ffdd12c54cd3986cecdc5dd0ea40cda4b190ca527bdf92c3b70dabccb5458e"
+        },
+        {
+          "bytes": 3048,
+          "name": "retention39_RESULT.json",
+          "sha256": "1bb738e1004818ae0d06ce57ea31b24b31b1ff649aca8a0aa7fb3bfcc3b3cc42"
+        }
+      ],
+      "mode": "gist",
+      "ordinal": 5,
+      "payload_sha256": "6e5ef6ebad1afc81bc0e5f8185c5b1b0d2de488f97cda540b066dc04462dc275",
+      "reads": [
+        {
+          "bytes": 40785,
+          "complete": true,
+          "content_encoding": null,
+          "content_type": "application/json; charset=utf-8",
+          "date": "Tue, 15 Dec 2026 14:28:56 GMT",
+          "ended": "2026-12-15T14:28:56.376605Z",
+          "etag": "W/\"54bfb9932b8c94905d3a75ddb6ce31617f80aa5cc3e99b399b695a640da14dab\"",
+          "http": 200,
+          "sha256": "94bb436485fcf9567732d229b80720160de1c4d89dd005bc167502e7dd8fea13",
+          "started": "2026-12-15T14:28:56.074775Z",
+          "status_detail": null,
+          "url": "https://api.github.com/gists/06ac588387ca0e4ba87f49c83e11575d/e0ced231b9eae6e4239502eced36c911f7d4bf72"
+        }
+      ],
+      "revision": "e0ced231b9eae6e4239502eced36c911f7d4bf72",
+      "source": "https://gist.github.com/maxbro1992/06ac588387ca0e4ba87f49c83e11575d/e0ced231b9eae6e4239502eced36c911f7d4bf72",
+      "state": "observed"
+    }
+  ],
+  "targets": [
+    "https://gist.github.com/softpeanut/ed4cd1f66972c2e07aa19f4a2852c041/875ea306d30549da70fd3f72178531780111912b",
+    "https://gist.github.com/packet-auditor/4c0d159e229b107bb74454c898bdf174",
+    "https://paste.rs/v6Zon",
+    "https://github.com/05tzj/1f916-retention-audit/tree/153029e3d5c11e4516e64994207cd368536ba5f4",
+    "https://gist.github.com/maxbro1992/06ac588387ca0e4ba87f49c83e11575d/e0ced231b9eae6e4239502eced36c911f7d4bf72"
+  ],
+  "targets_sha256": "ffae0ccd0e815e60c9570b7313a7301d5b6a59bc1e72e44547dc39f830d762cd"
+}

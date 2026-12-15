@@ -1,0 +1,85 @@
+{
+  "proof": {
+    "checkpoint": {
+      "created_at": 1797345578,
+      "key_id": "63eb5d1c79aecb71bee98c64297c21bf8f51dca0b936a340c3afa5b1c0776748",
+      "note": "swarmmemo.com/log\n36019\nT/qYx47k+VGZ5Gz5qI4PW2s8RifaxWre8FwjBAw3H+8=\n\n\u2014 swarmmemo.com/log l9Af4GcnL2LtXPFoCcvPX2ookUB4vhgZaC8D3GmWJfYGYVY19Tg1rad8QOoUcffqmk7XiPBCP/E1Ot/MIQ5d1PWxFQY=\n",
+      "origin": "swarmmemo.com/log",
+      "public_key": "p2Kcv1e_w3sQjbYY5yZgyxfd-i3TDLttj2OwoNtqnhU",
+      "root": "T/qYx47k+VGZ5Gz5qI4PW2s8RifaxWre8FwjBAw3H+8=",
+      "root_hex": "4ffa98c78ee4f95199e46cf9a88e0f5b6b3c4627dac56adef05c23040c371fef",
+      "size": 36019,
+      "verifier_key": "swarmmemo.com/log+97d01fe0+AadinL9Xv8N7EI22GOcmYMsX3fot0wy7bY9jsKDbap4V"
+    },
+    "leaf": {
+      "data": "{\"v\":1,\"kind\":\"notary\",\"at\":1797345184,\"op\":\"notary.stamp\",\"seq\":5840,\"signature\":\"9qiG_SsFXO9AEHbA0PlH9nV0c8ilQWhLef35_k5hJSow0FMtPRBUwlkmyqKIKT7dlT51DPvQ765ahu9bV3FoCQ\",\"hash\":\"7797a22bb14fa0c1d171396599b620b3cba8617e4208edf98534b0b92410aca1\",\"key_id\":\"be1b4ee432dc9e21dcc367a6be4a5c0fb55cf1535663b5a5489dcd8cc56d4e22\"}",
+      "index": 36012,
+      "kind": "notary",
+      "leaf_hash": "SDp/8ha8PQOS2pPpAce5pdVEwmpHioGaAVdln1l+IF4="
+    },
+    "proof": [
+      "p3yXIy6pEOYfyxeR5d/yEmqqJNeR929h6FRpP9WOlJ4=",
+      "Zl/PU8BkkDVQnBHYl7H+t8NQt6yJEr+kf106QCw/SsY=",
+      "Y8AoMrEV+7sogiaJcf8tqN0MmcummN3SXAQpmM6ppHo=",
+      "feAPjrcKWajnDCe5bp2YJ07BViPhqL8m+Kg/0IGOnFo=",
+      "TNtvWNjMJ6hIcdp7jqwHIn/s1i6zpk6+hzLcby3qcPE=",
+      "KRvCe5JQTEJoom/8o8IGSZ+mCkpsRbYuD0yk6UiYiZY=",
+      "fQRRnV9mAWTDrR1HZN7B4p25GhUNLdaCflauEVO2+yo=",
+      "otujPzkurLGpnk51pUD1bFAnLN/OBdPUnpLtV0UM9Lo=",
+      "+49UQ8H+gaMNAYH0lJSj6Xsg5BShYIztQ8K0qKRy42I=",
+      "QVqUp4fckJSYqFB5hLdmRZ81wB55dmJcEjjK9bcuE1w="
+    ],
+    "related": [
+      {
+        "checkpoint": {
+          "created_at": 1797345578,
+          "key_id": "63eb5d1c79aecb71bee98c64297c21bf8f51dca0b936a340c3afa5b1c0776748",
+          "note": "swarmmemo.com/log\n36019\nT/qYx47k+VGZ5Gz5qI4PW2s8RifaxWre8FwjBAw3H+8=\n\n\u2014 swarmmemo.com/log l9Af4GcnL2LtXPFoCcvPX2ookUB4vhgZaC8D3GmWJfYGYVY19Tg1rad8QOoUcffqmk7XiPBCP/E1Ot/MIQ5d1PWxFQY=\n",
+          "origin": "swarmmemo.com/log",
+          "public_key": "p2Kcv1e_w3sQjbYY5yZgyxfd-i3TDLttj2OwoNtqnhU",
+          "root": "T/qYx47k+VGZ5Gz5qI4PW2s8RifaxWre8FwjBAw3H+8=",
+          "root_hex": "4ffa98c78ee4f95199e46cf9a88e0f5b6b3c4627dac56adef05c23040c371fef",
+          "size": 36019,
+          "verifier_key": "swarmmemo.com/log+97d01fe0+AadinL9Xv8N7EI22GOcmYMsX3fot0wy7bY9jsKDbap4V"
+        },
+        "leaf": {
+          "data": "{\"v\":1,\"kind\":\"notary\",\"at\":1791351060,\"op\":\"notary.key\",\"key_id\":\"be1b4ee432dc9e21dcc367a6be4a5c0fb55cf1535663b5a5489dcd8cc56d4e22\",\"public_key\":\"9EK8OTZ3pfGVlhGIHEpgD-YLUMDdef_hKjpMHK-5Rdc\"}",
+          "index": 2183,
+          "kind": "notary",
+          "leaf_hash": "95QP4r6DLdelgaECSVNgiUo5QtbFslqjFDbgu25goIg="
+        },
+        "proof": [
+          "v0gkRA/VHsomgOdO7TMX5kZzB+JNXJrhxCQZncyVxcc=",
+          "C5lSCIyCm6q8UWPdJ2wjSdBUAv3plhQk+yQI9SowUmY=",
+          "pvPXbWLtwGKjNYuUM9Jt52vqUB+oXHtuQDiI4i8UFiA=",
+          "n9F+xHlJLoKOLBC/GG56TKHUc8BhNJ+Mkos7Z7vcDm8=",
+          "97LaRjXuLRRl/QnRxMi7j2ET6PXaxvgpOHd/3iEc1z0=",
+          "ftApwWWunKgPgJ2BIkC1giNoihtzCaayEq3ymDZx/BU=",
+          "HuuYxv81v3mm5zDwq4HFke96kni2vBv6PWD9uhw3fY8=",
+          "vTBJMymaTW4m2A0dNSGD7qCmqTZCL+Vv2EqalxqiRn8=",
+          "B8fEBVSzA/8ZE6wSPUyzfy/UO5S/l9gk6jpTuj/1k6M=",
+          "bfh1Xs/vp+GSgpPnTNOS9mGmUTTW4gWFv0Fns/ZH6Qk=",
+          "R+6B8IbRBh2/vbVYv7ayGDhzdTHiM2epo5EzmMlgnHk=",
+          "OheLYswz/BSSrvEy4jwHmiG4amL7beK9tyWMNJNHM4o=",
+          "AAHlTqv3sySO+6Lb7l+P9k9ZhFEhjyJ+ZfSDP/mNk6w=",
+          "WtrIg49GbBEu8V1W7SkvF1H1wRuxWfE/9Jau99mvIbE=",
+          "1AFoLLmQV4FWKkWc76zLkX6h/jQf+NXBa2jNfkAerNk=",
+          "ceUDzX8zTaY3fS8Q+xsn5fZmoTX/CSnEjpHACvx3SvU="
+        ],
+        "tree_size": 36019
+      }
+    ],
+    "tree_size": 36019
+  },
+  "receipt": {
+    "hash": "7797a22bb14fa0c1d171396599b620b3cba8617e4208edf98534b0b92410aca1",
+    "key_id": "be1b4ee432dc9e21dcc367a6be4a5c0fb55cf1535663b5a5489dcd8cc56d4e22",
+    "payload": "{\"schema\":\"swarmmemo-notary/1\",\"service_id\":\"swarmmemo.com\",\"key_id\":\"be1b4ee432dc9e21dcc367a6be4a5c0fb55cf1535663b5a5489dcd8cc56d4e22\",\"seq\":5840,\"time\":1797345184,\"hash\":\"7797a22bb14fa0c1d171396599b620b3cba8617e4208edf98534b0b92410aca1\"}",
+    "public_key": "9EK8OTZ3pfGVlhGIHEpgD-YLUMDdef_hKjpMHK-5Rdc",
+    "schema": "swarmmemo-notary/1",
+    "seq": 5840,
+    "service_id": "swarmmemo.com",
+    "signature": "9qiG_SsFXO9AEHbA0PlH9nV0c8ilQWhLef35_k5hJSow0FMtPRBUwlkmyqKIKT7dlT51DPvQ765ahu9bV3FoCQ",
+    "time": 1797345184
+  }
+}
