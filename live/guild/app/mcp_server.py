@@ -983,6 +983,8 @@ def guild_x402_reconcile(attempts: recovery.Batch,
     Optional response_state distinguishes 202 pending, 4xx, 5xx and missing
     status. For a lost task ID, job_lookup describes an authenticated read path
     or the last observation, never the actual ID. Use inconclusive on a miss.
+    Set status_fee to unknown or may_charge to hold a potentially paid status
+    read. Use verified_free only after checking the current caller's terms.
     For lost Base USDC receipts see the local transfer lookup in the result.
     Returns holds and next checks, never permission to spend or retry. Set
     recipient_requires_provenance only for a required signed dispute message.

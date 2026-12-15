@@ -250,6 +250,9 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "privacy": "Batch-local integers only. Never send signatures or wallets.",
                     "scope": "Caller observations only. No chain verification, refund or payment.",
                     "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "status_journal": {
+                        "source": s["host"] + "/sdk/agentguild_status.py",
+                        "scope": "Coordinate verified free status reads on one host. No network or payment."},
                     "event_reuse": {
                         "example": s["host"] + "/payment-recovery/handoff/event-reuse",
                         "local": ["HandoffJournal.pin_allocation", "compare_event_reuse"],

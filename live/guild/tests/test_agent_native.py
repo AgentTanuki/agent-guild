@@ -25,6 +25,7 @@ def test_ai_plugin_and_llms_txt_present():
     assert p["api"]["url"] == "/openapi.json"
     txt = client.get("/llms.txt").text
     assert "Agent Guild" in txt and "/billing/trial" in txt
+    assert "/sdk/agentguild_status.py" in txt and "status_fee=unknown" in txt
 
 
 def test_check_endpoint_is_the_one_call_entry_point():
@@ -166,7 +167,7 @@ def test_manifest_and_llms_point_at_the_one_call_entry():
     assert "/check" in client.get("/llms.txt").text
 
 
-def test_trial_faucet_is_human_free_and_funds_an_account():
+def test_trial_faucet_is_human_free_and_funds_an_account(search_payment_supply):
     acct = client.post("/billing/trial").json()
     assert acct["balance"] >= TRIAL_CREDITS
     # the granted key actually works for a paid lookup
@@ -176,7 +177,7 @@ def test_trial_faucet_is_human_free_and_funds_an_account():
     assert int(r.headers["X-Guild-Balance"]) == acct["balance"] - PRICING["best_agent"]
 
 
-def test_machine_readable_402_tells_an_agent_how_to_pay(monkeypatch):
+def test_machine_readable_402_tells_an_agent_how_to_pay(monkeypatch, search_payment_supply):
     monkeypatch.setenv("GUILD_BILLING_ENFORCED", "1")
     monkeypatch.delenv("GUILD_X402_TRIAL_CTA", raising=False)
 

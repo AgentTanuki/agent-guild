@@ -39,6 +39,11 @@ class Attempt(BaseModel):
         description="Verified seller status path or last observation. client_key means the "
                     "original seller supports lookup by a retained caller key. Use inconclusive "
                     "for a miss or failed read. Never send actual IDs, keys or URLs.")
+    status_fee: Literal["unspecified", "unknown", "may_charge", "verified_free"] = Field(
+        default="unspecified",
+        description="Fee for a separate status read with your current access. Use unknown "
+                    "unless independently checked. A GET or status link alone says nothing "
+                    "about price. Omit for legacy advice. Never send a URL or credential.")
     transfer: Ref | None = Field(default=None, description="Unique confirmed transfer, not a tx hash")
     original_retained: StrictBool = False
     seller_replay_verified: StrictBool = False
@@ -98,6 +103,23 @@ def _decide(rows, reused):
             follow_up = "check_existing_job"
         elif states.intersection({"no_http_status", "empty_body"}):
             follow_up = "check_delivery_status"
+    # A status endpoint can itself be metered. Select the most restrictive
+    # report across all attempts at this purchase, regardless of their order.
+    # Omitting the field preserves v1 decisions, subject to the local checks.
+    fees = {r.status_fee for r in rows}
+    status_read = None
+    if (not alerts and not any(r.delivered for r in rows) and fees != {"unspecified"}
+            and follow_up not in {"check_original_request", "hold_for_late_result"}):
+        if "may_charge" in fees:
+            status_read = "hold_may_charge"
+        elif fees != {"verified_free"}:
+            status_read = "hold_unknown_price"
+        elif not lookup.intersection({"task_id", "client_key"}) or "unavailable" in lookup:
+            status_read = "hold_missing_binding"
+        else:
+            status_read = "verify_free_read_locally"
+        if status_read != "verify_free_read_locally":
+            follow_up = "hold_without_lookup"
     if alerts:
         action = "hold_and_compare_receipts"
     elif any(r.delivered for r in rows):
@@ -121,6 +143,8 @@ def _decide(rows, reused):
               "distinct_reported_transfers": len(transfers)}
     if follow_up and not alerts:
         result["delivery_check"] = follow_up
+    if status_read:
+        result["status_read"] = status_read
     return result
 
 
@@ -142,6 +166,7 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
                   "bytes at the original seller with verified idempotency, unmodified "
                   "terms, current spending authority and automatic payment disabled.",
         "local": {"journal": host + "/sdk/agentguild_purchase.py",
+                  "status_journal": host + "/sdk/agentguild_status.py",
                   "base_usdc_nonce_check": host + "/sdk/agentguild_recovery.py",
                   "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/PURCHASE_RECOVERY.md"},
         "optional_feedback": {"tool": "guild_x402_recovery_feedback",
@@ -155,7 +180,7 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
         "lookup_by_client_key": "Use the original seller's authenticated status lookup with your "
                                 "original caller identity, operation key and request fingerprint. "
                                 "Verify the binding and result locally. Never send a new order.",
-        "hold_without_lookup": "No verified read path. Preserve the original order and evidence. "
+        "hold_without_lookup": "No verified free read path. Preserve the original order and evidence. "
                                "A local fingerprint alone cannot prove what the seller did.",
         "hold_for_late_result": "A missing record, timeout or stale status cannot rule out a late "
                                 "commit. Hold and consult the seller's authoritative record. "
@@ -168,6 +193,11 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
     checks = {d.get("delivery_check") for d in decisions}
     if any(checks):
         response["delivery_guidance"] = {k: v for k, v in guidance.items() if k in checks}
+        response["status_policy"] = (
+            "A read can cost money. Verify the exact seller, task, caller and zero fee with "
+            "current access. Otherwise hold. Disable automatic payment and redirects. "
+            "Coordinate workers, respect Retry-After and stop on a 402 or ambiguous result. "
+            "A 200 alone proves neither payment nor delivery.")
     if any(checks) or any("job_binding_conflict" in d["alerts"] for d in decisions):
         response["local"]["receiver_handoff"] = x402.handoff_guide()
     if any(kind == "transfer" and len(ids) > 1 for (kind, _), ids in owners.items()):

@@ -421,6 +421,16 @@ def local_recovery_guide() -> dict[str, Any]:
             "source": public_host() + "/sdk/agentguild_purchase.py",
             "scope": "Before signing. Cooperating workers on one host with durable SQLite.",
         },
+        "status_journal": {
+            "source": public_host() + "/sdk/agentguild_status.py",
+            "scope": "One outstanding status read per order on one host. No network or payment.",
+            "requires": "Independently verified free read with automatic payment and redirects disabled.",
+            "example": {"attempts": [{"purchase": 1, "terms": 1, "authorization": 1,
+                                      "settlement": "confirmed", "transfer": 1, "delivered": False,
+                                      "response_state": "accepted_pending", "job_lookup": "task_id",
+                                      "status_fee": "may_charge"}]},
+            "expected_status_read": "hold_may_charge",
+        },
         "redacted_reconciliation": {
             "http": "POST /payment-recovery/reconcile",
             "mcp": public_host() + "/mcp/payment-recovery/",

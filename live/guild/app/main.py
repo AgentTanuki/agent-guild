@@ -4740,6 +4740,12 @@ def sdk_purchase_py():
     return _artifact("agentguild_purchase.py")
 
 
+@app.get("/sdk/agentguild_status.py", response_class=PlainTextResponse)
+def sdk_status_py():
+    """Local status polling journal for workers sharing one host. Source only."""
+    return _artifact("agentguild_status.py")
+
+
 @app.get("/sdk/agentguild_recovery.py", response_class=PlainTextResponse)
 def sdk_recovery_py():
     """Read-only Python source for inspecting a lost Base USDC payment response.
@@ -5683,6 +5689,8 @@ def llms_txt():
         "  For duplicate payments or missing delivery, use guild_x402_reconcile "
         "at /mcp/payment-recovery/ with batch-local numbers only. Free.\n"
         "  Before signing, local single-host worker journal: /sdk/agentguild_purchase.py\n"
+        "  Status polling can cost money. Set status_fee=unknown until checked.\n"
+        "  Coordinate free reads on one host using /sdk/agentguild_status.py.\n"
         "  Lost task ID after a worker handoff? GET /payment-recovery/handoff for\n"
         "  synthetic checks and a local receiver journal. Never send actual job IDs.\n"
         "  See local_payment_recovery in /.well-known/agent-guild.json for limits.\n"
