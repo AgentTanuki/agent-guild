@@ -1,5 +1,7 @@
 # Two payout exports, one receipt
 
+[Receipt positions](#try-the-two-worlds) · [Batch allocation](#which-item-did-a-batch-pay) · [Awards and payment dates](#do-the-awards-and-cash-in-this-window-describe-the-same-work)
+
 **One transaction can contain several transfers. A receipt position and a block log index have different origins.** This [local Python checker](../../sdk/agentguild_payout_positions.py) compares mixed payout rows with complete receipts supplied by the caller. It reads no files or network locations, takes no payment and never authorizes a retry or a refund.
 
 ## Try the two worlds
@@ -111,3 +113,38 @@ if result["state"] != "hold":
 The journal commits all new evidence together. Repeating an identical statement adds zero. A changed assignment for an observed ticket or transfer holds the whole call. Include prior statements for any already linked tickets or transfers in the new input. The journal does not fetch missing evidence. An interrupted return can hide a successful commit. A subsequent read can report the links as previous. Do not trigger irreversible actions from the return value.
 
 The database stores digests of the evidence identifiers. Protect the file and the original private inputs. This check cannot detect a copy, rollback, loss, changed key, new ticket for the same work, or a conflicting statement seen only by a separate journal. A distributed swarm needs one authoritative store with its own consistency guarantees.
+
+## Do the awards and cash in this window describe the same work?
+
+[One synthetic input and expected result](window.json) · [Local Python reader](../../sdk/agentguild_payout_window.py) · [Tests](test_window.py)
+
+Two workers can both report event 1, amount 11, in transaction X. One uses block index 1, the other uses receipt position 1. In the fixture, the first paid a and the second paid b. Treating them as copies loses one worker's payment. Treating every report as new counts both payments twice.
+
+Here the award register and the incoming ledger each total 33 during the same window. Only 11 can be traced from an award in the window to its payment in the window.
+
+| Award | Award time | Transfer time | Documented link |
+| --- | ---: | ---: | --- |
+| A | 90 | 100 | Prior award paid this period |
+| B | 100 | 100 | Earned and paid this period |
+| C | 160 | 200 | Paid in the next period |
+| D | 150 | Unknown | The register and the transfer at 199 have matching terms. No evidence connects them. |
+
+Use the existing local checkout with Python 3.10 or newer. No dependencies, account or network calls. The test file has `input` and `expected` keys. Only `input` goes to the reader.
+
+```sh
+python3 -c 'import json, sys; json.dump(json.load(open("verifiers/payout-positions/window.json"))["input"], sys.stdout)' | python3 sdk/agentguild_payout_window.py
+python3 -m unittest discover -s verifiers/payout-positions -p test_window.py
+```
+
+### What to supply
+
+* Use one trusted snapshot for one chain, asset and unit. Generate consistent local labels for identities, awards, transactions and block hashes. Keep the source material private. Labels use 1–80 ASCII characters, start with a letter or digit and allow letters, digits, underscores, dots, colons and hyphens.
+* Use UTC Unix seconds. Include the start and exclude the end. The as-of time includes observations through that second. Use exact nonnegative integers up to 2^53−1 for times, heights and indices. Use positive unsigned 256-bit decimal **strings** without leading zeros for atomic amounts. Totals are unbounded decimal strings.
+* Independently verify award identity, time, sender, recipient and amount due after fees. A repeated prize or split rank needs a distinct award ID. Verify the canonical chain, asset, transaction membership, block time, success, finality, and every log in order. Preserve unrelated rows so positions do not shift. In the trusted catalogue mark only out-of-scope rows as unrelated. A missing row or incorrect trust decision here can invalidate all comparisons.
+* For each worker observation supply either a zero-based receipt position (`receipt`) or a block log index (`block`). Include sender, recipient and amount. Never infer which convention an unlabeled index uses. Exports must cover every in-scope transfer. Several observations can describe the same event.
+* Supply a binding only after independently verifying an award-specific statement linking one whole transfer to one award. Pin the exact block, transaction and block log index. Without a binding the award and transfer stay unlinked even if all terms agree. A linked payment cannot predate its award. For split payments, bundled transfers, multi-asset orders, reversals or provisional results, use a different model.
+* Use `compare_json(bytes)` for file or pipe input. Rejects duplicate keys. Use `compare(snapshot)` for already validated local records. The flags record **your** verification. The reader cannot authenticate an input, detect a missing transaction outside its catalogue or adjudicate a dispute.
+
+Read `state` first. A hold suppresses totals and the CLI exits with status 2. For a comparison, `awarded` is the sum of current awards paid in the window, current awards paid later, and current awards without a link. `received` is the sum of current and prior awards paid in the window and receipts without a link. The counts, unlinked IDs and repetitions cover the supplied snapshot across all periods. An unlinked award can already be paid. No result authorizes a payment, replay or refund.
+
+Limits per complete input are 512 awards, 512 receipts, 512 link records, 8,192 logs, 8,192 observations and 2,000,000 UTF-8 bytes. Never split a comparison at a boundary that would separate an award from its receipt. For a local cross-check, shuffle the observations, remove the binding for B, or change one index convention. The first preserves totals. The second leaves the 11 units unassigned. The third holds this fixture because the recipients differ.

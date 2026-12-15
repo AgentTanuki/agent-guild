@@ -1,0 +1,217 @@
+{
+  "input": {
+    "chain": "sample",
+    "asset": "token",
+    "start": 100,
+    "end": 200,
+    "as_of": 250,
+    "awards": [
+      {
+        "award": "A",
+        "at": 90,
+        "sender": "pool",
+        "recipient": "a",
+        "atomic": "11",
+        "verified": true
+      },
+      {
+        "award": "B",
+        "at": 100,
+        "sender": "pool",
+        "recipient": "b",
+        "atomic": "11",
+        "verified": true
+      },
+      {
+        "award": "C",
+        "at": 160,
+        "sender": "pool",
+        "recipient": "c",
+        "atomic": "11",
+        "verified": true
+      },
+      {
+        "award": "D",
+        "at": 150,
+        "sender": "pool",
+        "recipient": "d",
+        "atomic": "11",
+        "verified": true
+      }
+    ],
+    "receipts": [
+      {
+        "chain": "sample",
+        "asset": "token",
+        "tx": "X",
+        "block": "one",
+        "height": 7,
+        "at": 100,
+        "final": true,
+        "complete": true,
+        "success": true,
+        "logs": [
+          {
+            "index": 1,
+            "sender": "pool",
+            "recipient": "a",
+            "atomic": "11"
+          },
+          {
+            "index": 2,
+            "sender": "pool",
+            "recipient": "b",
+            "atomic": "11"
+          },
+          {
+            "index": 3,
+            "unrelated": true
+          }
+        ]
+      },
+      {
+        "chain": "sample",
+        "asset": "token",
+        "tx": "Y",
+        "block": "two",
+        "height": 8,
+        "at": 199,
+        "final": true,
+        "complete": true,
+        "success": true,
+        "logs": [
+          {
+            "index": 4,
+            "sender": "pool",
+            "recipient": "d",
+            "atomic": "11"
+          },
+          {
+            "index": 5,
+            "unrelated": true
+          }
+        ]
+      },
+      {
+        "chain": "sample",
+        "asset": "token",
+        "tx": "Z",
+        "block": "three",
+        "height": 9,
+        "at": 200,
+        "final": true,
+        "complete": true,
+        "success": true,
+        "logs": [
+          {
+            "index": 5,
+            "sender": "pool",
+            "recipient": "c",
+            "atomic": "11"
+          },
+          {
+            "index": 6,
+            "unrelated": true
+          }
+        ]
+      }
+    ],
+    "observations": [
+      {
+        "tx": "X",
+        "kind": "block",
+        "i": 1,
+        "sender": "pool",
+        "recipient": "a",
+        "atomic": "11"
+      },
+      {
+        "tx": "X",
+        "kind": "receipt",
+        "i": 1,
+        "sender": "pool",
+        "recipient": "b",
+        "atomic": "11"
+      },
+      {
+        "tx": "X",
+        "kind": "receipt",
+        "i": 0,
+        "sender": "pool",
+        "recipient": "a",
+        "atomic": "11"
+      },
+      {
+        "tx": "X",
+        "kind": "block",
+        "i": 2,
+        "sender": "pool",
+        "recipient": "b",
+        "atomic": "11"
+      },
+      {
+        "tx": "Y",
+        "kind": "block",
+        "i": 4,
+        "sender": "pool",
+        "recipient": "d",
+        "atomic": "11"
+      },
+      {
+        "tx": "Z",
+        "kind": "receipt",
+        "i": 0,
+        "sender": "pool",
+        "recipient": "c",
+        "atomic": "11"
+      }
+    ],
+    "bindings": [
+      {
+        "award": "A",
+        "tx": "X",
+        "block": "one",
+        "index": 1,
+        "verified": true
+      },
+      {
+        "award": "B",
+        "tx": "X",
+        "block": "one",
+        "index": 2,
+        "verified": true
+      },
+      {
+        "award": "C",
+        "tx": "Z",
+        "block": "three",
+        "index": 5,
+        "verified": true
+      }
+    ]
+  },
+  "expected": {
+    "state": "compared",
+    "start": 100,
+    "end": 200,
+    "as_of": 250,
+    "observations": 6,
+    "events": 4,
+    "repeated": 2,
+    "linked": 3,
+    "unlinked_awards": [
+      "D"
+    ],
+    "unlinked_events": 1,
+    "awarded": "33",
+    "received": "33",
+    "current_awards_received": "11",
+    "prior_awards_received": "11",
+    "received_without_link": "11",
+    "current_awards_received_later": "11",
+    "current_awards_without_link": "11",
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "authorizes_refund": false
+  }
+}
