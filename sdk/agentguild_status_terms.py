@@ -79,6 +79,10 @@ def catalogue(example):
         invalid.append("status_read")
     if any(k not in FIELDS for k in terms):
         invalid.append("unexpected_field")
+    if not missing_object and any(k in example for k in (
+            "status_fee", "status_idempotent", "credits_per_read", "balance_after",
+            "balance_before", "prepaid_credit", "fee_atomic")):
+        invalid.append("ambiguous_status_terms")
     for k in FIELDS:
         if k not in terms:
             continue

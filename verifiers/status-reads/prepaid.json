@@ -1,0 +1,116 @@
+{
+  "synthetic": true,
+  "signer": "66c2f566dc1b48731e50ce7546b6892eea812619320649d965f469df78812289",
+  "free": {
+    "policy": {
+      "fields": {
+        "v": 1,
+        "method": "GET",
+        "key": "client_key",
+        "access": "session",
+        "binding_sha256": "4d5ab76a89ab4da5289b5b7446188620ba57468eccb2bcd52206301ea125b7ee",
+        "ledger_sha256": "b681912d78c1cef9182824be8aa0df94530ad5b9253e373f9b0bb0e8ae9fdc18",
+        "status_fee": {
+          "unit": "prepaid_credit",
+          "credits_per_read": 1,
+          "terminal_repeat": "free_same_revision",
+          "after_expiry": "unavailable",
+          "other_charges": "none"
+        },
+        "status_idempotent": true,
+        "terminal_immutable": true,
+        "starts_at": 1800000000,
+        "expires_at": 1800000060
+      },
+      "signature": "26d5df8dbd85d8cae768048cd6822e0d7a1503f52ed2ef12308e69c97442e525408aa78c147a2bde47565549ec64589de0d2926e03da6a3cbec68ea800d31603"
+    },
+    "receipts": [
+      {
+        "fields": {
+          "policy_sha256": "04b635f0e2d5eb372e97cfa258e18795b77097dab1e7c643fc8279861e38640c",
+          "read_sha256": "943d2abc1db56699a7da73932078c866bd59339deafbb1fbc597674f95eb1ed8",
+          "state": "terminal",
+          "terminal_sha256": "3e8b7399b454268a0d66fc707b031b3ac781065f04b41c3ebf5b374696bea2e3",
+          "sequence": 41,
+          "at": 1800000010,
+          "cap_credits": 1,
+          "credits_debited": 1,
+          "balance_before": 3,
+          "balance_after": 2
+        },
+        "signature": "1f233100e037a91de008c1ba5c08e2bc2ef0fd35e3c4affd0efd07df9f678017f00546f10e004a2b6e76cfaa9edb29487a1ea401c06c72d43f6b3797c5c94c08"
+      },
+      {
+        "fields": {
+          "policy_sha256": "04b635f0e2d5eb372e97cfa258e18795b77097dab1e7c643fc8279861e38640c",
+          "read_sha256": "5feb375653be3f56145d014dde67eca195616bc84f66e452d87597296e038e82",
+          "state": "terminal",
+          "terminal_sha256": "3e8b7399b454268a0d66fc707b031b3ac781065f04b41c3ebf5b374696bea2e3",
+          "sequence": 42,
+          "at": 1800000011,
+          "cap_credits": 0,
+          "credits_debited": 0,
+          "balance_before": 2,
+          "balance_after": 2
+        },
+        "signature": "ca8c07e48f86830a797f72716a77ec4bfe0b6592e03acf3d74d001d05f6d22aae5d50edd9f8ab702dfb0e07b690ea463b06146bd5e312cc1328ef7a039a1a70e"
+      }
+    ]
+  },
+  "priced": {
+    "policy": {
+      "fields": {
+        "v": 1,
+        "method": "GET",
+        "key": "client_key",
+        "access": "session",
+        "binding_sha256": "4d5ab76a89ab4da5289b5b7446188620ba57468eccb2bcd52206301ea125b7ee",
+        "ledger_sha256": "b681912d78c1cef9182824be8aa0df94530ad5b9253e373f9b0bb0e8ae9fdc18",
+        "status_fee": {
+          "unit": "prepaid_credit",
+          "credits_per_read": 1,
+          "terminal_repeat": "charged_each_read",
+          "after_expiry": "unavailable",
+          "other_charges": "none"
+        },
+        "status_idempotent": true,
+        "terminal_immutable": true,
+        "starts_at": 1800000000,
+        "expires_at": 1800000060
+      },
+      "signature": "97f56dd9cc1675a87492e517669606c991a3fb84ff95343e8555e3524564f39710cc898c083de7f8b6ae4fcefb4ebeba1c032692c845b2ede74b72c0f8905307"
+    },
+    "receipts": [
+      {
+        "fields": {
+          "policy_sha256": "a2cec772622c309504b3d8ee200c096a45b07153f6f091f4df8d83ca73f84576",
+          "read_sha256": "943d2abc1db56699a7da73932078c866bd59339deafbb1fbc597674f95eb1ed8",
+          "state": "terminal",
+          "terminal_sha256": "3e8b7399b454268a0d66fc707b031b3ac781065f04b41c3ebf5b374696bea2e3",
+          "sequence": 41,
+          "at": 1800000010,
+          "cap_credits": 1,
+          "credits_debited": 1,
+          "balance_before": 3,
+          "balance_after": 2
+        },
+        "signature": "b4a6553f073bbe004b2326c1b86fb07fdf13340d530e36178a16b346b87a4e2bb85b1a00d2e42d7143df81376a5e169784b9dc55dcca6bc8f131aeacdd66b508"
+      },
+      {
+        "fields": {
+          "policy_sha256": "a2cec772622c309504b3d8ee200c096a45b07153f6f091f4df8d83ca73f84576",
+          "read_sha256": "5feb375653be3f56145d014dde67eca195616bc84f66e452d87597296e038e82",
+          "state": "terminal",
+          "terminal_sha256": "3e8b7399b454268a0d66fc707b031b3ac781065f04b41c3ebf5b374696bea2e3",
+          "sequence": 42,
+          "at": 1800000011,
+          "cap_credits": 1,
+          "credits_debited": 1,
+          "balance_before": 2,
+          "balance_after": 1
+        },
+        "signature": "69a276787a68d4bfc614e3cba884e83fed348874d465afa3876efa2fcdb57145b0e70f880e92b1e2bc8204d9d62d71ae8ae0807621dc7e5cafb033ebf676ee03"
+      }
+    ]
+  }
+}

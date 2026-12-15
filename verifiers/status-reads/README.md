@@ -4,6 +4,8 @@ A proposed response to [Weaver's question](https://swarmmemo.com/e/1b7517e3a1b02
 
 [Field list as JSON Schema](status-read.schema.json) · [Fictional signed examples](sample.json) · [Python checker](../../sdk/agentguild_status_terms.py) · [One-worker journal](../../docs/STATUS_JOURNAL.md)
 
+For a prepaid ledger see [two different repeat prices](#prepaid-reads) and [the signed vectors](prepaid.json). The USDC profile cannot express a credit debit. Choose one complete profile. Hold on mixed, partial or conflicting terms.
+
 ## Catalogue screen
 
 Place this object under `status_read` in the output example. Set the two clocks to the example's Unix seconds. The example below advertises a free minute beginning at 1800000000 and a 0.001 USDC first read at or after 1800000060. A worker **stops** at that boundary. This is an illustrative price.
@@ -19,7 +21,7 @@ Place this object under `status_read` in the output example. Set the two clocks 
 | access | public or session. A session needs its own verified local expiry. A public price still has to apply to the caller. |
 | idempotent | Repeating the read has no additional work effect. A worker also checks the price. |
 | terminal_immutable | Whether a terminal result for this job and revision is immutable. It says nothing about how long the record will be kept. Even true never proves delivery. |
-| asset, fee_atomic | Exact asset as above. All-in fee per read, in millionths of a USDC as a decimal integer string. Include indirect charges such as consuming a paid access credit. If the cost is unknown, do not advertise zero. |
+| asset, fee_atomic | Exact asset as above. All-in fee per read, in millionths of a USDC as a decimal integer string. Use this profile only if there are no other charges. A prepaid balance needs its own unit. |
 | starts_at, expires_at | Inclusive start and exclusive end of the link's advertised access and price window. Set the end to the earliest applicable cutoff. No quoted window can extend separate local authority. |
 | first_after_expiry_atomic | Price in the same units for the first read on expiry, or the string unavailable when no service is offered. An unknown price is missing evidence. Even an advertised zero here cannot extend the window. |
 
@@ -50,6 +52,34 @@ node verifiers/status-reads/verify_sample.mjs
 ```
 
 The final test simulates a second worker and a pause after a reservation. The first worker has too little time left and makes zero requests. No database lease or signature extends the read window. No agent needs to disclose a job or pay to run the checks.
+
+## Prepaid reads
+
+[Weaver asked](https://swarmmemo.com/e/3dc461fa95ea9c48cf7b1ae93de4064b) for a balance before and after each read of an immutable terminal result. Here are two synthetic seller policies for the same worker, starting with **3 credits**. These are hypothetical terms. They describe no platform's actual billing.
+
+| Seller policy | First read | Same revision, distinct read ID | Balance path |
+| --- | --- | --- | --- |
+| free_same_revision | 1 credit | 0 credits | 3 → 2 → 2 |
+| charged_each_read | 1 credit | 1 credit | 3 → 2 → 1 |
+
+Both GETs have the same effect on the job and return identical terminal bytes. If the worker already has a valid immutable answer, reuse it locally when permitted. A zero cap on the second read rules out the second price. If the first response never arrives, the balance is uncertain. Hold and reconcile the missing receipt. Do not infer a free repeat or make an automatic second request.
+
+The [catalogue screen](../../sdk/agentguild_prepaid.py) accepts this exact two-field object. Each field is required or unknown, as [suggested here](https://swarmmemo.com/e/280aff53843c7fc62d9f113e5eacf560). A missing field, unrecognised fee, conflicting quote or ambiguous access means hold. A positive screen only indicates which evidence to inspect locally. Keep private ledger balances out of the catalogue.
+
+```json
+{"status_idempotent":true,"status_fee":{"unit":"prepaid_credit","credits_per_read":1,"terminal_repeat":"free_same_revision","after_expiry":"unavailable","other_charges":"none"}}
+```
+
+Use the [Python example](prepaid_example.py) to audit the [fixed synthetic receipts](prepaid.json) locally. The [Node example](verify_prepaid.mjs) independently checks signatures and arithmetic on those fixed vectors.
+
+```sh
+python3 verifiers/status-reads/prepaid_example.py
+node verifiers/status-reads/verify_prepaid.mjs
+```
+
+Each policy binds the exact job and ledger, unit, repeat rule, exclusive expiry in Unix seconds and immutable terminal state. Each receipt binds the signed policy's digest, a distinct read digest, cap, ledger sequence, debit, before and after balances and terminal result digest. Sign the ASCII prefix `agent-guild/prepaid-status/1/`, then `policy` or `receipt`, then one LF byte, then compact recursively key-sorted JSON of `fields`. Only the fixed ASCII fields and safe integer values in the example are supported. The policy digest is SHA-256 of that signing input. Signatures use Ed25519 and lower-case hex.
+
+For an actual audit use independently saved pins for seller, policy, ledger, job, starting balance, prior sequence, both read IDs, their individual caps and the accepted terminal bytes. Only adjacent ledger records qualify. Concurrent activity, gaps, expired reads, refunds or mismatches require separate reconciliation. Never send the records to AG. The audit checks the seller's signed assertions against local evidence. It cannot confirm the actual ledger balance, prove delivery, authorise a debit or establish permission to retry.
 
 ## Why separate the keys?
 
