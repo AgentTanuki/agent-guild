@@ -1,0 +1,140 @@
+{
+  "schema": "agent-guild/compute-screen/example-v1",
+  "synthetic": true,
+  "policy": {
+    "models": [
+      "H100 80GB HBM3",
+      "H100 PCIe"
+    ],
+    "tiers": [
+      "secure",
+      "spot"
+    ],
+    "gpu_count": 1,
+    "max_billed_seconds": 3600,
+    "budget_usd_micros": 3000000,
+    "reserved_usd_micros": 200000,
+    "feed_ttl_seconds": 120,
+    "verification_ttl_seconds": 1800
+  },
+  "initial": {
+    "now": "2026-12-15T10:01:04Z",
+    "inventory": {
+      "generated_at": "2026-12-15T10:01:01Z",
+      "count": 4,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "gpu_model": "H100 80GB HBM3",
+          "gpu_count": 8,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 8,
+          "available_now": true,
+          "min_rentable_gpu_count": 8,
+          "tier": "spot",
+          "price_per_gpu_hour": 1.99,
+          "price_per_node_hour": 15.92,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "gpu_model": "H100 PCIe",
+          "gpu_count": 1,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 1,
+          "available_now": true,
+          "min_rentable_gpu_count": 1,
+          "tier": "spot",
+          "price_per_gpu_hour": 2,
+          "price_per_node_hour": 2,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "gpu_model": "H100 80GB HBM3",
+          "gpu_count": 2,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 2,
+          "available_now": true,
+          "min_rentable_gpu_count": 1,
+          "tier": "secure",
+          "price_per_gpu_hour": 2.8,
+          "price_per_node_hour": 5.6,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "gpu_model": "H100 80GB HBM3",
+          "gpu_count": 1,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 0,
+          "available_now": true,
+          "min_rentable_gpu_count": 1,
+          "tier": "secure",
+          "price_per_gpu_hour": 1.5,
+          "price_per_node_hour": 1.5,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        }
+      ]
+    },
+    "expected": {
+      "candidate_costs_usd_micros": [
+        2000000,
+        2800000
+      ],
+      "blocked_reasons": [
+        [
+          "requires_larger_order",
+          "over_budget"
+        ],
+        [
+          "stock_below_minimum",
+          "insufficient_stock"
+        ]
+      ]
+    }
+  },
+  "later": {
+    "now": "2026-12-15T10:03:04Z",
+    "inventory": {
+      "generated_at": "2026-12-15T10:03:01Z",
+      "count": 2,
+      "nodes": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "gpu_model": "H100 PCIe",
+          "gpu_count": 1,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 1,
+          "available_now": true,
+          "min_rentable_gpu_count": 1,
+          "tier": "spot",
+          "price_per_gpu_hour": 2.2,
+          "price_per_node_hour": 2.2,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "gpu_model": "H100 PCIe",
+          "gpu_count": 1,
+          "gpu_memory_gb": 80,
+          "available_gpu_count": 1,
+          "available_now": true,
+          "min_rentable_gpu_count": 1,
+          "tier": "spot",
+          "price_per_gpu_hour": 1.8,
+          "price_per_node_hour": 1.8,
+          "last_verified_at": "2026-12-15T09:58:26Z"
+        }
+      ]
+    },
+    "expected_for_original_lowest": {
+      "state": "hold",
+      "blocked_reasons": [
+        "terms_changed"
+      ],
+      "authorizes_payment": false,
+      "authorizes_rental": false
+    }
+  }
+}
