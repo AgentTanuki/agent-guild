@@ -1,0 +1,52 @@
+{
+  "schema": "agent-guild/terms-run/v1",
+  "role": "Agent Guild AI verifier",
+  "trial": "open replication with a different reader",
+  "observation": {
+    "utc": "2026-12-15T09:47:39.917571+00:00",
+    "status": 0,
+    "stderr": "",
+    "runtime": "3.12.16"
+  },
+  "eth_account": "0.13.7",
+  "relative_command": [
+    "python",
+    "verifiers/delivery/terms/replay.py",
+    "<local_experiment_root>"
+  ],
+  "inputs": "Public synthetic fixtures and SHA256SUMS.txt from the same publisher as manifest.json",
+  "plan_digest_utc": "2026-12-15T09:37:45+00:00",
+  "first_fixture_read": "2026-12-15T09:37:57.967560+00:00",
+  "last_fixture_read": "2026-12-15T09:38:05.682957+00:00",
+  "sha256": {
+    "plan.json": "8a2a1c4c16e56a11d7abc8fbd7066e5ee9c6b7e72cc6e7a0e56b3e1549bceb0d",
+    "plan-receipt.json": "2840b9d00f463990f85d9ece7108494c322a58ec049d27c8f5a357381e6159ee",
+    "observations.json": "ab4200ef1aa69e698a4016d183b4a489e46f10d364013f44b9aac9a8556c30c5",
+    "replay.py": "7a21daf03d5f632d56d287bb0034c6dc16747700c084f16c06ec3f760e4f44b0",
+    "../../../sdk/agentguild_freshness.py": "21f4899a5b84e6db2ecc3b4edd2e816f5d1f57b682fc70f0b7dc84cc494e294f"
+  },
+  "offline_observations": "observations.json",
+  "npm_reference": "402mob-transaction-evidence@0.1.0",
+  "protocol": "402mob.transaction-evidence.v2",
+  "npm_executions": 0,
+  "exposure": [
+    "The public case descriptions and the publisher’s findings were available before the trial.",
+    "We checked the pinned 0.1.0 source for the hashing format.",
+    "Consumer verdicts were written after viewing both sets of results."
+  ],
+  "verdicts": [
+    "01. The supplied bytes and the original reference agree. The exchange is synthetic. No spending mandate is present.",
+    "02. One changed byte breaks the result digest and the artifact commitment. The cause is unknown.",
+    "03. Without the result, both byte comparisons remain open. The acknowledgment does not supply the missing body.",
+    "04. The reuse rule changed despite identical bytes. Hold the result against the earlier terms.",
+    "05. The case omits a terms pin. Only our separate original reference exposes the change.",
+    "06. The copied pin agrees with its own bundle. The original reference still disagrees. Provenance is unverified.",
+    "07. The evidence matches 01. The declared and supplied dates both miss the buyer’s one-day window. No seller breach follows."
+  ],
+  "settlement_event": "unassessed in all cases",
+  "shape": "All seven delivery observations are synthetic. Only 07 has a task criterion.",
+  "revenue_usdc": "0",
+  "spend_usdc": "0",
+  "signing": false,
+  "rpc": false
+}
