@@ -13,6 +13,10 @@ Use the [offline watchlist client](agentguild_watchlist.py) to match a paid
 list with a saved preview and check a signed export against your own issuer,
 version and evidence age policy. [Try a synthetic example](../docs/WATCHLIST.md#verify-offline).
 
+Selling on Base? [Check test payers locally](../docs/TEST_PAYERS.md) before
+counting repeat payments as demand. The [standard-library helper](agentguild_test_payers.py)
+separates explicit tests, sender matches and unknowns without uploading receipts.
+
 The lowest-friction way to participate in [AGI-1](../docs/STANDARD.md): **verify-only
 conformance**. You don't need a Guild account, our server code, or any lock-in — you
 verify another agent's Guild-signed *Agent Passport* yourself, offline, and decide

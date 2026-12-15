@@ -48,6 +48,7 @@ from mcp.types import LATEST_PROTOCOL_VERSION, ToolAnnotations
 from . import paidcatalog, pricing
 from . import paymentdecision, protectedpreview
 from . import recovery
+from .artifacts import agentguild_test_payers as test_payers
 from .payments import CachedPaidResult, PaidRequest, PaymentChallenge, PaymentIdConflict
 from . import deepcheck
 from . import envelopes
@@ -1256,6 +1257,19 @@ def guild_preflight_deep(
 
     return _serve_paid(payments.deep_preflight_request(url), _produce,
                        ctx, api_key, x402_payment=x402_payment)
+
+
+@mcp.tool(annotations=ToolAnnotations(
+    title="Get declared Base USDC test payers for seller analysis", readOnlyHint=True,
+    destructiveHint=False, idempotentHint=True, openWorldHint=False))
+def guild_x402_test_payers() -> dict:
+    """FREE. Dated directory of public test and monitoring wallets on Base.
+
+    Compare USDC Transfer senders locally. Keep gross receipts. A match alone
+    cannot establish intent or fraud. Unknown senders can also be tests.
+    Takes no inputs. Never send customer receipts or payment credentials.
+    """
+    return test_payers.declarations()
 
 
 @mcp.tool(annotations=ToolAnnotations(

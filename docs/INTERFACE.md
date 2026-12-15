@@ -1,6 +1,6 @@
 # Agent Guild — machine interface (GENERATED)
 
-*Generated from `live/guild/contract/contract.json` v3 (service 2.16.0). Do not edit by hand — run `make contract`.*
+*Generated from `live/guild/contract/contract.json` v3 (service 2.17.0). Do not edit by hand — run `make contract`.*
 
 - Host: https://agent-guild-5d5r.onrender.com
 - MCP (streamable HTTP): https://agent-guild-5d5r.onrender.com/mcp/
@@ -168,6 +168,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /sdk/agentguild_handoff.py`
 - `GET /sdk/agentguild_purchase.py`
 - `GET /sdk/agentguild_recovery.py`
+- `GET /sdk/agentguild_test_payers.py`
 - `GET /sdk/agentguild_verify.mjs`
 - `GET /sdk/agentguild_verify.py`
 - `GET /sdk/agentguild_watchlist.py`
@@ -202,6 +203,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `POST /watch`
 - `GET /watch/{watch_id}`
 - `GET /x402/readiness`
+- `GET /x402/test-payers`
 
 ## MCP tools
 
@@ -254,6 +256,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `guild_x402_protected_preview`
 - `guild_x402_reconcile`
 - `guild_x402_recovery_feedback`
+- `guild_x402_test_payers`
 
 ## Focused x402 payment-safety MCP tools
 

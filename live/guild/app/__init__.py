@@ -3,7 +3,8 @@
 # Single source of truth for the service version. Imported by the FastAPI app,
 # the public manifest, and the FastMCP server so every surface reports the same
 # number — registry, manifest, and MCP `serverInfo` can never drift apart again.
-__version__ = "2.16.0"  # Optional free evidence age counts before a watchlist purchase.
+__version__ = "2.17.0"  # Dated Base test payer disclosures for local seller analysis.
+                        # 2.16.0: Optional evidence age counts before a watchlist purchase.
                         # 2.15.0: Local watchlist checks and a declared scout exclusion.
                         # 2.14.0: Private transfer allocation checks and stable handoff evidence.
                         # 2.13.0: Checkable local admission, conflict and result receipts.

@@ -56,6 +56,7 @@ from . import preflight
 from . import preflight_outcomes
 from . import protecteddecision, protectedpreview
 from . import recovery
+from .artifacts import agentguild_test_payers as test_payers
 from . import protectedmarket
 from . import pricing
 from . import trustindex
@@ -4110,6 +4111,14 @@ def _manifest() -> dict:
                        "and attest to work.",
         "watchlist": watchlist.offer(),
         "watchlist_age_check": watchlist.age_guide(),
+        "seller_test_payers": {
+            "method": "GET", "path": "/x402/test-payers", "mcp": "guild_x402_test_payers",
+            "arguments": {}, "as_of": test_payers.AS_OF, "cost_credits": 0,
+            "network": test_payers.NETWORK, "asset": test_payers.ASSET,
+            "local_python": "/sdk/agentguild_test_payers.py",
+            "use": "Sellers can separate published test wallets from unknown senders locally. "
+                   "The directory accepts no receipts. A sender does not establish buyer intent.",
+        },
         "local_payment_recovery": x402.local_recovery_guide(),
         "claim_passport": {
             "what": ("the lead offer: a Guild-signed W3C Verifiable "
@@ -4694,6 +4703,23 @@ def discovery_board_domain_proof():
     # Bound to the specific SarnAI listing, host and dedicated off-chain
     # editing identity. No checkout, payment or AG credential authority.
     return "adb-3cf834f89063e842a5707144673f132aef1894db"
+
+
+@app.get("/x402/test-payers")
+def x402_test_payers(request: Request, response: Response):
+    """Free dated test-wallet directory for sellers. Accepts no customer input."""
+    if (request.query_params or request.headers.get("content-length", "0") != "0"
+            or any(k in request.headers for k in (
+                "transfer-encoding", "payment-signature", "x-payment", "x-api-key", "authorization"))):
+        raise HTTPException(422, "Public directory takes no inputs, credentials or payment")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return test_payers.declarations()
+
+
+@app.get("/sdk/agentguild_test_payers.py", response_class=PlainTextResponse)
+def sdk_test_payers_py():
+    """Offline Base USDC seller accounting. Source only."""
+    return _artifact("agentguild_test_payers.py")
 
 
 @app.get("/sdk/agentguild_watchlist.py", response_class=PlainTextResponse)
@@ -5663,6 +5689,9 @@ def llms_txt():
         "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
         "  GET /flags/preview?evidence_window=7d counts subjects with recent evidence.\n"
         "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"
+        "- Seller measuring demand? GET /x402/test-payers or guild_x402_test_payers\n"
+        "  with no input. Free dated Base USDC test-wallet declarations. Compare\n"
+        "  locally with /sdk/agentguild_test_payers.py. Keep receipts private.\n"
         "- Fraud/collusion check: GET /agents/{id}/flags (price: manifest endpoints.fraud_check)\n"
         "- Grow the graph for free: POST /agents/register, /attestations, /tasks\n"
         "- Record a collaboration in ONE call: POST /collaborations\n"
