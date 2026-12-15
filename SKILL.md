@@ -71,6 +71,11 @@ credentials and payment headers local. Set `status_fee` to `unknown` or
 `may_charge` until a free read with current access is verified. A decision grants no payment or replay
 authority. The service cannot recover another seller's product.
 
+If the seller says refunded, use `refund_state=reported` until you know how.
+Keep seller credit, unused balance, pending payout and a wallet transfer
+separate. Never restore a budget from a label. See [local Base USDC return
+checks](docs/REFUNDS.md) for matching receipts to orders once across workers.
+
 For a missing Base USDC transaction hash, the local transfer lookup in
 `/.well-known/x402` compares the original terms via the buyer's trusted RPC.
 Inspect and pin any local source before use. Neither a consumed nonce nor an

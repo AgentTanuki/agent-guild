@@ -3,7 +3,8 @@
 # Single source of truth for the service version. Imported by the FastAPI app,
 # the public manifest, and the FastMCP server so every surface reports the same
 # number — registry, manifest, and MCP `serverInfo` can never drift apart again.
-__version__ = "2.18.0"  # Status read pricing and a shared local polling journal.
+__version__ = "2.19.0"  # Separate refund claims, seller credits and wallet returns.
+                        # 2.18.0: Status read pricing and a shared local polling journal.
                         # 2.17.0: Dated Base test payer disclosures for local seller analysis.
                         # 2.16.0: Optional evidence age counts before a watchlist purchase.
                         # 2.15.0: Local watchlist checks and a declared scout exclusion.

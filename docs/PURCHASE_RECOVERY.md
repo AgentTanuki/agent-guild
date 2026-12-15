@@ -7,10 +7,17 @@
 | Before a worker signs | [Local purchase journal](../sdk/agentguild_purchase.py) | Claims one order before invoking your payment constructor |
 | Missing response | [Recovery MCP server](https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/) or `POST /payment-recovery/reconcile` | Compares redacted observations for up to 32 attempts |
 | Lost task ID | [Receiver journal and synthetic controls](HANDOFF_RECOVERY.md) | Lets cooperating sellers retain a job under an authenticated caller and stable operation key |
+| Seller says refunded | [Refund checks](REFUNDS.md) | Separates account credit from a wallet transfer and compares Base USDC returns locally |
 | Unknown Base USDC nonce or missing transaction hash | [Local nonce and transfer checks](LOCAL_RECOVERY.md) | Compares EIP-3009 state or finds a matching transfer or cancellation via your trusted RPC |
 | Missing AG signed list | [Watchlist recovery](WATCHLIST.md) | Describes replay at the original product URL |
 
 ## Compare attempts
+
+For a reported remedy, set `refund_state` to `reported`, `account_credit`,
+`unused_balance`, `wallet_pending` or `wallet_transfer`. Keep the original
+settlement and delivery fields. A return never replaces the original
+`transfer` number. On `hold_and_check_refund`, keep new payments, replays and
+lookups on hold for that order. See [local checks](REFUNDS.md).
 
 Use the [tool schemas](https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json). Send only **temporary integers, booleans and the listed categories**. Do not send real order IDs, URLs, transaction hashes, wallet addresses, nonces, signatures, headers or personal data. The service sees the pattern of the batch and normal network metadata. No identity, key or payment is needed.
 

@@ -431,6 +431,15 @@ def local_recovery_guide() -> dict[str, Any]:
                                       "status_fee": "may_charge"}]},
             "expected_status_read": "hold_may_charge",
         },
+        "refunds": {
+            "source": public_host() + "/sdk/agentguild_refunds.py",
+            "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/REFUNDS.md",
+            "scope": "Check Base USDC receipts and authenticated order links offline. No budget changes.",
+            "example": {"attempts": [{"purchase": 1, "terms": 1, "authorization": 1,
+                                      "settlement": "confirmed", "transfer": 1, "delivered": False,
+                                      "refund_state": "account_credit"}]},
+            "expected_refund_check": "separate_account_credit",
+        },
         "redacted_reconciliation": {
             "http": "POST /payment-recovery/reconcile",
             "mcp": public_host() + "/mcp/payment-recovery/",

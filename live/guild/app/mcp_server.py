@@ -985,6 +985,9 @@ def guild_x402_reconcile(attempts: recovery.Batch,
     or the last observation, never the actual ID. Use inconclusive on a miss.
     Set status_fee to unknown or may_charge to hold a potentially paid status
     read. Use verified_free only after checking the current caller's terms.
+    Set refund_state to reported if the seller says refunded. Distinguish
+    account_credit, unused_balance, wallet_pending and wallet_transfer.
+    Keep wallets, amounts and all refund evidence local. No budget is restored.
     For lost Base USDC receipts see the local transfer lookup in the result.
     Returns holds and next checks, never permission to spend or retry. Set
     recipient_requires_provenance only for a required signed dispute message.
