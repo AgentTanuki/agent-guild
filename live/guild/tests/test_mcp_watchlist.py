@@ -46,7 +46,9 @@ def test_tools_are_discoverable_and_preview_is_free(store, monkeypatch):
 
     tools = asyncio.run(inventory())
     assert tools[PREVIEW].annotations.readOnlyHint
-    assert not tools[PREVIEW].inputSchema["properties"]
+    schema = tools[PREVIEW].inputSchema
+    assert not schema.get("required") and set(schema["properties"]) == {"evidence_window"}
+    assert schema["properties"]["evidence_window"]["anyOf"][0]["enum"] == ["1d", "7d", "30d", "90d"]
     assert tools[BUY].annotations.readOnlyHint is False
     assert tools[BUY].annotations.idempotentHint is False
     assert tools[BUY].inputSchema["required"] == ["version"]
@@ -54,7 +56,7 @@ def test_tools_are_discoverable_and_preview_is_free(store, monkeypatch):
     monkeypatch.setattr(watchlist, "issue", never)
     monkeypatch.setattr(x402, "_facilitator", never)
     preview = _call(PREVIEW, {}).structured_content
-    assert preview["count"] == 2 and "flagged" not in preview
+    assert preview["count"] == 2 and "flagged" not in preview and "evidence_age" not in preview
     version = preview["version"]
     preq = payments.signed_watchlist_request(version)
     quoted = _call(BUY, {"version": version})

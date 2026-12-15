@@ -1261,15 +1261,19 @@ def guild_preflight_deep(
 @mcp.tool(annotations=ToolAnnotations(
     title="Preview the Guild collusion watchlist for free", readOnlyHint=True,
     destructiveHint=False, idempotentHint=True, openWorldHint=False))
-def guild_watchlist_preview() -> dict:
-    """FREE. Check coverage, count and version before buying signed evidence.
+def guild_watchlist_preview(evidence_window: Optional[watchlist.EvidenceWindow] = None) -> dict:
+    """FREE. Check coverage, count, age and version before buying signed evidence.
+
+    Optional evidence_window counts subjects whose latest evidence is at most
+    1d, 7d, 30d or 90d old, inclusive at the server clock. An empty or incomplete
+    set of dates cannot establish freshness. Recheck locally before use.
 
     The list covers the Guild attestation graph at suspicion threshold 0.4.
     A flag is a reason to investigate. Absence does not establish safety.
     Skip purchase if version is null or you already hold current evidence
     for that version. Otherwise guild_watchlist_evidence takes this version.
     """
-    return watchlist.preview(store)
+    return watchlist.preview(store, evidence_window)
 
 
 @mcp.tool(annotations=ToolAnnotations(

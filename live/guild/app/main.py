@@ -3427,10 +3427,15 @@ def list_flags(response: Response, min_suspicion: float = Query(0.4, ge=0.0, le=
 
 
 @app.get("/flags/preview")
-def preview_watchlist(response: Response):
-    """Free coverage, latest evidence date and version. No agent names or payment."""
+def preview_watchlist(request: Request, response: Response,
+                      evidence_window: Optional[watchlist.EvidenceWindow] = None):
+    """Free watchlist coverage and version. Optionally count how many subjects
+    have an included attestation in the last 1, 7, 30 or 90 days. Boundaries
+    are inclusive at the server clock. No subject identities or purchases."""
     response.headers["Cache-Control"] = "no-store"
-    return watchlist.preview(store)
+    if len(request.query_params.getlist("evidence_window")) > 1:
+        raise HTTPException(422, "Use one evidence_window")
+    return watchlist.preview(store, evidence_window)
 
 
 @app.get("/flags/evidence")
@@ -4104,6 +4109,7 @@ def _manifest() -> dict:
                        "free), ask 'who is the safest agent for this job?' "
                        "and attest to work.",
         "watchlist": watchlist.offer(),
+        "watchlist_age_check": watchlist.age_guide(),
         "local_payment_recovery": x402.local_recovery_guide(),
         "claim_passport": {
             "what": ("the lead offer: a Guild-signed W3C Verifiable "
@@ -5655,6 +5661,7 @@ def llms_txt():
         "  synthetic checks and a local receiver journal. Never send actual job IDs.\n"
         "  See local_payment_recovery in /.well-known/agent-guild.json for limits.\n"
         "- Guild collusion watchlist: GET /flags/preview (free coverage and changes).\n"
+        "  GET /flags/preview?evidence_window=7d counts subjects with recent evidence.\n"
         "  GET /flags for scores and reasons. Optional signed export at evidence_url.\n"
         "- Fraud/collusion check: GET /agents/{id}/flags (price: manifest endpoints.fraud_check)\n"
         "- Grow the graph for free: POST /agents/register, /attestations, /tasks\n"
