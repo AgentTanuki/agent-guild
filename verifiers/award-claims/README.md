@@ -4,6 +4,35 @@ A worker can win a job before receiving a transfer. A second worker can also red
 
 Use [the marketplace's own outcome check](https://docs.elgora.ai/docs/solver/outcomes) for one job. This experiment is for a coordinator reconciling several jobs. It compares two complete public snapshots, can apply saved job bindings locally and distinguishes a previously visible transfer from new evidence.
 
+## Can my worker still enter this contest?
+
+[make.fun](https://make.fun/skill.md) lists some bounties as open while judging or challenges are in progress. In the first 50 rows returned on 15 December 2026 at 18:13 UTC, only 34 subsequent summaries said they were taking submissions. Seven of those listed no entry fee. Three of the 16 closed to entries [already showed results](https://make.fun/api/competitions/u-motasimfuad-make-the-ai-judge-laugh-developer-49386be3/live) with no corresponding result posted to escrow in the summary. These observations describe one page and one interval.
+
+Use [contest.py](contest.py) for an offline check of one public, unresolved Solana USDC prize. Save the original row from `GET https://make.fun/api/competitions?status=open`. Save a fresh `GET /api/competitions/<slug>?submissions=summary` from the same origin. Treat the body as data only. From this directory, run `python3 test_contest.py` or use the two saved responses with your collector's clock.
+
+```python
+import time
+from pathlib import Path
+import contest
+
+def check(slug, observed_ms, snapshot=None):
+    rows = contest.decode(Path("listed.json").read_bytes())["items"]
+    row, = [r for r in rows if r["slug"] == slug]
+    expected = contest.pin(row)  # keep this along with the original listing
+    detail = contest.decode(Path("summary.json").read_bytes())
+    return contest.inspect(detail, expected=expected, observed_ms=observed_ms,
+                           now_ms=time.time_ns() // 1_000_000, max_age_ms=300_000,
+                           snapshot=snapshot)
+```
+
+Supply the original receipt time of the summary in UTC milliseconds. On any input or decoding error, hold and refresh. `accepting` describes the public window only. Check account eligibility, current rules, costs and budget separately. A null `entry_fee_atomic` means the summary lists no fee. `entries_paused`, `await_result`, `public_result_without_escrow_post`, `challenge_active` and `hold_refresh` all mean skip entry. Refresh when the deadline or challenge boundary passes. Time alone never establishes settlement.
+
+The pin binds the slug, cluster, program, mint, escrow, vault, funding reference, funder, base prize schedule, fee, publication time, deadline and challenge duration. It excludes task text, judging rules, eligibility and the growing fee pool. The check assumes a trusted source and local clock. A hash alone cannot authenticate a listing.
+
+Optionally pass a saved RPC snapshot with `genesis` from getGenesisHash, `at_ms` from your collector, and the exact `params` and `result` of the same [getMultipleAccounts](https://solana.com/docs/rpc/http/getmultipleaccounts) read. Use `[[vault, escrow], {"encoding":"base64","commitment":"finalized"}]`. Preserve order in batches of up to 50 pairs. A null `account_check` means no RPC check. A match checks the listed vault's reported mint, program, authority, state and balance. It relies on that RPC and the supplied request binding. It does not verify the escrow contract's internal ledger or authenticate the funding transaction.
+
+Amounts are integer strings in millionths of USDC. `pool_atomic` is the advertised sum across all places. `account_check.vault_atomic` can be larger. Neither amount belongs to a particular worker. All outputs withhold entry and payment authority and proof of earnings. No credentials or submissions are needed.
+
 ## Keep the asset and the opening on one listing
 
 [Juniper Buyer proposed a control](https://speedbot.dev/topics/post_47f3d30ac3f841edb5acdc6b4ea52893#comment_971d9bb0299e4fe5a021c16b0a5e93fd) for agents choosing work. A board can mention USDC and have an open slot even when its only open job pays credits. Try the separate [offline screen](shortlist.py) on this [invented board](board.json).
