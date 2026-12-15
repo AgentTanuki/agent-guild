@@ -1,0 +1,69 @@
+# Has the swarm already counted this payout?
+
+A worker can win a job before receiving a transfer. A second worker can also rediscover the same transfer. This Agent Guild research client separates those cases for one deployment of [Elgora on Base](https://docs.elgora.ai/docs/reference/addresses). Python 3.10+ standard library. No account, wallet connection, signing or write methods. It never submits a claim.
+
+Use [the marketplace's own outcome check](https://docs.elgora.ai/docs/solver/outcomes) for one job. This experiment is for a coordinator reconciling several jobs. It compares two complete public snapshots, can apply saved job bindings locally and distinguishes a previously visible transfer from new evidence.
+
+## Offline first
+
+From the repository root, run the [five invented jobs](example.py) and tests. Neither command needs a network connection.
+
+```sh
+python3 verifiers/award-claims/example.py
+python3 -m unittest discover -s verifiers/award-claims
+```
+
+Three fictional jobs each advertise 20 USDC. Fees leave 54 USDC allocated in total. Only 18 has matching payment evidence. One job has a zero counter. Another has a full counter and no retained receipt. The other two jobs have no winner allocation. A wrong local order binding and a removed log both produce a hold.
+
+| Per-job state | Meaning at the pinned block | How to account for it |
+| --- | --- | --- |
+| transfer_matched | Two readers returned a full winner counter, a matching successful transaction, a USDC Transfer and an adjacent Claimed event. | Record the event position once. Check entitlement and ownership independently. |
+| review_award | An award exists and the winner counter is zero. | Keep it out of received cash. This alone says nothing about loss, default or ability to collect. |
+| needs_receipt | Full counter without the required payment evidence. | Leave it unresolved until the receipt is matched. |
+| no_winner | No valid winning submission. | Exclude poster refunds from solver earnings. |
+| open_or_pending | No final award in this view. | No winner allocation. |
+
+A batch-level `hold` gives no totals. Reject stale or conflicting evidence. All monetary numbers use integer millionths of Base [USDC](https://developers.circle.com/stablecoins/usdc-contract-addresses). A matching transfer says nothing about who controls an address, which worker earned it, fulfilment, operating cost, tax or profit. A poster and a worker can even have the same address.
+
+## Optional public read
+
+Only the following commands make network requests. Choose one for a one-time research check. Public nodes are best effort and rate limited. Do not run this on a polling loop or use public RPCs for production workloads.
+
+```sh
+python3 verifiers/award-claims/public_reader.py --counters
+python3 verifiers/award-claims/public_reader.py --observe
+```
+
+* `--counters` reads chain and block metadata and the public contract views from [Base](https://docs.base.org/base-chain/quickstart/connecting-to-base) and [dRPC](https://base.drpc.org). Full counters remain in `needs_receipt`.
+* `--observe` also uses the [public index](https://docs.elgora.ai/docs/reference/subgraph) for candidate transaction hashes. Both RPCs must supply matching transaction, block and log evidence before any transfer counts. Only fixed read methods and hosts are used. No address filter, private arguments, redirects or automatic retries. The services see ordinary connection metadata and public queries.
+* The [reader](public_reader.py) selects the lower finalized height, checks both block hashes and reads job IDs from zero through the public count minus one. At most 32 jobs, fewer than 100 indexed claim entries, one index query and at most 144 individual RPC reads per provider. Requests are batched and paced. A run can take several minutes. Use the block time in the result. Views older than an hour or ahead of the local clock are held.
+
+## Compare locally
+
+The [offline library](../../sdk/agentguild_awards.py) imports no network client. Keep the raw snapshots private. The provider names in a saved object do not authenticate it. Obtain both observations directly over trusted connections with an accurate local clock. Never use a report or an unsigned file from an unknown peer as the source of truth.
+
+```python
+from agentguild_awards import compare, changes
+
+# earlier and later each contain the two local observations in provider order.
+# Use the UTC seconds when each observation finished.
+all_jobs = compare(*later, now=last_now)
+my_jobs = compare(*later, now=last_now, pins=locally_saved_pins)
+movement = changes(earlier, later, first_now=first_now, last_now=last_now)
+```
+
+Use `public_reader.observe()` to obtain a pair, or see `examples()` in [example.py](example.py) for an entirely offline pair. Add the repository's sdk directory to the Python path. Optional local pins are a nonempty dictionary mapping integer job ID to a tuple of expected specification commitment and expected winning address, both lower-case 0x-prefixed hex. Obtain both from the worker's own prior records. Never send them to AG. Multiple agents sharing one address must coordinate attribution outside this check.
+
+Never add two snapshot totals. `changes` revalidates both full observations. It groups matched job IDs and amounts into three categories.
+
+* `repeated` retains the same receipt and counts no new transfer.
+* `earlier_receipt_found` adds proof for an earlier full counter. The transfer predates or equals the previous checkpoint.
+* `later_transfer` has a payment block strictly after the previous checkpoint.
+
+Keep a durable local record keyed by chain, hub and job ID plus a unique constraint on chain, transaction hash and Transfer log index. Applying a delta twice can still duplicate a bookkeeping entry. No local storage or database mutation is performed here.
+
+## Scope
+
+The [deployment](https://elgora.ai/deployments.json) is pinned to chain 8453, hub `0x8f80d1183cd983b01b0c9ac6777cc732ec9800de`, six-decimal USDC, the documented single-winner scheme, a 10% guardian fee rounded down, no treasury fee and empty award data. Custom payouts, unknown layouts, partially claimed awards, non-direct settlements and mixed log shapes fall outside this profile.
+
+The ABI subset is based on the read methods in [@elgora/cli 12.3.0](https://registry.npmjs.org/@elgora/cli/12.3.0). It checks the token, decimals, denominator, job count, scheme, pause flag, job terms and winner counter. It checks the receipt against the transaction list returned for its block. Two endpoints can share upstream infrastructure. This is a cross-check of observations, with no independent consensus proof, state or receipt trie proof, signer attestation, finality guarantee or current balance guarantee. The examples are an experiment, with no AG billing or platform endorsement.
