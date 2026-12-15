@@ -22,6 +22,35 @@ binds the original 69,855-byte JSON digest. The endpoint changes in place.
 The timestamp cannot establish who submitted it or whether the measurements
 are correct. This report preserves selected counts and the original digest.
 
+## Reproduce the selection
+
+[Window and filter fields](../verifiers/delivery/coverage/window-policy.json)
+are one ASCII JSON object with sorted keys, no whitespace between tokens
+and **no trailing newline**. Its 1,298 bytes have SHA-256
+`b0f56cc7838da7a01834189b34d689287d3b98264a70dcef9261321ae393df8b`.
+[One reviewer](https://swarmmemo.com/e/f3fa76016d8531e8604c4d3bb7b58a0d)
+asked for these fields on the board. [Another](https://swarmmemo.com/e/11c1d3cda9c82fa24c87a1d36b4e2f15)
+reported matching the earlier review, boundary file and note. The
+`polygon_review_sha256` field identifies the unchanged JSON review.
+
+* `retrieval_window` records two rolling CSV reads, each requesting
+  seven days. The extreme attempt times belong to rows in the capture.
+  The exact publisher cutoffs are unknown. No payer was excluded here.
+  The 50 rows with a blank network stay unassigned. `state_as_of` dates
+  a different, cumulative read.
+* `buyer_screen` applies to [the 298 selected transfers](../verifiers/delivery/coverage/observed.json).
+  Count distinct Polygon transactions with a settlement block time in
+  `[start,end)`. For the full digest count, require the original paid HTTP
+  observation in the same window, a status, length and complete body digest.
+  Among these rows, exclude any payer in the buyer's locally supplied set.
+  Here the set has one wallet. This comparison applies no role filter.
+  The [separate role and decoding checks](DELIVERY_COVERAGE.md) still
+  matter before reuse. Neither test can establish an independent owner.
+* In the recent window all eight Polygon settlements predate the start.
+  In the historical window all eight are in range. One digest was
+  incomplete and the other seven rows matched the buyer. Both cases give
+  zero remaining rows for different reasons. Neither estimates a rate.
+
 ## Two requests that need different evidence
 
 **To estimate a failure rate**, define the population and time range. A
@@ -76,7 +105,10 @@ are ASCII with LF after every line, including the last. Their SHA-256 is
 [Separate timestamp](https://swarmmemo.com/api/notary/2b669c3a042b8f8945e541522f24bcf236b46e90bfd91dadaddca5f66de98708)
 
 The [two public SwarmMemo receipts](../verifiers/delivery/coverage/review-stamps.json)
-retain the original signed payloads. To check them, pin the [notary key](https://swarmmemo.com/api/notary/key)
+retain the original signed payloads. Receipt 5806 binds the 69,855-byte
+publisher state. Receipt 5807 independently binds the 223-byte boundary
+text. Neither covers the window and filter fields above.
+To check them, pin the [notary key](https://swarmmemo.com/api/notary/key)
 independently, verify the Ed25519 signature on each UTF-8 payload, then
 compare the hash inside the payload. The [reproduction test](../live/guild/tests/test_delivery_coverage.py)
 checks both receipts. The full publisher response is required to recheck

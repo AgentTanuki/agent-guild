@@ -227,6 +227,45 @@ def test_review_counts_and_boundary_stamps():
     assert len(receipts) == 2 and receipts[0]["time"] < receipts[1]["time"]
 
 
+def test_reported_window_bytes_and_distinct_exclusions():
+    buf = (DATA / "window-policy.json").read_bytes()
+    policy = json.loads(buf)
+    assert json.dumps(policy, sort_keys=True, separators=(",", ":")).encode("ascii") == buf
+    assert len(buf) == 1298
+    assert sha256(buf).hexdigest() == "b0f56cc7838da7a01834189b34d689287d3b98264a70dcef9261321ae393df8b"
+    assert policy["schema"] == "ag/polygon-window/1" and policy["chain"] == CHAIN
+    assert policy["rate"] is policy["rate_denominator"] is None
+    assert policy["authorizes_payment"] is False
+    source = (DATA / "polygon-review.json").read_bytes()
+    assert sha256(source).hexdigest() == policy["polygon_review_sha256"]
+    assert policy["state_as_of"] == json.loads(source)["source"]["publisher_as_of"]
+    counts = json.loads((DATA / "observed.json").read_bytes())
+    retrieved = policy["retrieval_window"]
+    parse = datetime.fromisoformat
+    assert retrieved["publisher_bounds"] is None and retrieved["days_requested"] == 7
+    assert retrieved["payer_exclusion"] == "none" and retrieved["blank_network"] == 50
+    assert retrieved["all_attempts"] == counts["export"]["export_attempts"] == 579
+    assert retrieved["polygon_labelled"] == counts["export"]["polygon_attempts"] == 0
+    assert parse(retrieved["attempts_read"]) == parse(counts["export"]["source"]["time"])
+    assert parse(retrieved["delivery_read"]) == parse(counts["export"]["compared"]["time"])
+    assert (parse(retrieved["first_attempt"]) < parse(retrieved["last_attempt"])
+            < parse(retrieved["delivery_read"]) < parse(retrieved["attempts_read"]) < parse(policy["state_as_of"]))
+    view = policy["buyer_screen"]
+    assert view["payer_set_size"] == 1 and view["applies_to"] == "full_digest"
+    assert view["role_filter"] == "none" and view["payer_exclusion"] == "payer in buyer wallet set"
+    for obs, key in (("polygon", "recent"), ("polygon_historical_diagnostic", "historical")):
+        group, row = counts[obs], view[key]
+        assert view["bounds"] == group["convention"] == "[start,end)"
+        assert row["start"] == group["start"] and row["end"] == group["end"]
+        assert (parse(row["end"]) - parse(row["start"])).total_seconds() == 604800
+        assert group["chain_settlements"] == view["all_polygon"] == 8
+        assert row["in_window"] == group["settled_in_window"]
+        assert row["full_digest"] == group["partition"]["full_digest"]
+        assert row["excluded"] == group["full_digest_filters"]["buyer"]
+        assert row["remaining"] == row["full_digest"] - row["excluded"] == 0
+    assert view["historical"]["excluded"] == 7 and view["recent"]["excluded"] == 0
+
+
 def test_two_real_windows_and_mixed_provider_evidence():
     pairs = json.loads((DATA / "polygon-edges.json").read_bytes())
     for d, first, stop in zip(pairs, (98127549, 98579418), (98530742, 98982603), strict=True):
