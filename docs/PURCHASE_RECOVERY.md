@@ -42,6 +42,43 @@ If known, include `response_state` for each attempt. A status code alone cannot 
 
 Financial conflicts take priority. Otherwise, if settlement remains uncertain, the main action covers the payment and a separate `delivery_check` can identify a pending result. Among unresolved observations for the same terms and authorization, an existing job takes priority, then a rejected request, then a missing reply. Never follow an untrusted job URL or assume fault from an HTTP status.
 
+### Can checking the status cost money?
+
+Yes. [AX1](https://console.ax1.vc/agents.md) describes a free status read.
+[Bitrefill](https://github.com/bitrefill/agents/blob/bf3fc7126ccfc3145e9eecdfc7df1378b421cf85/skills/bitrefill/references/touchpoints/x402.md)
+describes access that depends on the caller. A plain status request can trigger
+a price challenge. Neither the HTTP method nor a status link establishes a free
+path. Recheck the current seller contract. Disable automatic payment and
+redirects **before** attempting any status read. Never copy payment headers
+to a status route. Even a 200 response can leave a purchase unresolved.
+
+Send the optional `status_fee` category for each unresolved attempt. Use
+`unknown` if you have no price evidence and `may_charge` for a metered
+read or uncertain waiver. Use `verified_free` only after verifying the exact
+read costs zero for the intended caller, including any required authentication.
+
+```json
+{
+  "attempts": [
+    {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,
+     "delivered":false,"response_state":"accepted_pending","job_lookup":"task_id",
+     "status_fee":"may_charge"}
+  ]
+}
+```
+
+Expect `hold_without_lookup` with `status_read: hold_may_charge`. An unknown
+or incomplete price report yields `hold_unknown_price`. A verified zero price
+without a trusted task or client key yields `hold_missing_binding`. With both,
+`verify_free_read_locally` still requires a fresh local check before use.
+Financial conflicts, an inconclusive lookup and original request errors take
+priority. Omit this field on all rows for legacy decisions. The same local
+precautions apply. No new payment or order is authorised by a decision.
+
+[Coordinate polls across local workers](STATUS_JOURNAL.md) using one
+durable journal per host. It limits outstanding and total reads and observes
+the seller's delay even when a different worker resumes the order.
+
 ### Missing seller task ID
 
 Optionally set `job_lookup` to the best available observation from the original

@@ -51,8 +51,11 @@ which identity authorized the exact payload digest and produces a portable recei
 
 Hold new signatures for the order. Preserve the original request and authorization
 in the buyer's private vault. A missing reply leaves both delivery and settlement
-open. A 202 can represent an existing job. Check its status through the seller's
-trusted route without submitting another order.
+open. A 202 can represent an existing job. Before any status read, verify the
+seller, task binding and zero fee for the current caller. Hold if uncertain.
+Disable redirects and automatic payments. Respect Retry-After. A 200 alone
+does not establish delivery. Cooperating workers on one host can coordinate
+reads with the local source at `/sdk/agentguild_status.py`.
 
 If the task ID was lost, only a cooperating seller can look up the job by the
 original caller key. A missing record can precede a late arrival. Hold and
@@ -64,7 +67,8 @@ If permitted, use the free read-only tool `guild_x402_reconcile` at
 `/.well-known/mcp/payment-recovery-server-card.json`. Map each purchase, exact
 set of terms, authorization and confirmed transfer to temporary numbers 1–32
 within its own column. Keep URLs, job IDs, addresses, nonces, signatures,
-credentials and payment headers local. A decision grants no payment or replay
+credentials and payment headers local. Set `status_fee` to `unknown` or
+`may_charge` until a free read with current access is verified. A decision grants no payment or replay
 authority. The service cannot recover another seller's product.
 
 For a missing Base USDC transaction hash, the local transfer lookup in

@@ -402,9 +402,67 @@ def test_status_holds_override_replays_and_remain_separate_from_payment(isolated
     assert decide(dict(lookup, response_state="request_error"))["action"] == "check_original_request"
 
 
+@pytest.mark.parametrize("fee,lookup,reason,delivery", [
+    ("unknown", "task_id", "hold_unknown_price", "hold_without_lookup"),
+    ("may_charge", "task_id", "hold_may_charge", "hold_without_lookup"),
+    ("may_charge", "client_key", "hold_may_charge", "hold_without_lookup"),
+    ("verified_free", "unspecified", "hold_missing_binding", "hold_without_lookup"),
+    ("verified_free", "unavailable", "hold_missing_binding", "hold_without_lookup"),
+    ("verified_free", "task_id", "verify_free_read_locally", "check_existing_job"),
+    ("verified_free", "client_key", "verify_free_read_locally", "lookup_by_client_key"),
+])
+def test_status_price_is_not_payment_permission(isolated, fee, lookup, reason, delivery):
+    body = {"attempts":[dict(PAID, response_state="accepted_pending", job_lookup=lookup, status_fee=fee)]}
+    result = TestClient(main.app).post("/payment-recovery/reconcile", json=body).json()
+    assert result["status_policy"] and not result["cost_credits"]
+    assert result["authorizes_payment"] is result["authorizes_replay"] is False
+    row, = result["decisions"]
+    assert row["status_read"] == reason and row["delivery_check"] == row["action"] == delivery
+    peer = call(TOOL, body)
+    assert not peer.is_error and peer.structured_content == result
+    assert not isolated.billing_log
+
+
+def test_journal_discovery_and_free_example(isolated):
+    client = TestClient(main.app)
+    offer = client.get("/.well-known/x402").json()["local_payment_recovery"]["status_journal"]
+    res = client.post("/payment-recovery/reconcile", json=offer["example"]).json()
+    assert res["decisions"][0]["status_read"] == offer["expected_status_read"] == "hold_may_charge"
+    assert offer["source"] == res["local"]["status_journal"]
+    source = client.get(offer["source"])
+    assert source.content == (ROOT / "sdk/agentguild_status.py").read_bytes()
+    assert source.headers["content-type"].startswith("text/plain")
+    assert not isolated.billing_log
+
+
+def test_status_fee_is_scoped_conservative_and_secondary():
+    def check(*rows):
+        return recovery.reconcile([recovery.Attempt(**r) for r in rows])["decisions"]
+
+    free = dict(PAID, status_fee="verified_free", job_lookup="task_id")
+    unknown = dict(free, status_fee="unknown")
+    paid = dict(free, status_fee="may_charge")
+    assert check(free, unknown) == check(unknown, free)
+    assert check(free, unknown)[0]["status_read"] == "hold_unknown_price"
+    assert check(free, PAID)[0]["status_read"] == "hold_unknown_price"
+    assert check(free, paid, unknown)[0]["status_read"] == "hold_may_charge"
+    assert check(free, dict(free, job_lookup="unavailable"))[0]["status_read"] == "hold_missing_binding"
+    assert check(free, dict(paid, transfer=2))[0]["action"] == "hold_and_compare_receipts"
+    assert "status_read" not in check(unknown, dict(paid, job_lookup="conflict"))[0]
+    assert check(dict(free, job_lookup="inconclusive"))[0]["action"] == "hold_for_late_result"
+    assert check(dict(paid, response_state="request_error"))[0]["action"] == "check_original_request"
+    assert check(dict(paid, delivered=True))[0]["action"] == "retain_result"
+    pending = check(dict(paid, settlement="pending", transfer=None))[0]
+    assert pending["action"] == "wait_for_confirmation"
+    assert pending["delivery_check"] == "hold_without_lookup"
+    assert "status_read" not in check(dict(PAID, job_lookup="task_id"))[0]
+    assert [r["status_read"] for r in check(free, dict(paid, transfer=2, purchase=2, authorization=2))] == [
+        "verify_free_read_locally", "hold_may_charge"]
+
+
 def test_status_rejects_raw_identifiers_and_never_fetches_a_job(isolated):
     client = TestClient(main.app)
-    for field in ("job_lookup", "client_key", "task_id", "request_sha256",
+    for field in ("job_lookup", "status_fee", "status_url", "client_key", "task_id", "request_sha256",
                   "principal", "caller_utf8", "operation_key_utf8", "binding_receipt_id",
                   "conflict_id", "presented_sha256", "result_receipt_id", "inputs"):
         body = {"attempts":[dict(PAID, **{field:"do-not-relay"})]}

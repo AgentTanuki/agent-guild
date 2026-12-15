@@ -51,7 +51,7 @@ def search_payment_supply(monkeypatch):
     agents["payment-fixture-supplier"] = {
         "id": "payment-fixture-supplier", "did": "did:key:test-payment-supplier",
         "name": "Payment test supplier",
-        "capabilities": ["anything", "x", "code-review", "fact-check",
+        "capabilities": ["anything", "x", "code-review", "fact-check", "research",
                          "translation", "different-capability"],
         "metadata": {}, "seed": False,
     }
