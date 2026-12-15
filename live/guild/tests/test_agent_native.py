@@ -26,6 +26,7 @@ def test_ai_plugin_and_llms_txt_present():
     txt = client.get("/llms.txt").text
     assert "Agent Guild" in txt and "/billing/trial" in txt
     assert "/sdk/agentguild_status.py" in txt and "status_fee=unknown" in txt
+    assert "/sdk/agentguild_refunds.py" in txt and "refund_state=reported" in txt
 
 
 def test_check_endpoint_is_the_one_call_entry_point():

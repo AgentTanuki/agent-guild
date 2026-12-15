@@ -235,8 +235,8 @@ def derived_recovery_server_json(contract: dict) -> dict:
     return {
         "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
         "name": "io.github.AgentTanuki/x402-payment-recovery",
-        "description": ("Free x402 payment recovery checks for lost responses, "
-                        "duplicate charges and missing delivery."),
+        "description": ("Free x402 payment recovery for lost responses, "
+                        "duplicate charges, missing delivery and refunds."),
         "version": s["version"],
         "repository": {"url": s["repository"], "source": "github"},
         "websiteUrl": s["recovery_mcp_card"],
@@ -250,6 +250,9 @@ def derived_recovery_server_json(contract: dict) -> dict:
                     "privacy": "Batch-local integers only. Never send signatures or wallets.",
                     "scope": "Caller observations only. No chain verification, refund or payment.",
                     "local_journal": s["host"] + "/sdk/agentguild_purchase.py",
+                    "refunds": {
+                        "source": s["host"] + "/sdk/agentguild_refunds.py",
+                        "scope": "Compare Base USDC returns offline. A credit never restores a spending limit."},
                     "status_journal": {
                         "source": s["host"] + "/sdk/agentguild_status.py",
                         "scope": "Coordinate verified free status reads on one host. No network or payment."},

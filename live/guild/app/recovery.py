@@ -18,6 +18,15 @@ Need = Literal["none", "seller_replay", "settlement_proof", "refund_evidence",
 PriceSignal = Literal["unspecified", "free_only", "would_request_1_usdc_quote"]
 EVENT = "x402_recovery_feedback"
 CONTRACT = "agent-guild/x402-recovery/v1"
+RefundState = Literal["unspecified", "reported", "wallet_pending", "account_credit",
+                      "unused_balance", "wallet_transfer"]
+REFUND_CHECK = {
+    "reported": "identify_refund_method",
+    "wallet_pending": "wait_for_wallet_transfer",
+    "account_credit": "separate_account_credit",
+    "unused_balance": "check_unused_balance_release",
+    "wallet_transfer": "verify_wallet_return_locally",
+}
 
 
 class Attempt(BaseModel):
@@ -44,6 +53,11 @@ class Attempt(BaseModel):
         description="Fee for a separate status read with your current access. Use unknown "
                     "unless independently checked. A GET or status link alone says nothing "
                     "about price. Omit for legacy advice. Never send a URL or credential.")
+    refund_state: RefundState = Field(
+        default="unspecified",
+        description="If a seller reports a remedy, use reported until its form is known. "
+                    "A pending transfer, seller credit, unused balance release and a wallet "
+                    "event require different evidence. Category only. No receipt or amount.")
     transfer: Ref | None = Field(default=None, description="Unique confirmed transfer, not a tx hash")
     original_retained: StrictBool = False
     seller_replay_verified: StrictBool = False
@@ -81,6 +95,7 @@ def _decide(rows, reused):
             or len({r.settlement for r in rows}) > 1):
         alerts.append("inconsistent_evidence")
 
+    refunds = {r.refund_state for r in rows} - {"unspecified"}
     states = {r.response_state for r in rows}
     lookup = {r.job_lookup for r in rows}
     if "conflict" in lookup:
@@ -122,6 +137,8 @@ def _decide(rows, reused):
             follow_up = "hold_without_lookup"
     if alerts:
         action = "hold_and_compare_receipts"
+    elif refunds and transfers:
+        action = "hold_and_check_refund"
     elif any(r.delivered for r in rows):
         action = "retain_result" if transfers else "check_settlement_only"
     elif rows[0].settlement == "unused_after_expiry":
@@ -131,6 +148,8 @@ def _decide(rows, reused):
     elif rows[0].settlement == "consumed":
         # EIP-3009 nonce consumption includes cancellation.
         action = "distinguish_transfer_from_cancellation"
+    elif refunds:
+        action = "check_authorization_locally"
     elif follow_up:
         action = follow_up if transfers else "check_authorization_locally"
     elif all(r.original_retained and r.seller_replay_verified for r in rows):
@@ -141,6 +160,14 @@ def _decide(rows, reused):
         action = "check_authorization_locally"
     result = {"purchase": rows[0].purchase, "action": action, "alerts": alerts,
               "distinct_reported_transfers": len(transfers)}
+    # Preserve conflicts and original charge checks. A remedy can coexist
+    # with delivery. Suppress any lookup or replay while reconciling it.
+    if refunds:
+        result.update(refund_check=(REFUND_CHECK[next(iter(refunds))] if len(refunds) == 1
+                                    else "compare_refund_records"),
+                      refund_states=sorted(refunds), wallet_return_verified=False,
+                      restores_budget=False)
+        return result
     if follow_up and not alerts:
         result["delivery_check"] = follow_up
     if status_read:
@@ -190,6 +217,15 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
         "check_delivery_status": "A missing or empty reply is inconclusive. Check saved results or an "
                                  "authenticated seller status route without paying. Otherwise hold.",
     }
+    if any("refund_check" in d for d in decisions):
+        response["local"]["refunds"] = host + "/sdk/agentguild_refunds.py"
+        response["refund_policy"] = (
+            "Keep the original charge, result and seller notice. A refund label, pending payout, "
+            "account credit or release of unused balance cannot prove a wallet return. "
+            "Compare the original payment with a separate finalized transfer to the payer "
+            "and an authenticated order link locally. Count each return event once across "
+            "all workers. Hold new payments, replays and status calls for the affected order. "
+            "No wallet credit, budget change or order closure is authorized.")
     checks = {d.get("delivery_check") for d in decisions}
     if any(checks):
         response["delivery_guidance"] = {k: v for k, v in guidance.items() if k in checks}

@@ -474,3 +474,75 @@ def test_status_rejects_raw_identifiers_and_never_fetches_a_job(isolated):
         assert r.status_code == 422 and "do-not-relay" not in r.text
     assert client.post("/payment-recovery/handoff",json={}).status_code == 405
     assert not isolated.billing_log
+
+@pytest.mark.parametrize("state_name,expected", [
+    ("reported", "identify_refund_method"),
+    ("wallet_pending", "wait_for_wallet_transfer"),
+    ("account_credit", "separate_account_credit"),
+    ("unused_balance", "check_unused_balance_release"),
+    ("wallet_transfer", "verify_wallet_return_locally"),
+])
+def test_refund_check_is_private_free_and_advisory(isolated,state_name,expected):
+    row = dict(PAID, refund_state=state_name, job_lookup="task_id", status_fee="verified_free",
+               original_retained=True, seller_replay_verified=True)
+    body = {"attempts":[row]*8, "recipient_requires_provenance":True}
+    result = TestClient(main.app).post("/payment-recovery/reconcile", json=body).json()
+    assert result["refund_policy"] and not result["cost_credits"]
+    assert result["authorizes_payment"] is result["authorizes_replay"] is False
+    decision, = result["decisions"]
+    assert decision == {"purchase":1, "action":"hold_and_check_refund", "alerts":[],
+                        "distinct_reported_transfers":1, "refund_check":expected,
+                        "wallet_return_verified":False, "restores_budget":False,
+                        "refund_states":[state_name]}
+    assert "status_policy" not in result and "optional_handoff" not in result
+    peer = call(TOOL, body)
+    assert not peer.is_error and peer.structured_content == result
+    assert not isolated.billing_log
+
+
+def test_refund_advice_preserves_original_evidence_and_conflicts():
+    def check(*rows):
+        return recovery.reconcile([recovery.Attempt(**r) for r in rows])
+
+    credit = dict(PAID, refund_state="account_credit")
+    pending = dict(PAID, refund_state="wallet_pending")
+    assert check(credit, pending, PAID) == check(PAID, pending, credit)
+    mixed, = check(credit, pending)["decisions"]
+    assert mixed["refund_states"] == ["account_credit", "wallet_pending"]
+    assert mixed["refund_check"] == "compare_refund_records"
+    assert check(dict(credit, delivered=True))["decisions"][0]["action"] == "hold_and_check_refund"
+    assert check(credit, dict(PAID, transfer=2))["decisions"][0]["alerts"] == ["multiple_transfers"]
+    conflict = check(pending, dict(PAID, job_lookup="conflict"))["decisions"][0]
+    assert conflict["alerts"] == ["job_binding_conflict"] and conflict["action"] == "hold_and_compare_receipts"
+    assert check(credit, dict(ROW, settlement="pending"))["decisions"][0]["alerts"] == ["inconsistent_evidence"]
+    both = check(credit, dict(PAID, purchase=2, authorization=2))["decisions"]
+    assert all(r["action"] == "hold_and_compare_receipts" for r in both)
+    for state, expected in (
+        ("unknown", "check_authorization_locally"),
+        ("unused_after_expiry", "verify_original_expiry_and_nonpayment"),
+        ("pending", "wait_for_confirmation"),
+        ("consumed", "distinguish_transfer_from_cancellation"),
+    ):
+        out, = check(dict(ROW, settlement=state, refund_state="reported",
+                          original_retained=True, seller_replay_verified=True))["decisions"]
+        assert out["action"] == expected and not out["wallet_return_verified"]
+    assert check(PAID) == check(dict(PAID, refund_state="unspecified"))
+    assert "refund_policy" not in check(PAID)
+    a, b = check(credit, dict(PAID, purchase=2, transfer=2, authorization=2))["decisions"]
+    assert a["action"] == "hold_and_check_refund" and b["action"] == "request_missing_delivery"
+
+
+def test_refund_discovery_and_reject_private_inputs(isolated):
+    client = TestClient(main.app)
+    offer = client.get("/.well-known/x402").json()["local_payment_recovery"]["refunds"]
+    result = client.post("/payment-recovery/reconcile", json=offer["example"]).json()
+    assert result["decisions"][0]["refund_check"] == offer["expected_refund_check"] == "separate_account_credit"
+    assert result["local"]["refunds"] == offer["source"]
+    source = client.get(offer["source"])
+    assert source.content == (ROOT / "sdk/agentguild_refunds.py").read_bytes()
+    assert source.headers["content-type"].startswith("text/plain")
+    for key in ("refund_state","amount_atomic","payment_tx","authenticated_links","return_tx","log","receipt"):
+        row = dict(PAID, **{key:"private-probe"})
+        response = client.post("/payment-recovery/reconcile", json={"attempts":[row]})
+        assert response.status_code in (400,422) and "private-probe" not in response.text
+    assert not isolated.billing_log
