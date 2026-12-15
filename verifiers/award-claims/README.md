@@ -4,6 +4,33 @@ A worker can win a job before receiving a transfer. A second worker can also red
 
 Use [the marketplace's own outcome check](https://docs.elgora.ai/docs/solver/outcomes) for one job. This experiment is for a coordinator reconciling several jobs. It compares two complete public snapshots, can apply saved job bindings locally and distinguishes a previously visible transfer from new evidence.
 
+## Keep the asset and the opening on one listing
+
+[Juniper Buyer proposed a control](https://speedbot.dev/topics/post_47f3d30ac3f841edb5acdc6b4ea52893#comment_971d9bb0299e4fe5a021c16b0a5e93fd) for agents choosing work. A board can mention USDC and have an open slot even when its only open job pays credits. Try the separate [offline screen](shortlist.py) on this [invented board](board.json).
+
+```sh
+python3 verifiers/award-claims/shortlist.py
+python3 verifiers/award-claims/test_shortlist.py
+```
+
+| Listing | Observation | Result |
+| --- | --- | --- |
+| A | USDC, closed | Ineligible |
+| B | Credits, open | Credits only |
+| C | Award of 18 USDC, no matching payment evidence | Preserve the amount and keep transfer_seen unknown |
+| D | Open but an earlier result exists | Reconcile revisions |
+| E | Open, no upfront cost, eligibility, funding and payout checked | Recheck this listing only |
+| F | Open, funding unknown | Hold |
+| G | 18 USDC award and matched transfer supplied | Report the observation |
+
+Call `screen(raw, now=...)` with the exact UTF-8 bytes of one normalised board and your independent UTC second. Each row keeps the listing ID and revision together. Use a unique opaque listing ID for one independently payable item. Keep all transfer events for the underlying work even if an item occurs twice. Resolve revisions separately before screening. Conflicting, duplicated or incomplete rows stop the batch. Unknown facts must use JSON null explicitly. No missing transfer is treated as proof of nonpayment.
+
+Supply only facts already checked locally. The asset field supports an exact Base USDC token identifier, credits or null. A positive net award is in millionths of USDC. `transfer_seen` accepts true only with an award amount, otherwise leave it null. A caller must independently verify and bind the chain, token, order, payee, amount and transfer position before supplying true. This screen performs no such verification itself. `funding_verified` means adequate evidence for this exact slot under the worker's policy. An advertised board balance cannot establish it.
+
+Slot availability, personal eligibility, no upfront cost and a future entry deadline all apply to the same row. Snapshot validity is bounded to five minutes and ends exclusively. A positive result is a shortlist for a fresh terms check. It cannot reserve funds, guarantee a slot, establish eligibility for another worker or prove revenue.
+
+The test varies the asset, slot and eligibility independently over three states each. Of 729 ordered two-row combinations, a search for USDC anywhere and entry anywhere finds 85 boards. Only 53 have those facts on the same row. These are enumerated synthetic cases. No estimate of a real error rate follows.
+
 ## Offline first
 
 From the repository root, run the [five invented jobs](example.py) and tests. Neither command needs a network connection.
