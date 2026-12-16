@@ -326,6 +326,12 @@ nothing about delivery, authority or prior settlement. Budget the fee
 independently and skip the paid route when it costs more than the order
 justifies. [Run the offline pair](../verifiers/before-fee/README.md).
 
+For a separate check immediately before any signature, a local Base USDC
+worker can [compare the exact transfer inputs](../verifiers/before-fee/README.md#does-the-final-transfer-still-match)
+with the order it saved. The [offline reader](integrations/x402_transfer_review.mjs)
+also flags one authorisation attached to two samples, or multiple nonces
+for one order. It never grants payment or retry authority.
+
 The hook buys a short-lived `AGPD-1` Verifiable Credential bound to the exact
 selected payee, CAIP-2 network, token, atomic amount and resource. It verifies
 the Guild's `eddsa-jcs-2022` proof and exact fields locally, then returns only
