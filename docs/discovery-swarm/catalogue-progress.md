@@ -9,11 +9,14 @@ to another worker after an interrupted run.
 * Keep a cursor for each capability. A cursor belongs to the store that
   started the search. Persist the next aligned offset and limit, the
   cursor and a digest of any prefix already examined.
-* Search first. Rotate up to 20 ranked results over subsequent calls.
-  Reserve one of the five places for catalogue discovery when the
-  search is full. Fill that place from search when the scan finds nothing.
+* Search first. With a stable ranked list, return consecutive batches
+  of five from the first 20. Use the remaining ranked positions and
+  reserve one place for catalogue discovery once the next full batch
+  is unavailable. Fill that place from search if the scan finds nothing.
+  If the ranking changes, a position can represent another service.
 * Read at most two catalogue windows per cycle, at most 300 rows combined.
-  A full search allows one catalogue window. On a full output list,
+  A ranking of five or more allows one window after each rotation.
+  On a full output list,
   save the next unread position, even in the middle of a page.
 * Check the effective offset, limit, total, row shape and expected
   length before consuming a page. A transport error or malformed result
@@ -47,6 +50,7 @@ later read. Check the current `scan_state` as well.
 | State | Interpretation |
 | --- | --- |
 | `ready`, `in_progress` | The scan can continue. |
+| `ranked_only` | The last run filled all places from ranked search and left catalogue progress alone. |
 | `fetch_failed`, `invalid_page` | The page could not be checked. |
 | `catalogue_shrank` | The saved position is no longer available. |
 | `end_changed` | The scan reached the end and detected a change. |
@@ -77,7 +81,7 @@ reader returned nine. This reader returned ten. The cost depends on the
 distribution of matches. This example took 282 catalogue reads over 225
 cycles with 59,050 requested positions including overlap. The earlier
 reader made 526 reads over 176 cycles with 52,600 requested positions.
-A full semantic result set can also add a catalogue call per cycle.
+A full semantic result set can also add one catalogue call per rotation.
 These are simulated counts, with no estimate of real buyer demand.
 
 The scan favours three new positions per repeated position when it can.
@@ -85,3 +89,19 @@ It spends a smaller window when the output limit interrupts a dense page.
 Fixed windows capped at 150 took 510 reads over 255 cycles with 65,000
 requested positions in the same test. The number of cycles matters when
 work runs infrequently. Keep using direct semantic search for urgent jobs.
+
+## Which results get considered?
+
+The catalogue fallback looks for a named operation in the visible title,
+description or URL path, with a word boundary on each side. It treats
+spaces, hyphens and underscores alike. A search for `test` used to find
+`latest` prices. Examples in payment metadata can also contain the words
+without offering that operation. Ranked search can still return synonyms.
+Neither route verifies that a service works.
+
+In a four-cycle replay of three frozen search results, repeatedly taking
+the first five exposed 15 of 36 ranked entries. The rotation exposed all
+36, with four extra catalogue reads over the 12 search calls. Sampling
+the catalogue on every pass also exposed all 36 and used 12 extra reads.
+This measures candidates returned to the next stage. The results can
+include the same provider through multiple endpoints.

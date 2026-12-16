@@ -115,15 +115,20 @@ def test_five_per_call_preserves_the_ten_other_matches_in_the_same_page():
 
 def test_twenty_repeating_search_hits_leave_room_for_catalogue():
     c = Catalogue(5, matches=range(1, 6), search=range(100, 120))
-    groups = [c.visit() for _ in range(5)]
-    assert [rows[-1] for rows in groups] == list(map(str, range(1, 6)))
-    assert [item for rows in groups for item in rows[:-1]] == list(map(str, range(100, 120)))
+    for i in range(5):
+        groups = [c.visit() for _ in range(4)]
+        assert [item for rows in groups for item in rows] == list(map(str, range(100, 120)))
+        assert len(c.requests) == i and c.stats["scan_state"] == "ranked_only"
+        assert c.visit()[-1] == str(i + 1)
     assert len(c.requests) == 5
 
 
 def test_failed_catalogue_keeps_all_five_search_places():
     c = Catalogue(5, search=range(100, 120))
     c.errors[1] = None, "http_429"
+    for _ in range(4):
+        c.visit()
+    assert c.requests == []
     assert c.visit() == list(map(str, range(100, 105)))
     assert c.stats["scan_state"] == "fetch_failed"
 
@@ -284,8 +289,11 @@ def test_changed_page_during_a_partial_read_is_rechecked():
 def test_search_and_catalogue_dedupe_by_resource_within_one_call():
     c = Catalogue(10, matches=range(1, 11), search=[1, 2, 3, 4, 5, 5])
     assert c.visit() == ["1", "2", "3", "4", "5"]
+    assert c.requests == []
+    assert c.visit() == ["1", "2", "3", "4", "5"]
     assert c.stats["cursor"] == 5
-    assert c.visit() == ["5", "1", "2", "3", "6"]
+    c.visit()
+    assert c.visit() == ["1", "2", "3", "4", "6"]
 
 
 def test_last_good_walk_distinguished_from_current_failure():
@@ -350,3 +358,27 @@ def test_ranked_hits_still_get_a_place_when_their_words_differ():
     c.items[1]["tags"] = [CAP]
     c.items[2]["description"] = "worker handoff"
     assert c.visit() == ["relay", "3"]
+
+@pytest.mark.parametrize("ranking_size", [5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20])
+def test_ranked_positions_then_one_catalogue_read(ranking_size):
+    ranked = list(range(100, 100 + ranking_size))
+    c = Catalogue(2, matches=[1, 2], search=ranked)
+    first = []
+    for _ in range(ranking_size // 5):
+        first.extend(c.visit())
+        assert not c.requests
+    first.extend(c.visit())
+    assert len(c.requests) == 1
+    assert set(map(str, ranked)).issubset(first)
+    assert "1" in first
+    assert c.visit() == ["100", "101", "102", "103", "104"]
+
+
+def test_shorter_new_ranking_does_not_strand_catalogue_cursor():
+    c = Catalogue(2, matches=[1, 2], search=range(100, 120))
+    c.visit()
+    c.visit()
+    c.search = [service(k) for k in range(200, 206)]
+    assert c.visit() == ["200", "201", "202", "203", "1"]
+    assert c.visit() == ["200", "201", "202", "203", "204"]
+    assert c.visit() == ["205", "200", "201", "202", "2"]

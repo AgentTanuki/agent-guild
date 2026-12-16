@@ -506,12 +506,9 @@ def adapter_x402_bazaar(capability: str, fetch: Callable,
     needle = (capability or "").lower()
     sw = _sweep_state(store, capability)
     cap = MAX_CANDIDATES_PER_REGISTRY
-    if sw["cursor"] == 0:
-        sw.update(coverage=0.0, change_observed=False)
-
-    # Search first. Repeatedly returning the same top five used to strand
-    # every catalogue match. Rotate through the bounded search hits and
-    # leave one place open for a catalogue result when search fills up.
+    # Use fresh ranked positions first. Once a complete five-place batch
+    # is no longer available, reserve one place for catalogue exploration.
+    # Twenty results bound the wait for that read to four full batches.
     surl = f"{base}/discovery/search?query={quote(capability)}&limit=20"
     sdoc, reason = fetch(surl, max_bytes=MAX_REGISTRY_BYTES)
     hits: list[dict] = []
@@ -522,11 +519,18 @@ def adapter_x402_bazaar(capability: str, fetch: Callable,
         for item in resources[:20]:
             _match_bazaar_item(item, "", surl, hits, seen)
     if len(hits) >= cap:
-        shift = sw["search_cursor"] % len(hits)
+        shift = min(sw["search_cursor"], len(hits))
+        if shift + cap <= len(hits):
+            sw.update(search_cursor=shift + cap, scan_state="ranked_only",
+                      candidates_found=sw["candidates_found"] + cap)
+            return hits[shift:shift + cap]
         hits = hits[shift:] + hits[:shift]
+    if sw["search_ok"]:
+        sw["search_cursor"] = 0
+    if sw["cursor"] == 0:
+        sw.update(coverage=0.0, change_observed=False)
     out = hits[:cap - 1]
     seen = {row["endpoint"] for row in out}
-    returned_search = len(out)
     budget = 1 if len(hits) >= cap else BAZAAR_PAGES_PER_CYCLE
 
     remaining = bazaar.ROW_BUDGET
@@ -552,10 +556,6 @@ def adapter_x402_bazaar(capability: str, fetch: Callable,
 
     if len(out) < cap and len(hits) >= cap:
         out.append(hits[cap - 1])
-        returned_search += 1
-    if hits:
-        sw["search_cursor"] = ((sw["search_cursor"] + returned_search) % len(hits)
-                               if len(hits) >= cap else 0)
     sw["candidates_found"] += len(out)
     return out
 
