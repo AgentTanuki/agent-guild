@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 5518,
-      "sha256": "74d6825db50b64a5ca4a1fa31b11dc9f8e5c68147abbd7a21607aba4aceb0efa"
+      "bytes": 5649,
+      "sha256": "12c0b0ab25d7ea97b1059a85e41f2ad0325ac99ada0e5119158fe2d54a2ad5f3"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 19728,
-      "sha256": "de48844aae4aa280c3fb26b5a1e268a96923f6972bd4e897fab133d3def8a114"
+      "bytes": 20923,
+      "sha256": "c8e17162de4ddf6e220e44a3790b941112ebfe42a076b9338393a1e306b3dd5a"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 5901,
-      "sha256": "a886c548d6ac16d3ed521959a1bd0f7b3f0e5be7d14c7de859abef647e388d4e"
+      "sha256": "7655e64914b61453e9834298bb46a65a1d7bbb50833e834ddd660dc5b375b803"
     },
     {
       "path": "recovery/verify.py",
@@ -100,6 +100,13 @@
       "bytes": 10386,
       "sha256": "08a420d43b33d6d2674f6c71e9cad7c912233de8e0c6b839d274be7c6b270b37",
       "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
+    },
+    {
+      "path": "sdk/agentguild_listing_check.py",
+      "case": "listing",
+      "bytes": 3269,
+      "sha256": "f08e8d488334bb63157660c85908b24bcc0f864eb2bf62b1731d63e58d794509",
+      "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
     },
     {
       "path": "sdk/agentguild_prepaid.py",
@@ -456,6 +463,27 @@
       "bytes": 10543,
       "sha256": "bd5fc09064906f052e4c9a9c34225394ddf864274506be049f2d9822b3918623",
       "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
+    },
+    {
+      "path": "verifiers/listing-prices/README.md",
+      "case": "listing",
+      "bytes": 3567,
+      "sha256": "a0b02b751c58e700b41152fd8912ab32427b26cf8733c6c5e7885a0912bf3de2",
+      "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
+    },
+    {
+      "path": "verifiers/listing-prices/cases.json",
+      "case": "listing",
+      "bytes": 1266,
+      "sha256": "65fe1d743fa1282b46b9536c1ac301682167962a733d4c90ad084e8b904ffc59",
+      "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
+    },
+    {
+      "path": "verifiers/listing-prices/test_prices.py",
+      "case": "listing",
+      "bytes": 5602,
+      "sha256": "f135415a7e69ad3accccc23a4d6e7b05493a4568a1be335d03ee6adbc0e8690f",
+      "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
     },
     {
       "path": "verifiers/purchase-slots/README.md",

@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.9",
+  "version": "2026-12-16.10",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -530,6 +530,36 @@
       "expected": "At 20 the entry is unresolved. At 50 its award counts once. An event at the shared boundary belongs in the second period.",
       "limit": "Requires verified events and complete candidates for each included award. Only one award per entry within each batch. No version attribution or permission to act.",
       "tests": 19
+    },
+    {
+      "id": "listing",
+      "name": "conflicting price",
+      "aliases": [
+        "free with price",
+        "method mismatch",
+        "catalogue price",
+        "directory price",
+        "free status check",
+        "free get paid post"
+      ],
+      "description": "Detect a free declaration carrying a seller price. Keep different methods, exact queries and caller contexts separate.",
+      "requires": [
+        "exact_target",
+        "request_method",
+        "comparable_context",
+        "declared_access",
+        "seller_amount_or_unknown"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_listing_check.py",
+      "guide": "verifiers/listing-prices/README.md",
+      "example": "verifiers/listing-prices/cases.json",
+      "trial": "Read twelve synthetic rows. Remove a price from the free GET and permute the GET, POST and HEAD.",
+      "expected": "The GET conflict clears in all six orders. The POST retains variable terms and HEAD remains unresolved.",
+      "limit": "Uses local aliases and supplied claims. Neither a successful response nor matching entries establish the price of a future call.",
+      "tests": 10
     }
   ]
 }
