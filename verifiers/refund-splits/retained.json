@@ -1,0 +1,77 @@
+{
+  "synthetic": true,
+  "snapshot": {
+    "scope": "8ebd9d70093791f853706844e11dc8b7e5731496ab8599afaa41c3868f7c1ec6",
+    "head": "bcda61d7b7f45361cc4b3ec2180aafcae1d54e009d4dbf98243dbd97c8ffb032",
+    "size": 3,
+    "root": "87d156e11aa7fae3ba948fc471c762b3f09b4052d9e097e92dbd4f82664d1b4d"
+  },
+  "separate_test_pin": "460771612abcc535a9bdb8aac8118e50b3781cf5c9c4f5a3a5c8908c8ce4155f",
+  "candidate_receipts": [
+    "ceac3d8f35f96652bbdb5c070e0f1cad0c9a0061682cd723c10a677996259a9b",
+    "19a6b4fae194bf8d20722e095480fdba411fa728fe0009f55ab5f1344c90b983"
+  ],
+  "proof": {
+    "index": 1,
+    "siblings": [
+      "7e6db2c12fbcbf924134ab4434c6cc950a3821f17c387277254ba83aab7e1b74",
+      "3910dd18ad75f6173503791dc515a131970d30b36106cd9cfff3bfa48604ce95"
+    ]
+  },
+  "reviews": [
+    {
+      "worker": "one",
+      "time_ms": 99,
+      "state": "accepted_in_snapshot",
+      "cache_window": "before_limit",
+      "receipt": "ceac3d8f35f96652bbdb5c070e0f1cad0c9a0061682cd723c10a677996259a9b",
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    },
+    {
+      "worker": "one",
+      "time_ms": 100,
+      "state": "accepted_in_snapshot",
+      "cache_window": "at_or_after_limit",
+      "receipt": "ceac3d8f35f96652bbdb5c070e0f1cad0c9a0061682cd723c10a677996259a9b",
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    },
+    {
+      "worker": "one",
+      "time_ms": 101,
+      "state": "accepted_in_snapshot",
+      "cache_window": "at_or_after_limit",
+      "receipt": "ceac3d8f35f96652bbdb5c070e0f1cad0c9a0061682cd723c10a677996259a9b",
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    },
+    {
+      "worker": "two",
+      "time_ms": 99,
+      "state": "unknown",
+      "cache_window": "before_limit",
+      "receipt": null,
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    },
+    {
+      "worker": "two",
+      "time_ms": 100,
+      "state": "unknown",
+      "cache_window": "at_or_after_limit",
+      "receipt": null,
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    },
+    {
+      "worker": "two",
+      "time_ms": 101,
+      "state": "unknown",
+      "cache_window": "at_or_after_limit",
+      "receipt": null,
+      "authorizes_retry": false,
+      "authorizes_payment": false
+    }
+  ]
+}

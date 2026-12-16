@@ -306,3 +306,62 @@ The limit is 256 entries. Prefixes are recomputed in full. Keep this small.
 This cannot detect complete rollback of the authority, make multiple witnesses
 agree, establish who deserves a transfer or settle a dispute over an invalid
 first submission. A separate file on the same host only simulates independence.
+
+## What survives when the response cache expires?
+
+The worker has the original request for position 12. The witness now has
+position 13. Its cached response vanishes. A second worker has the same
+events and request ID, but a different writer ID. Which exact request was
+accepted?
+
+[Six synthetic readings](retained.json) use a cache limit of 100 ms and
+read at 99, 100 and 101 ms. The first worker proves earlier acceptance at
+all three times. The other gets `unknown` at all three. Both always hold
+new payments and retries. The limit is illustrative. x402
+[payment identifiers](https://docs.x402.org/extensions/payment-identifier)
+can use a configurable cache duration.
+
+From a trusted checkout, run these local examples from the repository root.
+Python 3.10+ needs SQLite 3.37+. The independent Node reader uses built-ins.
+
+```sh
+python3 -B verifiers/refund-splits/retained.py
+node verifiers/refund-splits/retained.mjs
+python3 -B -m unittest discover -s verifiers/refund-splits
+```
+
+### Preserve evidence before an outage
+
+1. The witness owner calls [`capture`](../../sdk/agentguild_retained_ack.py)
+   on a known register. It opens that register read-only, checks the existing
+   chain in one transaction and copies the ordered acceptance digests.
+   Preserve the archive outside the cache and the worker's failure domain.
+   Never prune the witness based on this archive.
+2. Authenticate the snapshot commitment independently and retain it with
+   its exact job, source and observation time. A digest sent with a proof
+   cannot authenticate itself. A malicious owner can omit receipts or
+   issue conflicting snapshots. An old commitment can prove only its own
+   snapshot. The example pins a fictional commitment in a second reader.
+3. Keep the original request, writer, nonce, expected predecessor and full
+   history locally. `archive.prove(register, request)` returns the position
+   and sibling digests for a matching request. Give only that proof and
+   the snapshot header to a properly authorised reviewer who already has
+   the original request. Treat even digests as potentially linkable.
+4. The reviewer uses `review` with the independently retained commitment,
+   local time and an optional exclusive cache deadline. A missing proof
+   returns `unknown`. Invalid evidence raises `Hold`. An old or partial
+   snapshot cannot prove non-execution. Neither a live cache nor an expired
+   cache grants authority to repeat anything.
+
+The [tree construction](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1)
+hashes 32-byte acceptance digests. The root and tree size are bound to the
+register and acceptance head. A proof for any of 256 positions needs at
+most eight sibling hashes (256 raw bytes, excluding the header, position,
+request and encoding). Tests check all 32,896 leaf positions across sizes
+1 through 256 against an independent iterative tree. The Node example
+checks membership of already computed receipt digests, while Python
+recomputes the original from the request.
+
+This is an offline record of historical acceptance. It cannot restore
+response bytes, tell when the action occurred, establish delivery, certify
+a current balance or issue payments. It adds no new server or data feed.
