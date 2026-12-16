@@ -478,7 +478,7 @@ def _match_bazaar_item(it: Any, needle: str, url: str,
     res = _s(bazaar.endpoint(it))
     if not res or res in seen:                       # dedupe by resource
         return
-    if needle and needle not in json.dumps(it).lower():
+    if needle and not bazaar.advertises(it, needle):
         return
     seen.add(res)
     options = it.get("accepts")

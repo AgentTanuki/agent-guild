@@ -312,3 +312,41 @@ def test_large_response_does_not_bypass_read_limits():
             break
     assert {"151", "281", "521", "720", "880", "1800"}.issubset(hits)
     assert c.stats["scan_state"] == "end_changed"
+
+@pytest.mark.parametrize(("key", "field", "value", "accept"), [
+    ("test", "description", "Latest prices for each asset", False),
+    ("test", "description", "Backtest inputs", False),
+    ("test", "serviceName", "x402-payment-test", True),
+    ("test", "name", "Contest", False),
+    ("test", "description", "testπ", False),
+    ("test", "description", "A test. Next field", True),
+    ("test", "title", "Test Results", True),
+    ("test", "resource", "https://service.example/latest?name=test", False),
+    ("test", "resource", "https://test.example/status", False),
+    ("test", "resource", "https://service.example/v1/test/run", True),
+    ("github", "resource", "https://service.example/repo#github", False),
+    ("github", "iconUrl", "https://github.com/icons", False),
+    ("github", "tags", ["GitHub"], False),
+    ("github", "accepts", [{"extra": {"example": "GitHub"}}], False),
+    ("github", "extensions", {"example": "GitHub"}, False),
+    ("github", "description", {"body": "GitHub"}, False),
+    ("github", "description", "Check GitHub issues", True),
+    ("github", "description", "GitHubber", False),
+    ("fact-check", "description", "Fact check a claim", True),
+    ("fact-check", "description", "Perform a FACT_CHECK", True),
+    ("fact-check", "description", "fact-checker rankings", False),
+    ("fact-check", "resource", "https://service.example/api/fact-check", True),
+    ("c++", "name", "C++ templates", True),
+    ("c++", "name", "C templates", False),
+    ("", "name", "anything", False),
+])
+def test_literal_match_is_scoped_to_visible_operation_text(key, field, value, accept):
+    item = {"resource": "https://service.example/", field: value}
+    assert bazaar.advertises(item, key) is accept
+
+
+def test_ranked_hits_still_get_a_place_when_their_words_differ():
+    c = Catalogue(3, search=["relay"])
+    c.items[1]["tags"] = [CAP]
+    c.items[2]["description"] = "worker handoff"
+    assert c.visit() == ["relay", "3"]

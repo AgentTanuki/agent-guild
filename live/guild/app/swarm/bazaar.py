@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import re
 from typing import Any
+from urllib.parse import urlsplit
 
 # At most 300 catalogue rows per cycle. CDP rounds limits to multiples of
 # ten and rounds offsets down to a multiple of that limit. A smaller page
@@ -37,6 +39,32 @@ def endpoint(item: Any) -> str:
     if not value and isinstance(info, dict):
         value = info.get("url")
     return value if isinstance(value, str) and value.strip() else ""
+
+
+def advertises(item: dict, needle: str) -> bool:
+    """Does this resource itself name the requested capability?
+
+    A metadata tag can refer to another service. A schema example can
+    mention a site unrelated to the operation. Ignore both for literal
+    catalogue matches. The facilitator's separate ranked results stay
+    eligible even if the words differ.
+    """
+    def normalize(value: str) -> str:
+        return re.sub(r"[\s_-]+", "-", value.strip().casefold())
+
+    term = normalize(needle)
+    if not term:
+        return False
+    exact = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)")
+    try:
+        path = urlsplit(endpoint(item)[:2048]).path
+    except ValueError:
+        path = ""
+    for field in (item.get("name"), item.get("serviceName"), item.get("title"),
+                  item.get("description"), path):
+        if isinstance(field, str) and exact.search(normalize(field[:2048])):
+            return True
+    return False
 
 
 def digest(items: list) -> str:
