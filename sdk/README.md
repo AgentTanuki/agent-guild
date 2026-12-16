@@ -291,6 +291,41 @@ each handoff. A missing marker cannot prove a request is safe to pay.
 Obtain fresh terms from the exact unpaid request and check spending
 authority separately.
 
+For one x402 v2 `exact` order, keep seven intended terms locally before
+contacting the seller. Pass a fresh policy per order. The optional
+`expectedPayment` is a value snapshot taken at policy construction.
+
+```js
+const expectedPayment = {
+  scheme: "exact",
+  network: "eip155:8453",
+  asset: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+  amount: "5000",
+  payTo: "0x1111111111111111111111111111111111111111",
+  maxTimeoutSeconds: 120,
+  resource: "https://reports.example/report?sample=blue&part=1&part=2",
+};
+// Synthetic example only. Load trusted terms from your own order record.
+const guard = createAgentGuildX402PaymentPolicy({
+  expectedPayment, meteredFetch: separateUnguardedX402Fetch,
+});
+```
+
+Install `guard` with `onBeforePaymentCreation`. A mismatch stops the hook
+before any Guild lookup, proof or fee. The selected offer must occur in
+`accepts`. Address case is ignored, while the URL, repeated query keys,
+their order, atomic price and timeout must match exactly. An amount cap
+still applies. All modes reject the zero recipient and require a positive
+integer timeout on v2. Omitting `expectedPayment` leaves the caller
+responsible for choosing the intended token, recipient, resource and terms.
+
+Never copy expected terms from the incoming challenge. Bind the actual
+request method, body, URL, status, header and redirect rules outside the
+hook. Check scheme-specific metadata separately. A matching offer says
+nothing about delivery, authority or prior settlement. Budget the fee
+independently and skip the paid route when it costs more than the order
+justifies. [Run the offline pair](../verifiers/before-fee/README.md).
+
 The hook buys a short-lived `AGPD-1` Verifiable Credential bound to the exact
 selected payee, CAIP-2 network, token, atomic amount and resource. It verifies
 the Guild's `eddsa-jcs-2022` proof and exact fields locally, then returns only

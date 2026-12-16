@@ -484,4 +484,81 @@ assert.throws(
   /separate unguarded x402 transport/
 );
 
+// Snapshot an independent order before any conversation with a seller. No
+// requests, caller proofs, or decisions on changed terms, including cheap ones.
+{
+  const resource = "https://seller.example/reports?sample=blue&part=1&part=2";
+  const quote = { ...context.selectedRequirements };
+  const { extra, ...fields } = quote;
+  const intended = { ...fields, resource };
+  const original = { ...intended };
+  function reading(changes = {}, url = resource) {
+    const selected = { ...quote, ...changes };
+    return {
+      paymentRequired: { x402Version: 2, resource: { url }, accepts: [structuredClone(selected)] },
+      selectedRequirements: selected,
+    };
+  }
+  const bought = paidCalls;
+  const options = {
+    host: "https://guild.example", fetchImpl: freeFetch, meteredFetch: paidFetch,
+    capability: "fact-check", maxRisk: 40, minConfidence: 0.7, now: () => asOf,
+    expectedPayment: intended,
+  };
+  const guard = createAgentGuildX402PaymentPolicy(options);
+  intended.amount = "1"; // must have no effect on the already constructed hook
+  const refuse = async c => {
+    const result = await guard(c);
+    assert.equal(result?.abort, true);
+    assert.equal(paidCalls, bought);
+  };
+  const zero = "0x" + "00".repeat(20);
+  for (const patch of [
+    {scheme:"upto"}, {network:"eip155:1"}, {asset:payTo}, {payTo:asset},
+    {amount:"1"}, {amount:"25001"}, {amount:"025000"}, {amount:25000},
+    {amount:[quote.amount]}, {amount:(2n**256n).toString()}, {asset:[asset]}, {payTo:zero},
+    {maxTimeoutSeconds:0}, {maxTimeoutSeconds:-1}, {maxTimeoutSeconds:undefined},
+    {maxTimeoutSeconds:2.5}, {maxTimeoutSeconds:"300"}, {maxTimeoutSeconds:301},
+    {maxTimeoutSeconds:Infinity}, {payTo:"0x1234"},
+  ]) await refuse(reading(patch));
+  for (const url of [
+    resource.replace("blue", "green"), resource.replace("part=1&part=2","part=2&part=1"),
+    resource.replace("blue", "%62lue"), resource + "#other", resource + "&part=2",
+    resource.replace("seller", "buyer@seller"), resource.replace("https://", "https:///"),
+    [resource], undefined, "",
+  ]) {
+    const c = reading();
+    c.paymentRequired.resource.url = url;
+    await refuse(c);
+  }
+  for (const r of [{accepts:[]}, {accepts:undefined}, {accepts:[{...quote, amount:"2"}]},
+                   {x402Version:1}, {x402Version:undefined}, {executable:false}]) {
+    const c = reading();
+    Object.assign(c.paymentRequired,r);
+    await refuse(c);
+  }
+  for (const bad of [{}, false, [], {...original, extra:{}}, {...original, scheme:"upto"},
+      {...original, resource: "https://seller.example/#fragment"}, {...original, payTo:zero},
+      {...original, amount:"0"}, {...original, maxTimeoutSeconds:0}]) {
+    assert.throws(() => createAgentGuildX402PaymentPolicy({...options, expectedPayment:bad}));
+  }
+  // Reject invalid recipients and v2 timeouts even without a local expected order.
+  let external = 0;
+  const blocked = async () => { external++; throw new Error("unexpected external operation"); };
+  for (const opts of [
+    {apiKey:"not-a-key"}, {meteredFetch:async () => blocked()},
+    {...protectedOptions, meteredFetch:async () => blocked()},
+    {evmSigner:mandateSigner, mandateId:() => { external++; return "never"; }},
+  ]) {
+    const base = createAgentGuildX402PaymentPolicy({...opts,fetchImpl:blocked});
+    for (const patch of [{payTo:zero},{maxTimeoutSeconds:0},{maxTimeoutSeconds:undefined}]) {
+      const result = await base(reading(patch));
+      assert.equal(result?.abort,true);
+    }
+  }
+  assert.equal(external,0);
+  assert.equal(await guard(reading()), undefined);
+  assert.equal(paidCalls, bought + 1);
+}
+
 console.log("x402 payment policy: signed allow, protected value, tamper, unpaid, local cap, recursion guard ok");

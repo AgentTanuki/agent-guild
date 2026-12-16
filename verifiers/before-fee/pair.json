@@ -1,0 +1,28 @@
+{
+  "purpose": "offline_x402_v2_before_fee",
+  "synthetic": true,
+  "network_access": false,
+  "can_sign": false,
+  "expectedPayment": {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "amount": "5000",
+    "payTo": "0x1111111111111111111111111111111111111111",
+    "maxTimeoutSeconds": 120,
+    "resource": "https://reports.example/report?sample=blue&part=1&part=2"
+  },
+  "offers": [
+    {
+      "sample": "blue",
+      "url": "https://reports.example/report?sample=blue&part=1&part=2",
+      "expectedDecisionCalls": 1
+    },
+    {
+      "sample": "green",
+      "url": "https://reports.example/report?sample=green&part=1&part=2",
+      "expectedDecisionCalls": 0
+    }
+  ],
+  "output": "Only the allowed sample may reach the stub. No decision is issued."
+}

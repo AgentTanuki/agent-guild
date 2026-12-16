@@ -6,6 +6,10 @@
 // payment field locally, and aborts before a payment payload is signed unless
 // the sealed decision is `allow`.
 //
+// Pass expectedPayment to bind the seven local fields before spending even
+// a decision fee. The hook sees parsed terms only. The transport must check
+// the original method, URL, response status, redirect policy and header.
+//
 // In protectedValue mode a free, unsigned coverage check must succeed before
 // any proof or paid call. The separate metered transport must still enforce
 // its own limits on the actual x402 challenge before paying the decision fee.
@@ -48,6 +52,56 @@ function normalizeAddress(value, label) {
     throw new Error(`${label} is not an exact EVM address`);
   }
   return out;
+}
+
+// The caller owns the terms. Never derive a pin from the incoming challenge.
+// Keep the literal request target including repeated query fields and order.
+function localTerms(offer, resource, requireTimeout, protectedValue = false) {
+  const {scheme, network, asset, amount, payTo, maxTimeoutSeconds: timeout} = offer;
+  if (typeof scheme !== "string" || !scheme.trim() || scheme.length > 64
+      || typeof network !== "string" || !/^eip155:[1-9][0-9]*$/.test(network)) {
+    throw new Error("invalid payment scheme or EVM network");
+  }
+  if (typeof amount !== "string" || !/^[1-9][0-9]{0,77}$/.test(amount)
+      || BigInt(amount) >= 2n ** 256n) {
+    throw new Error("amount is not a positive atomic-unit integer string");
+  }
+  if (typeof asset !== "string" || typeof payTo !== "string") {
+    throw new Error("asset and payTo must be EVM address strings");
+  }
+  if (/^0x0{40}$/i.test(payTo)) throw new Error("zero payment recipient");
+  if ((requireTimeout || timeout !== undefined)
+      && (!Number.isSafeInteger(timeout) || timeout <= 0)) {
+    throw new Error("missing or invalid maxTimeoutSeconds");
+  }
+  if (typeof resource !== "string" || resource.length > 2048 || !/^https?:\/\//.test(resource)
+      || /[\x00-\x20\x7f\\#]/.test(resource)) {
+    throw new Error("invalid payment resource URL");
+  }
+  let target;
+  try { target = new URL(resource); } catch { throw new Error("invalid payment resource URL"); }
+  if (!target.hostname || target.username || target.password || /^https?:\/\/\//.test(resource)
+      || /^https?:\/\/[^/?]*@/.test(resource)) {
+    throw new Error(protectedValue ? "invalid protected-value preview resource or capability"
+      : "invalid payment resource authority");
+  }
+  return {
+    payment: {scheme, network, asset: normalizeAddress(asset, "asset"), amount,
+      pay_to: normalizeAddress(payTo, "payTo"), resource},
+    timeout,
+  };
+}
+
+function snapshotTerms(pinned) {
+  if (pinned === null) return null;
+  const keys = ["scheme", "network", "asset", "amount", "payTo", "resource", "maxTimeoutSeconds"];
+  if (typeof pinned !== "object" || Array.isArray(pinned)
+      || Reflect.ownKeys(pinned).length !== keys.length
+      || !keys.every(k => Object.hasOwn(Object.getOwnPropertyDescriptor(pinned, k) ?? {}, "value"))) {
+    throw new TypeError("expectedPayment requires exactly seven named payment fields");
+  }
+  if (pinned.scheme !== "exact") throw new TypeError("expectedPayment requires the exact scheme");
+  return localTerms(pinned, pinned.resource, true);
 }
 
 async function getJson(fetcher, url, init, label) {
@@ -216,6 +270,7 @@ export function createAgentGuildX402PaymentPolicy({
   minConfidence = 0.5,
   ttlSeconds = 300,
   maxAmountAtomic = null,
+  expectedPayment = null,
   pinIssuer = true,
   now = () => new Date(),
   onDecision = null,
@@ -231,6 +286,9 @@ export function createAgentGuildX402PaymentPolicy({
   if (protectedValue && protectedValue !== true) {
     throw new TypeError("protectedValue requires explicit boolean true");
   }
+  // Take a value copy at construction. A later edit to the caller's object
+  // cannot relax this hook. Use a new hook for a different intended purchase.
+  const local = snapshotTerms(expectedPayment);
   const mandateConfigured = mandateId !== null;
   if (!mandateConfigured && mandateAuthorizationId !== null) {
     throw new TypeError(
@@ -309,21 +367,17 @@ export function createAgentGuildX402PaymentPolicy({
         };
       }
       const selected = context?.selectedRequirements || {};
-      const resource = String(context?.paymentRequired?.resource?.url || "");
-      const expected = {
-        scheme: String(selected.scheme || ""),
-        network: String(selected.network || ""),
-        asset: normalizeAddress(selected.asset, "asset"),
-        amount: String(selected.amount || ""),
-        pay_to: normalizeAddress(selected.payTo, "payTo"),
-        resource,
-      };
-      if (!/^[0-9]+$/.test(expected.amount) || BigInt(expected.amount) <= 0n) {
-        throw new Error("amount is not a positive atomic-unit integer string");
+      if (local && request?.x402Version !== 2) {
+        return { abort: true, reason: "expectedPayment requires an x402 v2 challenge" };
       }
-      if (!/^https?:\/\//.test(expected.resource)) {
-        throw new Error("payment resource is not an http(s) URL");
+      const terms = localTerms(selected, request?.resource?.url,
+        request?.x402Version === 2, protectedValue);
+      if (local && (!isDeepStrictEqual(terms, local)
+          || !Array.isArray(request.accepts)
+          || !request.accepts.some(offer => isDeepStrictEqual(offer, selected)))) {
+        return { abort: true, reason: "payment differs from the caller's expectedPayment" };
       }
+      const expected = terms.payment;
       if (maxAmountAtomic !== null
           && BigInt(expected.amount) > BigInt(maxAmountAtomic)) {
         return {
