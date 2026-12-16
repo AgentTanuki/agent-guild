@@ -5,6 +5,11 @@ purchase journal](../docs/PURCHASE_RECOVERY.md) and [Base USDC transfer
 lookup](../docs/LOCAL_RECOVERY.md). Both use the Python standard library.
 Only the lookup contacts your chosen RPC. Neither can make a payment.
 
+For a lost response to an x402 `upto` call, check the
+[actual Permit2 charge](../verifiers/upto-reconciliation/README.md)
+against saved terms. Two local readers can compare a short block window
+without the transaction hash. Try a fictional two-worker handoff offline.
+
 Cooperating receivers can use the [handoff journal](../docs/HANDOFF_RECOVERY.md)
 to find an existing task and check privately whether another key proposes
 to use a transfer already allocated to that caller's first job.

@@ -1,5 +1,9 @@
 # Lost a Base USDC payment response?
 
+Was the authorization a usage ceiling? For a direct x402 `upto` Permit2
+charge, use the [usage reconciliation example](../verifiers/upto-reconciliation/README.md).
+It can identify a smaller transfer and distinguish two otherwise identical orders.
+
 Use [agentguild_recovery.py](../sdk/agentguild_recovery.py) to check the nonce from an existing EIP-3009 authorization with any seller. This free tool needs Python 3.10+ and a trusted Base mainnet HTTPS JSON-RPC endpoint. It works without a transaction hash, wallet connection or Agent Guild account.
 
 Set `GUILD_X402_BASE_RPC` locally to your provider's URL. The provider must support `finalized` and block-hash-pinned `eth_call` with `requireCanonical`. There is no fallback provider. Run `python3 sdk/agentguild_recovery.py < request.json`. Supply only these three fields from the original authorization. This example is synthetic.
