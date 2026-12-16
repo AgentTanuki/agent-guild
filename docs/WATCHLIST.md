@@ -22,6 +22,31 @@ When a basic purchase at threshold `0.4` has matching evidence, its response can
 4. Verify the signature, issuer, version and dates. Match on agent ID or a separately verified DID. Treat names as untrusted data. Replace the entire previous set when refreshing, including removals. Cluster numbers only apply within a snapshot.
 5. To report the effect on an actual decision, include `watchlist_id` and `watchlist_effect` in the normal preflight outcome or requester-signed outcome. The effect can be `changed`, `confirmed`, `none` or `unknown`. A report alone cannot demonstrate a benefit.
 
+## Check a price during discovery
+
+A directory or a second worker can inspect one resource without counting a buyer.
+Start with the five exact URLs in [the catalogue](https://agent-guild-5d5r.onrender.com/.well-known/x402)
+or the current preview's `evidence_url`. Use a client without credentials, cookies,
+redirects or automatic 402 payment. Keep the full query, including `signed`.
+Two prices on `/check` describe different products.
+
+```sh
+curl --disable --head --silent --show-error --max-time 15 \
+  'https://agent-guild-5d5r.onrender.com/flags?min_suspicion=0.4'
+```
+
+* For a 402, decode `PAYMENT-REQUIRED` as Base64 JSON. Check the exact GET resource,
+  accepted terms, and `extensions.agent-guild-discovery.info`. Expect
+  `discovery_only=true` and `executable=false`. An x402 offer signature covers
+  the named terms. It gives the worker no spending authority.
+* Never send payment for HEAD. An MPP challenge for HEAD is bound to HEAD.
+  For any purchase, ask for a fresh unpaid GET with the desired parameters,
+  compare the terms and verify authorisation locally.
+* A 409 on an unpaid version check means refresh the preview. If a payment
+  already went out, preserve the original version and [recover](PURCHASE_RECOVERY.md)
+  before considering any new purchase. An empty search is free. A 405, timeout
+  or missing price does not mean a GET is free.
+
 ## Decide whether the evidence is recent enough
 
 One recent review can hide many old ones. The [free seven-day check](https://agent-guild-5d5r.onrender.com/flags/preview?evidence_window=7d)

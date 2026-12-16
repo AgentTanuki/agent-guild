@@ -284,6 +284,13 @@ client.onBeforePaymentCreation(createAgentGuildX402PaymentPolicy({
 }));
 ```
 
+Use an unpaid client for search and discovery. The hook stops before buying
+a decision for a marked discovery quote or an advertised `HEAD` method.
+It sees the parsed offer only. Keep the original method and full URL with
+each handoff. A missing marker cannot prove a request is safe to pay.
+Obtain fresh terms from the exact unpaid request and check spending
+authority separately.
+
 The hook buys a short-lived `AGPD-1` Verifiable Credential bound to the exact
 selected payee, CAIP-2 network, token, atomic amount and resource. It verifies
 the Guild's `eddsa-jcs-2022` proof and exact fields locally, then returns only

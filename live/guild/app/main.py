@@ -19,6 +19,7 @@ import os
 import uuid
 import time
 import contextvars
+from dataclasses import replace
 from urllib.parse import quote
 from typing import Any, Callable, Literal, Optional
 
@@ -306,6 +307,11 @@ def _b64json(obj: Any) -> str:
 # abuse-control routing: which mutating endpoints map to which limit bucket,
 # and which priced-read prefixes get the unfunded-burst budget (app/abuse.py).
 _ABUSE_BUCKETS = {
+    ("HEAD", "/check"): "read_burst",
+    ("HEAD", "/search"): "read_burst",
+    ("HEAD", "/flags"): "read_burst",
+    ("HEAD", "/flags/evidence"): "read_burst",
+    ("HEAD", "/preflight/deep"): "read_burst",
     ("POST", "/agents/register"): "register",
     ("POST", "/billing/trial"): "trial",
     ("POST", "/collaborations"): "write_burst",
@@ -397,6 +403,7 @@ async def _capture_ua(request: Request, call_next):
         and not request.headers.get("x-payment")
         and not request.headers.get("authorization")
         and not request.headers.get("x-api-key")
+        and not request.headers.get(callerproof.HTTP_HEADER)
     )
     _fp_flag.set(_is_first_party(request.headers.get("x-guild-source"),
                                  request.headers.get(
@@ -437,7 +444,7 @@ async def _capture_ua(request: Request, call_next):
     # never receives a stale "please prove" hint.
     prove_hint_agent_id: Optional[str] = None
     presented_key = request.headers.get("x-api-key")
-    if presented_key:
+    if presented_key and request.method != "HEAD":
         try:
             # Resolve the credential's indexed billing account first, then
             # perform the expensive salted-hash check on that one candidate.
@@ -855,7 +862,7 @@ def _record_price_impression(actor: Optional[str], operation: str,
         pass
 
 
-def _challenge_headers(exc: PaymentChallenge) -> dict:
+def _challenge_headers(exc: PaymentChallenge, *, head: bool = False) -> dict:
     """Return the complete protocol header set for one 402 challenge.
 
     Discovery-only 402s must advertise the same x402 and MPP protocols as
@@ -871,6 +878,10 @@ def _challenge_headers(exc: PaymentChallenge) -> dict:
         try:
             preq = getattr(exc, "preq", None)
             if preq is not None:
+                # A HEAD quote describes GET prices. Bind the native
+                # challenge to HEAD so it cannot authorize a later GET.
+                if head:
+                    preq = replace(preq, method="HEAD")
                 headers[mpp.WWW_AUTHENTICATE] = \
                     mpp.mint_challenge(preq, preq.cost).header_value()
                 headers["Cache-Control"] = "no-store"
@@ -1029,6 +1040,11 @@ def _record_http_demand(request: Request, capability: str,
     runs before meter(), so an unpaid caller's need is preserved even when
     the answer is a payment challenge. A valid caller proof marks the demand
     as cryptographically VERIFIED machine demand."""
+    if _discovery_probe.get():
+        # Explicit anonymous catalogue reads are neither buyer intent nor a
+        # reason to launch a supplier search. Preserve the normal path for
+        # caller proofs, paid retries and ordinary anonymous GETs.
+        return None
     verified, did = _verify_http_caller_proof(request)
     return demand.record_demand(
         capability, transport="http",
@@ -1069,12 +1085,16 @@ def _http_objective_first_response(
         })
     canonical = objective_match.canonical_input(capability)
     if canonical is not None:
-        if endpoint == "check":
+        if endpoint == "check" and not _discovery_probe.get():
             objective_match.note_followthrough(
                 store, _http_demand_actor(request, x_api_key), canonical,
                 ua=_ua.get(), endpoint=endpoint, transport="http")
         return canonical, None
 
+    if _discovery_probe.get():
+        return None, JSONResponse(status_code=422, content={
+            "error": "canonical_capability_required",
+        })
     matched = objective_match.match(
         capability, store.capability_index().keys())
     mapped = matched.get("kind") in (
@@ -3445,6 +3465,15 @@ def signed_watchlist(request: Request, response: Response,
                      x_api_key: Optional[str] = Header(None)):
     """Buy the signed 0.4 watchlist from GET /flags/preview, bound to its version."""
     preq = payments.signed_watchlist_request(version)
+    # Only a new anonymous quote depends on today's preview here. Never
+    # let a graph change block recovery of a previously paid export.
+    if _is_unpaid_probe(x_api_key):
+        abuse.guard(request, "read_burst")
+        if version != watchlist.preview(store)["version"]:
+            raise HTTPException(409, {
+                "error": "stale_or_unavailable", "billing": "not_charged",
+                "preview": "/flags/preview",
+            }, headers={"Cache-Control": "no-store"})
     # Recover any completed purchase before checking the current graph.
     _meter_inner(preq, x_api_key, response, prepare_only=True)
     if not preq.watchlist.recovering:
@@ -3495,43 +3524,85 @@ def _passport_offer_block(surface: str) -> dict[str, Any]:
     }
 
 
+def _head_result(status: int, headers: Optional[dict] = None) -> Response:
+    # Omit length rather than implying that the corresponding GET is empty.
+    response = Response(status_code=status, media_type="application/json",
+                        headers={**(headers or {}), "Cache-Control": "no-store"})
+    if "content-length" in response.headers:
+        del response.headers["content-length"]
+    return response
+
+
+def _head_quote(request: Request, preq: PaidRequest, *,
+                available: bool = True, free: bool = False) -> Response:
+    """Quote one canonical GET without metering, delivery or an impression."""
+    params = request.query_params
+    if (set(params) - set(dict(preq.query))
+            or len(params.multi_items()) != len(params)):
+        return _head_result(422)
+    if not available:
+        return _head_result(409)
+    if free or not billing.billing_enforced():
+        return _head_result(200, {"X-Guild-Cost": "0"})
+    challenge = PaymentChallenge(preq, extra={
+        "discovery_only": True, "executable": False,
+    })
+    headers = _challenge_headers(challenge, head=True)
+    if not headers.get(x402.PAYMENT_REQUIRED_HEADER):
+        return _head_result(503)
+    return _head_result(402, headers)
+
+
 @app.head("/check")
 def check_discovery_quote(
+    request: Request,
     capability: str = Query(..., description="Capability to vet before delegating"),
     signed: bool = Query(False, description="Quote a signed AGD-1 decision"),
-    ttl_seconds: int = Query(3600, ge=60, le=604800,
-                             description="Validity window for signed decisions"),
+    ttl_seconds: int = Query(3600, ge=60, le=604800),
 ):
-    """Non-executable x402 discovery quote for registry health probes.
+    """Quote a canonical GET trust check. Never send payment on HEAD."""
+    cap = objective_match.canonical_input(capability)
+    if cap is None:
+        return _head_result(422)
+    return _head_quote(request, payments.check_request(cap, signed, ttl_seconds))
 
-    Some machine directories use ``HEAD`` to establish that a paid ``GET``
-    resource is live.  The quote deliberately names the canonical ``GET``
-    request and never enters the authorization/settlement gateway, records
-    demand, or returns protected content.  A payment-bearing ``HEAD`` retry is
-    therefore still only a quote and cannot settle funds.
-    """
-    canonical = objective_match.canonical_input(capability)
-    if canonical is None:
-        raise HTTPException(422, {
-            "error": "canonical_capability_required",
-            "detail": ("HEAD is a discovery quote and accepts only a canonical "
-                       "capability id; use GET /check for objective mapping"),
-            "action": {"method": "GET", "path": "/check",
-                       "query": {"capability": "<natural objective>"}},
-        })
-    capability = canonical
-    preq = payments.check_request(capability, signed, ttl_seconds)
-    challenge = PaymentChallenge(preq, extra={
-        "discovery_only": True,
-        "executable": False,
-        "detail": ("Registry health quote only. Execute and pay the exact "
-                   "GET resource named in PAYMENT-REQUIRED; HEAD never "
-                   "settles or returns the trust decision."),
-    })
-    headers = _challenge_headers(challenge)
-    # Do not use _challenge_http here: a registry liveness probe is not a
-    # commercial offer impression and must not affect conversion analytics.
-    raise HTTPException(402, challenge.body, headers=headers)
+
+@app.head("/flags")
+def flags_discovery_quote(
+    request: Request, min_suspicion: float = Query(0.4, ge=0.0, le=1.0),
+):
+    """Quote the GET watchlist price without producing a list."""
+    return _head_quote(request, payments.flags_request(min_suspicion))
+
+
+@app.head("/flags/evidence")
+def evidence_discovery_quote(
+    request: Request, version: str = Query(..., pattern=r"^we1_[0-9a-f]{64}$"),
+):
+    """Quote a current GET export without issuing or recovering evidence."""
+    return _head_quote(request, payments.signed_watchlist_request(version),
+                       available=version == watchlist.preview(store)["version"])
+
+
+@app.head("/preflight/deep")
+def deep_discovery_quote(request: Request, url: str = Query(..., min_length=1)):
+    """Quote deep preflight. Never connect to the specified URL on HEAD."""
+    return _head_quote(request, payments.deep_preflight_request(url))
+
+
+@app.head("/search")
+def search_discovery_quote(
+    request: Request, capability: str = Query(...),
+    limit: int = Query(20, ge=1, le=200),
+    min_trust: float = Query(0.0, ge=0.0, le=100.0),
+):
+    """Quote only nonempty searches. An empty GET is free."""
+    cap = objective_match.canonical_input(capability)
+    if cap is None:
+        return _head_result(422)
+    empty = next(_search_matches(cap, min_trust), None) is None
+    return _head_quote(request, payments.search_request(cap, limit, min_trust),
+                       free=empty)
 
 
 @app.get("/check")
@@ -3941,6 +4012,19 @@ def capabilities():
     }
 
 
+def _search_matches(capability: str, min_trust: float):
+    """Shared selection for GET fulfilment and the free/paid HEAD boundary."""
+    scores = store.reputation()
+    for a in store.agents.values():
+        if capability not in a["capabilities"]:
+            continue
+        s = scores.get(a["id"])
+        trust = s.trust if s else 0.0
+        if trust < min_trust:
+            continue
+        yield a, s, trust
+
+
 @app.get("/search", response_model=SearchResponse)
 def search(
     request: Request,
@@ -3980,15 +4064,8 @@ def search(
     # or min_trust can exclude every match; neither case earns a lookup fee.
     # Recovery stays first so an existing purchase returns its original bytes
     # even if the registry has changed since it was paid for.
-    scores = store.reputation()
     items: list[SearchResultItem] = []
-    for a in store.agents.values():
-        if capability not in a["capabilities"]:
-            continue
-        s = scores.get(a["id"])
-        trust = s.trust if s else 0.0
-        if trust < min_trust:
-            continue
+    for a, s, trust in _search_matches(capability, min_trust):
         items.append(SearchResultItem(
             id=a["id"], did=a["did"], name=a["name"], capabilities=a["capabilities"],
             metadata=a["metadata"], trust=trust, rank=s.rank if s else 0,
@@ -3999,10 +4076,11 @@ def search(
     top = items[:limit]
     if not top:
         response.headers["X-Guild-Cost"] = "0"
-        store.record_event(x_api_key, "search_empty", ua=_ua.get(),
-                           endpoint="search", transport="http",
-                           capability=capability, min_trust=min_trust,
-                           price_credits=0, paid=False)
+        if not _discovery_probe.get():
+            store.record_event(x_api_key, "search_empty", ua=_ua.get(),
+                               endpoint="search", transport="http",
+                               capability=capability, min_trust=min_trust,
+                               price_credits=0, paid=False)
         return SearchResponse(capability=capability, count=0, results=[])
     facts = _meter_with_demand(preq, x_api_key, response, dem)
     # remember what we recommended, so a later hire can be attributed to it.

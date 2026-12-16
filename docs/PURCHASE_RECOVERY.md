@@ -42,7 +42,7 @@ If known, include `response_state` for each attempt. A status code alone cannot 
 
 | Observed response | State to send | With a confirmed transfer and no verified result |
 | --- | --- | --- |
-| HTTP 202 or queued work | `accepted_pending` | `check_existing_job` through the seller's trusted status route |
+| HTTP 202 or queued work | `accepted_pending` | Default `check_existing_job`. A known lookup route and the [price of the read](#can-checking-the-status-cost-money) can change this action. |
 | HTTP 4xx | `request_error` | `check_original_request` against the seller contract without modifying or resending |
 | No HTTP status, or an empty success body | `no_http_status` or `empty_body` | `check_delivery_status` without paying or initiating another order |
 | HTTP 5xx | `server_error` | Seek delivery from the original seller or check a separately verified replay policy |
@@ -74,17 +74,75 @@ read costs zero for the intended caller, including any required authentication.
 }
 ```
 
-Expect `hold_without_lookup` with `status_read: hold_may_charge`. An unknown
-or incomplete price report yields `hold_unknown_price`. A verified zero price
-without a trusted task or client key yields `hold_missing_binding`. With both,
-`verify_free_read_locally` still requires a fresh local check before use.
+Expect `decisions[0].action = hold_without_lookup` and
+`decisions[0].status_read = hold_may_charge`. Read the two fields together.
+`action` is the main decision for that purchase. `status_read` is a separate
+constraint on a status check. Neither field authorises a request.
+
+#### HTTP 202 with a lost task ID
+
+Keep the example's single confirmed transfer, pending job and no result.
+Change `job_lookup` and `status_fee` as shown. A client key takes precedence
+over the HTTP 202 default when the seller supports this lookup and the worker
+has verified the binding. A possible charge still stops the lookup.
+
+| `job_lookup` | `status_fee` | `decisions[0].action` | `decisions[0].status_read` |
+| --- | --- | --- | --- |
+| `client_key` | `may_charge` | `hold_without_lookup` | `hold_may_charge` |
+| `client_key` | `verified_free` | `lookup_by_client_key` | `verify_free_read_locally` |
+| `client_key` | `unknown` | `hold_without_lookup` | `hold_unknown_price` |
+| `unavailable` | `verified_free` | `hold_without_lookup` | `hold_missing_binding` |
+| `task_id` | `verified_free` | `check_existing_job` | `verify_free_read_locally` |
+
+Trust a client key only when the saved request binds it to the same caller,
+seller, operation and request contents, and authenticated seller terms support
+that exact read-only lookup. Keep the key and evidence local. If no binding
+can be established, use `unavailable`. Use `conflict` for inconsistent
+evidence and `inconclusive` for a prior lookup with no reliable answer.
+
+All three `hold_*` values in the last column mean no read. Even with
+`verify_free_read_locally`, recheck the binding, authority and zero price
+for this caller and job just before the read. If only the first read is free,
+an empty local history cannot establish that an allowance is still available
+across workers. Use `may_charge` while uncertain.
+
 Financial conflicts, an inconclusive lookup and original request errors take
-priority. Omit this field on all rows for legacy decisions. The same local
-precautions apply. No new payment or order is authorised by a decision.
+priority. Omitting `status_fee` on every row preserves legacy decisions. A
+missing `status_read` never grants permission. No new payment or order is
+authorised by a decision.
 
 [Coordinate polls across local workers](STATUS_JOURNAL.md) using one
 durable journal per host. It limits outstanding and total reads and observes
 the seller's delay even when a different worker resumes the order.
+
+### When a different worker resumes the order
+
+An order includes one free status check. The first worker sent a request
+and lost the response. Its replacement has made no calls. The seller may
+already have counted the request against the order.
+
+Report the unresolved read even if the new worker has its own price quote.
+Use `may_charge` when the allowance is uncertain. Keep every observation
+under the same local purchase number. Here both workers refer to one
+transfer. The second row represents a worker that reports a separately
+verified free quote. An empty counter alone never justifies that label.
+
+```json
+{"attempts":[
+  {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,
+   "delivered":false,"job_lookup":"inconclusive","status_fee":"may_charge"},
+  {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,
+   "delivered":false,"job_lookup":"task_id","status_fee":"verified_free"}
+]}
+```
+
+Expect `hold_for_late_result` and `status_read=hold_may_charge`.
+`status_handoff` separates the open lookup, the local journal check and
+the unknown seller count. A missing fee or an empty worker counter cannot
+restore an allowance. Hold calls, replays and payments. Search existing
+local records for the original request, its reply and an authenticated
+record of how the seller counted it. Even a verified free price leaves an
+unresolved earlier lookup on hold.
 
 ### Missing seller task ID
 
@@ -97,7 +155,7 @@ contains four free test inputs. Do not submit example outcomes as feedback.
 | Category | Meaning |
 | --- | --- |
 | `task_id` | The original authenticated status route and task ID are available. |
-| `client_key` | The seller supports status by the retained caller-generated key. Never assume this from the presence of a message ID. |
+| `client_key` | The retained caller-generated key satisfies the [binding checks](#http-202-with-a-lost-task-id). A message ID alone is insufficient. |
 | `unavailable` | Neither read path is available. Hold. |
 | `inconclusive` | The read failed or found nothing. A late commit remains possible. Hold. |
 | `conflict` | A job or request binding disagreed. Hold even if someone claims delivery. |
@@ -120,7 +178,7 @@ assume control of its wallet or start a new direct purchase to replace that call
 | `verify_original_expiry_and_nonpayment` | Check the authentic deadline, finalised state and seller record. Keep the order closed pending a separate spending decision. |
 | `check_original_replay_policy` | Consider only the exact saved request at the same seller with a verified replay contract, one recovery worker and valid authority. Never forward payment bytes to AG for another seller. |
 | `request_missing_delivery` | Use the original seller's authenticated recovery channel. If it has none, retain the unresolved case. |
-| `lookup_by_client_key`, `check_existing_job` | Use the trusted seller's read-only status and compare the original binding locally. |
+| `lookup_by_client_key`, `check_existing_job` | Check the original binding and the [status constraints](#http-202-with-a-lost-task-id) locally before considering any read. |
 | `hold_for_late_result`, `hold_without_lookup` | Keep the original job closed to resubmission. Consult authoritative evidence if it becomes available. |
 | `check_settlement_only`, `retain_result` | Reuse the verified result. Resolve any outstanding settlement without repurchasing. |
 

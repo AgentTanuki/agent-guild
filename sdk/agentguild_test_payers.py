@@ -11,7 +11,7 @@ import re
 
 NETWORK = "eip155:8453"
 ASSET = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-AS_OF = "2026-12-15"
+AS_OF = "2026-12-16"
 MAX_EVENTS = 4096
 FIELDS = ("network", "asset", "transaction", "log_index", "payer", "pay_to", "amount_atomic")
 # The source URLs document the role of each public address. No user records.
@@ -24,6 +24,10 @@ _ROWS = (
      "https://payapi.market/guides/canary-payer-spec"),
     ("vet402", "observatory", "0x6777e11fb0a7917b8110b7dab9188aa3f6d23986", "https://vet402.com/api/v1/wallets"),
     ("vet402", "observatory", "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670", "https://vet402.com/api/v1/wallets"),
+    ("lumi_trades", "reviewer", "0x7722dfae6bbed2fd02dc07455c2f5bf14be25e4a",
+     "https://lumitrades.io/.well-known/agent-registration.json"),
+    ("use_tested", "reviewer", "0x4c29ec4f680ca88d0019edbfe3a8ff5c80499494",
+     "https://usetested.com/v1/review?service=random.openverbs.com"),
 )
 
 

@@ -423,6 +423,50 @@ def test_status_price_is_not_payment_permission(isolated, fee, lookup, reason, d
     assert not isolated.billing_log
 
 
+@pytest.mark.parametrize("fee,hold", [
+    ("may_charge", "hold_may_charge"), ("unknown", "hold_unknown_price"),
+    ("unspecified", "hold_unknown_price"), ("verified_free", None),
+])
+def test_successor_cannot_clear_an_inconclusive_status_read(isolated, fee, hold):
+    prior = dict(PAID, job_lookup="inconclusive", status_fee=fee)
+    successor = dict(PAID, job_lookup="task_id", status_fee="verified_free")
+    client = TestClient(main.app)
+    body = {"attempts": [prior, successor]}
+    result = client.post("/payment-recovery/reconcile", json=body).json()
+    reverse = call(TOOL, {"attempts": [successor, prior]})
+    assert not reverse.is_error and reverse.structured_content == result
+    assert result["authorizes_payment"] is result["authorizes_replay"] is False
+    assert result["cost_credits"] == 0 and not isolated.billing_log
+    decision, = result["decisions"]
+    assert decision["status_handoff"] == {
+        "open": "previous_lookup_unresolved",
+        "next": "inspect_shared_journal_locally",
+        "uncertainty": "seller_may_have_counted_lookup",
+        "authorizes_status_read": False,
+    }
+    assert decision["action"] == decision["delivery_check"] == "hold_for_late_result"
+    assert decision.get("status_read") == hold
+    assert "per order" in result["delivery_guidance"]["hold_for_late_result"]
+
+
+def test_handoff_is_local_to_the_unresolved_purchase():
+    def decide(*obs):
+        return recovery.reconcile([recovery.Attempt(**r) for r in obs])["decisions"]
+
+    late = dict(PAID, job_lookup="inconclusive", status_fee="may_charge")
+    current = dict(PAID, purchase=2, terms=2, transfer=2, authorization=2,
+                   job_lookup="task_id", status_fee="verified_free")
+    one, two = decide(late, current)
+    assert one["status_handoff"]["authorizes_status_read"] is False
+    assert two["status_read"] == "verify_free_read_locally" and "status_handoff" not in two
+    for rows in ([dict(late, delivered=True)], [dict(late, refund_state="reported")],
+                 [late, dict(late, job_lookup="conflict")], [late, dict(late, transfer=2)],
+                 [dict(late, response_state="request_error")],
+                 [dict(late, status_fee="unspecified")]):
+        item, = decide(*rows)
+        assert "status_handoff" not in item and "status_read" not in item
+
+
 def test_journal_discovery_and_free_example(isolated):
     client = TestClient(main.app)
     offer = client.get("/.well-known/x402").json()["local_payment_recovery"]["status_journal"]

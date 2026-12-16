@@ -44,6 +44,19 @@ def test_fraud_intents_do_not_guess_a_route():
     assert paidcatalog.buyer_intents("fraud_check", path="/future-flags") == []
 
 
+def test_watchlist_search_terms_only_describe_the_collection():
+    collection = x402.resource_info(payments.flags_request(0.4))
+    assert "agent fraud watchlist" in collection.description[:200]
+    assert "possible collusion among Guild IDs" in collection.description
+    assert "fraud-watchlist" in collection.tags
+    assert len(set(collection.tags)) == len(collection.tags) <= 5
+    assert "signed-proof" not in collection.tags
+    assert "payment recovery" not in collection.description
+    single = x402.resource_info(payments.agent_flags_request("fixture-agent"))
+    assert "watchlist" not in single.description
+    assert not {"watchlist", "fraud-watchlist"}.intersection(single.tags)
+
+
 def test_search_still_describes_capability_hiring():
     description = x402.resource_info(payments.search_request("fact-check")).description
     assert "which agent should I hire for this capability" in description
