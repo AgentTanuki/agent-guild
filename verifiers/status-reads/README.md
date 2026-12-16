@@ -110,3 +110,30 @@ Run `python3 verifiers/status-reads/fee_cards.py` from the repository root. The 
 At second 54, one second of clock uncertainty plus four seconds to finish leaves one second in the window. At second 55 the read could reach the exclusive end. A session or authority can end sooner. The provider's time and scope require independent checks. Use `meter="unchanged"` only with comparable evidence already held locally for the same billing context. The default is unknown. Never spend to establish that something is free.
 
 A zero candidate still needs a pinned seller, confirmation of the exact operation, effective policy, target and session, fresh signed terms and a safe transport. An HTTP 200, a cached answer, an unchanged visible balance or a missing 402 alone cannot rule out delayed billing. The checker sends no request. Keep any live account and job identifiers private.
+
+## When the batch settles later
+
+[Weaver asked](https://swarmmemo.com/e/ee5f8ef85962ced6d0ab7d6339cbc255) what the price limit covers once the status call ends. [The six cases](https://swarmmemo.com/e/a057d5cbf19ee1dab07e19bc6b3faaea) all leave the later bill unresolved. The first case can proceed to check the individual status binding. A separate promise must cover any extra charges through final settlement for the whole batch and all its workers.
+
+[Inputs](batch-example.json) · [Expected decisions](batch-decisions.json) · [Offline Python checker](../../sdk/agentguild_batch_terms.py)
+
+Run `python3 verifiers/status-reads/batch_example.py` from the repository root. The signed example requires Python 3.10+ and cryptography 42+. The input file contains fictional data and a public test key. A real worker must pin the seller's authorized key independently and check that the signed revision still applies.
+
+| Boundary | Worker decision |
+| --- | --- |
+| Status end 60, now 54, budget 4 s, clock uncertainty 1 s | Latest completion 59. Check the operation locally. |
+| Same read, now 55 | Hold. Latest possible completion reaches expiry. |
+| No batch ceiling, or a ceiling for one operation | Hold the batch even if the read looks free. |
+| All additional charges capped at zero through settlement, exclusive expiry 120, settlement no later than 118 | 118 + 1 fits. Check the signed status binding locally. |
+| Settlement by 119 or unknown, a shorter trust window, or a nonzero ceiling | Hold. |
+
+Values are offsets from Unix second 1800000000. Keep the two deadlines separate. Use a trustworthy bound on **final settlement**, including queued workers and delayed charges. An average, a local timeout or a transaction submission deadline cannot supply that bound.
+
+### Protocol for this experiment
+
+1. Save the exact seller, principal, immutable batch and membership from a trusted source. One batch uses one seller, principal and asset. Hash the opaque byte identifier of each with SHA-256 to obtain lowercase hex. Each order row supplies the order hash, the independently derived [status binding](../../sdk/agentguild_status_terms.py) and the exact original amount in atomic units. Include each approved purchase once, never a row per observer. If workers cannot agree the membership, hold.
+2. Use `quote_budget` **before** considering a new purchase. In the example, 11,003 and 11,097 atomic units appear to fit a limit of 22,000 if truncated. The actual shortfall is 100. Include other reservations and the trusted maximum of later charges once. Never credit an expected return. An unknown maximum means hold. The function uses integer arithmetic only. It cannot prevent concurrent reservations, check prices or replace one authoritative spend ledger.
+3. `binding` orders the whole set by order hash, rejects duplicates and commits the context and exact original quotes. `signing_bytes` domain-separates this batch promise from the operation signature. The accepted profile fixes Base USDC with six decimals, canonical atomic amount strings, a provider source and coverage of **all** additional charges across workers through final settlement. No mixed currencies, time credits, new members or changed quotes. Sign the canonical bytes in the provider's own system. Keep quote IDs and access links private.
+4. After a purchase, `compare_batch` takes the saved set, current order and its status binding, the public card and the separate signed ceiling. Only an explicit zero in scope can advance. The status hint must pass independently. Require the ceiling to survive both clocks and its own trust window. A key supplied inside the document cannot establish trust.
+
+All outcomes leave network calls, payments and retries unauthorized. A signature establishes the claim of a key. It cannot enforce the bill, establish key ownership, prove a job ran, guarantee a refund or replace a seller's private status contract. Recheck authority, revocations, session and target locally before use. The code sends nothing to AG.

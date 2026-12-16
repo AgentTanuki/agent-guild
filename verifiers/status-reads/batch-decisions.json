@@ -1,0 +1,140 @@
+{
+  "no_batch_terms": {
+    "zero": {
+      "action": "hold",
+      "status_step": "verify_binding_locally",
+      "status_reason": "candidate",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "missing_batch_ceiling"
+    },
+    "explicit_unknown": {
+      "action": "hold",
+      "status_step": "hold",
+      "status_reason": "explicit_unknown",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "status_held"
+    },
+    "missing_fee": {
+      "action": "hold",
+      "status_step": "hold",
+      "status_reason": "absent_fee",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "status_held"
+    },
+    "last_second": {
+      "action": "hold",
+      "status_step": "hold",
+      "status_reason": "outside_window",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "status_held"
+    },
+    "changed_balance": {
+      "action": "hold",
+      "status_step": "hold",
+      "status_reason": "meter_changed",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "status_held"
+    },
+    "unobserved_balance": {
+      "action": "hold",
+      "status_step": "hold",
+      "status_reason": "meter_unknown",
+      "batch_step": "hold",
+      "verified_batch_signature": false,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "status_held"
+    }
+  },
+  "with_batch_terms": {
+    "settle_118": {
+      "action": "verify_binding_locally",
+      "status_step": "verify_binding_locally",
+      "status_reason": "candidate",
+      "batch_step": "verify_binding_locally",
+      "verified_batch_signature": true,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "zero_ceiling_candidate",
+      "read_must_finish_before": 1800000060,
+      "batch_must_finish_before": 1800000120
+    },
+    "settle_119": {
+      "action": "hold",
+      "status_step": "verify_binding_locally",
+      "status_reason": "candidate",
+      "batch_step": "hold",
+      "verified_batch_signature": true,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "outside_batch_window"
+    },
+    "no_known_deadline": {
+      "action": "hold",
+      "status_step": "verify_binding_locally",
+      "status_reason": "candidate",
+      "batch_step": "hold",
+      "verified_batch_signature": true,
+      "authorizes_read": false,
+      "authorizes_payment": false,
+      "authorizes_replay": false,
+      "delivery_proven": false,
+      "budget_reserved": false,
+      "reason": "missing_settlement_bound"
+    }
+  },
+  "original_quotes": {
+    "action": "hold",
+    "reason": "over_limit",
+    "count": 2,
+    "original_atomic": "22100",
+    "required_atomic": "22100",
+    "headroom_atomic": "0",
+    "shortfall_atomic": "100",
+    "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "authorizes_read": false,
+    "authorizes_payment": false,
+    "authorizes_replay": false,
+    "delivery_proven": false,
+    "budget_reserved": false
+  }
+}
