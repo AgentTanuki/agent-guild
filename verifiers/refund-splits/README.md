@@ -249,3 +249,60 @@ automatic compaction, new payment, retry or credit is part of this lookup.
 [Restart, missing history and conflicting-copy tests](test_recorded.py)
 cover the two histories, 24 arrival orders and 32 concurrent lookups with
 eight local workers.
+
+## Was my exact submission accepted?
+
+The [independent witness](../../sdk/agentguild_refund_witness.py) adds a small
+SQLite register outside the journals' restore domain. One authority owns one
+register for a particular stream, allocation rule and unique witness instance.
+The workers must never be able to replace its file or choose its keys. This
+is a local reference implementation, with no server or network calls.
+
+Two journals can both be internally consistent. In the 2,1,1 example, X,Y,Z
+carrying 1,1,2 units assign Y to B. With 2,1,1 units they assign the same Y
+to A. Both end at 2,1,1. After the first history has been accepted through
+11, a validly authenticated second history through 12 must fail. A unique
+row for 12 alone would let that fork through.
+
+For a lost acknowledgement use a larger 4,2,2 plan so another unit fits at
+13. Keep the identical sequence X,Y,Z,W in all three runs. The witness
+begins at 11. Ask about the **same original request** to accept 12.
+
+| What actually committed | Lookup after 13 | Original receipt |
+| --- | --- | --- |
+| The request for 12, then 13 | `ack_recovered` | Yes |
+| Another worker jumped from 11 to 13 | `prefix_only` | None |
+| Another request committed 12, then 13 | `checkpoint_by_other_request` | None |
+
+In all three histories the last event digest, full prefix digest and totals
+are identical. The **acceptance** chains differ. Store the exact request
+before sending, including a unique nonce, writer, expected head and history.
+Retain the original evidence outside the worker. One ID for 12 alone cannot
+identify a particular writer's attempt.
+
+1. The authority initializes a register once with `initialize`. Pin its scope
+   and starting head (`register.empty`) independently. Each writer uses a
+   separate random 32-byte shared key. The owner provides its own authorized
+   key map. Authenticate, check access and verify receipts, amounts, rule and
+   complete source sequence before admission. The test MAC authenticates a
+   proposal to a holder of that shared key. It gives no public proof of origin.
+2. The writer calls `authenticate` on its complete `Request`. The owner
+   recomputes all prefix digests and checks the MAC. Inside a single SQLite
+   write transaction `advance` checks the previous acceptance head, requires
+   strict extension of the accepted history, records the newly covered
+   positions and stores a receipt for that exact request. An identical
+   duplicate returns the original receipt without advancing. A changed
+   request with an accepted writer and nonce holds.
+3. On timeout, call `recover` with the original request and tag. It opens
+   the register read-only. A conflicting history or absent receipt gives
+   no new authority. `no_receipt_yet` is a point-in-time observation.
+   In-flight work can still commit. Never infer a safe retry or payment.
+   A missing register must stay missing until reconciled independently.
+
+Run [the tests](test_witness.py) using the command above. They include eight
+simultaneous writer processes, one worker exiting after the rows are staged
+but before commit, and one exiting after commit without delivering a receipt.
+The limit is 256 entries. Prefixes are recomputed in full. Keep this small.
+This cannot detect complete rollback of the authority, make multiple witnesses
+agree, establish who deserves a transfer or settle a dispute over an invalid
+first submission. A separate file on the same host only simulates independence.
