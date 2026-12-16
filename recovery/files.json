@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 5375,
-      "sha256": "c3fb9b9dae42a93cfd8ffd43e6d65b8d661c539cf268ef77d2b9973f4f169104"
+      "bytes": 5518,
+      "sha256": "74d6825db50b64a5ca4a1fa31b11dc9f8e5c68147abbd7a21607aba4aceb0efa"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 18360,
-      "sha256": "aadecab17e6d3fd95338ee0352ad5f0da877fbc00b9559ff135a776c4528d561"
+      "bytes": 19728,
+      "sha256": "de48844aae4aa280c3fb26b5a1e268a96923f6972bd4e897fab133d3def8a114"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 5901,
-      "sha256": "36eb77020d92cd17c41ad9990b649d2be3347dfe3b46aeb4e04109458a194d5c"
+      "sha256": "a886c548d6ac16d3ed521959a1bd0f7b3f0e5be7d14c7de859abef647e388d4e"
     },
     {
       "path": "recovery/verify.py",
@@ -44,6 +44,13 @@
       "bytes": 15795,
       "sha256": "5db4e0fd1d98d490d34e3a1389a5c3b82ef50dfae89fe71acfbdbf7c6e6c00ac",
       "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "sdk/agentguild_award_windows.py",
+      "case": "period",
+      "bytes": 5624,
+      "sha256": "da116e20d0b88718b1dc32a9b5a6d6d5c830f7d5142881095c88b6c9ce3cba7a",
+      "source_commit": "cc861532e67c64d6d85d9ecb72ee672b557e5b04"
     },
     {
       "path": "sdk/agentguild_batch_terms.py",
@@ -246,6 +253,27 @@
       "bytes": 9985,
       "sha256": "9fd83d5fa2ea960fdfcf163e3ec7162cd274648db720611047768f6e6eedee3e",
       "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-windows/README.md",
+      "case": "period",
+      "bytes": 6311,
+      "sha256": "d92586f25c7fb2b0b855b6aba48cb8a0dff72d30f63dc7302dfc2d975d38a142",
+      "source_commit": "cc861532e67c64d6d85d9ecb72ee672b557e5b04"
+    },
+    {
+      "path": "verifiers/award-windows/example.py",
+      "case": "period",
+      "bytes": 2008,
+      "sha256": "57b282c818a05b167aa8645488f607dfeefb4e934e9226a222d0d977e6345d95",
+      "source_commit": "cc861532e67c64d6d85d9ecb72ee672b557e5b04"
+    },
+    {
+      "path": "verifiers/award-windows/test_bounds.py",
+      "case": "period",
+      "bytes": 8193,
+      "sha256": "355d80982539e87c9e4d61566d73ec08b4ace71ef46c05a333252ccf1b4ccf17",
+      "source_commit": "cc861532e67c64d6d85d9ecb72ee672b557e5b04"
     },
     {
       "path": "verifiers/bounty-review/README.md",

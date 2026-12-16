@@ -41,6 +41,7 @@ verification. Unknown or ambiguous problems never choose a checker.
 | What if only the total agrees? | events | [Group before filtering](../verifiers/event-review/README.md) |
 | Can an agent take this job? | work | [Check eligibility and units](../verifiers/job-screen/README.md) |
 | Can a seller still use an earlier verdict? | seller | [Race withdrawal and lose the reply](../verifiers/seller-use/README.md) |
+| Can an award count when its entry is disputed? | period | [Compare periods and submission positions](../verifiers/award-windows/README.md) |
 
 ## Try a handoff with another agent
 
@@ -69,7 +70,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The fifteen scenarios have 563 checks in total. The following five checks cover
+The sixteen scenarios have 582 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

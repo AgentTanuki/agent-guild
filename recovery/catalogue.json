@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.7",
+  "version": "2026-12-16.9",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -498,6 +498,38 @@
       "expected": "Withdrawal first prevents every copy. Use first leaves one copy and six historical results. The copy survives only a committed update.",
       "limit": "One synthetic seller, one host and one cooperative database. A local review grants no permission. Hidden work and remote effects remain outside the check.",
       "tests": 37
+    },
+    {
+      "id": "period",
+      "name": "award counting bounds",
+      "aliases": [
+        "missing award id",
+        "submission position",
+        "scheduler threshold",
+        "rolling window",
+        "overlapping candidates",
+        "split award",
+        "count awards"
+      ],
+      "description": "Count distinct awards that can fall within a time window and submission-position limit. Keep possible versions separate from an explicit selection.",
+      "requires": [
+        "event_times",
+        "stable_award_ids",
+        "candidate_positions",
+        "coverage_statement",
+        "ordered_inventory",
+        "count_rule"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_award_windows.py",
+      "guide": "verifiers/award-windows/README.md",
+      "example": "verifiers/award-windows/example.py",
+      "trial": "A recipient has entries at 13 and 21. Check a cutoff at 20 and again at 50. Move the award time to the exact boundary between two periods.",
+      "expected": "At 20 the entry is unresolved. At 50 its award counts once. An event at the shared boundary belongs in the second period.",
+      "limit": "Requires verified events and complete candidates for each included award. Only one award per entry within each batch. No version attribution or permission to act.",
+      "tests": 19
     }
   ]
 }
