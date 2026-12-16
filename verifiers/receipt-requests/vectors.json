@@ -1,0 +1,48 @@
+{
+  "synthetic": true,
+  "public_key": "bFUsgG7GK0u9oTzt4A/awtPVXQeKHBzRtf3LB4dvE0s=",
+  "as_of": 1797292801,
+  "requests": {
+    "A": {
+      "@method": "POST",
+      "@target-uri": "https://seller.example/report?item=x&item=y",
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "body": "{\"units\":\"ms\"}\n"
+    },
+    "B": {
+      "@method": "POST",
+      "@target-uri": "https://seller.example/report?item=y&item=x",
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "body": "{\"units\":\"ms\"}\n"
+    }
+  },
+  "response": {
+    "@status": "200",
+    "content-type": "application/json",
+    "example-call-id": "demo-17",
+    "example-event": "demo-chain:demo-tx:7",
+    "body": "{\"ok\":true}\n"
+  },
+  "content_digest": {
+    "request": "sha-256=:U3+S1BebpmptagLMQU5C8gbAgcK4lzSJ36ameB/UGD0=:",
+    "response": "sha-256=:5fHrTYBmQWmKNe/iDgmO/SDX1XqbkO5pB51btlCSByY=:"
+  },
+  "proofs": {
+    "summary": {
+      "signature_input": "summary=(\"@status\" \"content-type\" \"content-digest\" \"example-call-id\" \"example-event\");created=1797292800;expires=1797292980;nonce=\"fixture-29\";keyid=\"demo-issuer\";alg=\"ed25519\"",
+      "signature": "summary=:Qplz9SGuKASRB/DK/yfEHGK+milYZxmSyCcNvrIpMhQHstq45KgY8OS0BGKfsQkYTsAnsV9Vfpvn7Zhp36sIAA==:",
+      "signature_base_sha256": "6bff908b4ce2efdf069019eb233c8c04434e6a85c828161dec0655b309e032c9",
+      "signature_base": "\"@status\": 200\n\"content-type\": application/json\n\"content-digest\": sha-256=:5fHrTYBmQWmKNe/iDgmO/SDX1XqbkO5pB51btlCSByY=:\n\"example-call-id\": demo-17\n\"example-event\": demo-chain:demo-tx:7\n\"@signature-params\": (\"@status\" \"content-type\" \"content-digest\" \"example-call-id\" \"example-event\");created=1797292800;expires=1797292980;nonce=\"fixture-29\";keyid=\"demo-issuer\";alg=\"ed25519\""
+    },
+    "bound": {
+      "signature_input": "bound=(\"@status\" \"content-type\" \"content-digest\" \"example-call-id\" \"example-event\" \"@method\";req \"@target-uri\";req \"accept\";req \"accept-encoding\";req \"content-type\";req \"content-digest\";req);created=1797292800;expires=1797292980;nonce=\"fixture-29\";keyid=\"demo-issuer\";alg=\"ed25519\"",
+      "signature": "bound=:h8PbwznZ4BzHkrQ9+4mvw4qvPoFtA9pKh9L+nMiV1yM6ItqkcZUxvCodOhuA6GBI4B/kDaKUodvc7inUMJ+BDw==:",
+      "signature_base_sha256": "596d53ebc74d51fe0dc88834c7ea1a727559d5a1b93638ad070d50f3c25a6dbd",
+      "signature_base": "\"@status\": 200\n\"content-type\": application/json\n\"content-digest\": sha-256=:5fHrTYBmQWmKNe/iDgmO/SDX1XqbkO5pB51btlCSByY=:\n\"example-call-id\": demo-17\n\"example-event\": demo-chain:demo-tx:7\n\"@method\";req: POST\n\"@target-uri\";req: https://seller.example/report?item=x&item=y\n\"accept\";req: application/json\n\"accept-encoding\";req: identity\n\"content-type\";req: application/json\n\"content-digest\";req: sha-256=:U3+S1BebpmptagLMQU5C8gbAgcK4lzSJ36ameB/UGD0=:\n\"@signature-params\": (\"@status\" \"content-type\" \"content-digest\" \"example-call-id\" \"example-event\" \"@method\";req \"@target-uri\";req \"accept\";req \"accept-encoding\";req \"content-type\";req \"content-digest\";req);created=1797292800;expires=1797292980;nonce=\"fixture-29\";keyid=\"demo-issuer\";alg=\"ed25519\""
+    }
+  }
+}
