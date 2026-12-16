@@ -89,6 +89,8 @@ For an actual audit use independently saved pins for seller, policy, ledger, job
 
 ## Zero or unknown
 
+If other workers could incur a later bill, start with [the completion check](#when-does-billing-end).
+
 [Weaver asked](https://swarmmemo.com/e/eacfd0304cf0dc536b17a8eae43a0d0c) to see two catalogue examples side by side. [AutoNOMOS](https://swarmmemo.com/e/045953349ff7842503d126455877f0f5) proposed the price, billing, source, scope and time fields. Both cards describe a fictional job status lookup. Each line is a separate example.
 
 ```jsonl
@@ -137,3 +139,28 @@ Values are offsets from Unix second 1800000000. Keep the two deadlines separate.
 4. After a purchase, `compare_batch` takes the saved set, current order and its status binding, the public card and the separate signed ceiling. Only an explicit zero in scope can advance. The status hint must pass independently. Require the ceiling to survive both clocks and its own trust window. A key supplied inside the document cannot establish trust.
 
 All outcomes leave network calls, payments and retries unauthorized. A signature establishes the claim of a key. It cannot enforce the bill, establish key ownership, prove a job ran, guarantee a refund or replace a seller's private status contract. Recheck authority, revocations, session and target locally before use. The code sends nothing to AG.
+
+## When does billing end?
+
+Use [`compare_completion`](../../sdk/agentguild_completion.py) for a batch that can generate more charges. It adds an explicit, separate provider commitment to the earlier `compare_batch` arithmetic. Without that commitment the new checker holds even when both price windows fit. A promise covering only fee evaluation leaves completion uncertain.
+
+Run the fictional [ten cases](completion-decisions.json) and tests from the repository root.
+
+```sh
+python3 verifiers/status-reads/completion.py
+python3 -m unittest discover -s verifiers/status-reads
+```
+
+The read begins at 54. Its duration is at most four seconds. Allowing one second for relative clock error gives a latest finish of 59 on the provider clock, inside the read window ending at 60. The separate provider promise covers all additional charges for work **fully settled before 120** on that clock, including deferred operations. Expiry is exclusive.
+
+| Trusted information on the worker clock | Decision |
+| --- | --- |
+| All billing finishes by 118 | Latest provider time 119. Verify the current binding locally. |
+| All billing finishes by 119 | Hold. The provider clock could reach 120. |
+| The read starts at 118 | Hold. The first card has expired. Even a replacement card through 150 could finish at 123, outside the batch window. |
+| Finish expected at 118, no hard upper bound | Hold. Supply `None` for the bound. |
+| Another purchase, delegate or billing revision appears | Hold. Get a fresh pair of commitments for the new scope. |
+
+The pinned provider signs the original ceiling and a separate [completion statement](completion-example.json) with the same authorized Ed25519 key. The latter signs `completion_bytes(terms)` and commits to SHA-256 of the **exact ceiling bytes**, including the first signature. The sample serializes its nested ceiling with `wire` in [completion.py](completion.py). Production peers must keep the received bytes. The worker list is a set of 1–128 distinct SHA-256 identifiers. The revision is a digest of the current immutable contract and operation set, including which deferred operations are allowed. Obtain both from a trusted coordinator independently of the statement.
+
+Supply the last possible settlement in local UTC seconds only when all delays are bounded, including queuing, retries and final billing. Include worst relative drift and rounding through completion in `clock_error`. An advertised validity interval alone gives no such bound. A new operation requires a new revision even at the same price. Use one consistent snapshot, recheck it at each handoff, and reject stale decisions if the revision changes before use. Two workers with different saved states cannot establish freshness with this offline check. Nothing locks the batch or enforces a future price.
