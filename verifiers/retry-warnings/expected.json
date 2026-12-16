@@ -1,0 +1,26 @@
+{
+  "authorizes_payment": false,
+  "authorizes_retry": false,
+  "duplicates": 0,
+  "includes_network_fees": false,
+  "reason": "recheck_verifier",
+  "repeated_expiries": 2,
+  "restores_budget": false,
+  "rounds": 2,
+  "schema": "agent-guild/bonded-rounds/v1",
+  "usdc_millionths": {
+    "earned": "0",
+    "forfeited": "0",
+    "posted": "100000",
+    "returned": "100000"
+  },
+  "warning_key": {
+    "first_round": 4,
+    "job": 7,
+    "policy": 3,
+    "second_round": 6,
+    "submission": 8,
+    "terms": 1,
+    "worker": 2
+  }
+}

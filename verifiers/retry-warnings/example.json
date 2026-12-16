@@ -1,0 +1,40 @@
+{
+  "context": {
+    "job": 7,
+    "next_round": 9,
+    "policy": 3,
+    "previous_worker_round": 6,
+    "prior_count": 2,
+    "terms": 1,
+    "worker": 2
+  },
+  "history": [
+    {
+      "bond": "50000",
+      "earned": "0",
+      "forfeited": "0",
+      "job": 7,
+      "outcome": "submission_expired",
+      "policy": 3,
+      "returned": "50000",
+      "round": 4,
+      "submission": 8,
+      "terms": 1,
+      "worker": 2
+    },
+    {
+      "bond": "50000",
+      "earned": "0",
+      "forfeited": "0",
+      "job": 7,
+      "outcome": "submission_expired",
+      "policy": 3,
+      "returned": "50000",
+      "round": 6,
+      "submission": 8,
+      "terms": 1,
+      "worker": 2
+    }
+  ],
+  "schema": "agent-guild/bonded-rounds/v1"
+}
