@@ -1,6 +1,8 @@
 """Status polling stays on the original order, with one read at a time."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
+import sqlite3
 from threading import Barrier
 
 import pytest
@@ -201,3 +203,96 @@ def test_bad_observation_and_reversed_clock(setup):
         j.record(*TARGET, ticket, outcome="verified_result")
     with pytest.raises(api.Hold):
         j.inspect(*TARGET)
+
+
+@pytest.mark.parametrize("mode", ["DELETE", "WAL"])
+def test_snapshot_during_uncommitted_write(setup, mode):
+    j, _, path, _ = setup
+    ticket = j.claim(*TARGET, **POLICY)
+    with closing(sqlite3.connect(path)) as writer:
+        assert writer.execute("PRAGMA journal_mode=" + mode).fetchone()[0] == mode.lower()
+        writer.execute("BEGIN IMMEDIATE")
+        try:
+            writer.execute("UPDATE lookups SET state='failed', claim=NULL")
+            state = j.inspect(*TARGET)
+            assert state["state"] == "in_flight"
+            assert state["reads"] == 1
+            assert not state["authorizes_payment"] and not state["authorizes_replay"]
+        finally:
+            writer.rollback()
+    j.record(*TARGET, ticket, outcome="verified_result")
+    assert j.inspect(*TARGET)["state"] == "verified_result"
+
+
+def test_waiting_snapshot_cannot_grant_another_claim(setup):
+    j, _, path, identity = setup
+    other = api.StatusJournal(path, identity)
+    observed = j.inspect(*TARGET)
+    assert observed["state"] == "waiting" and observed["reads"] == 0
+    other.claim(*TARGET, **POLICY)
+    with pytest.raises(api.Hold):
+        j.claim(*TARGET, **POLICY)
+    assert j.inspect(*TARGET)["reads"] == 1
+
+
+def test_open_snapshot_and_writer_share_no_uncommitted_data(setup):
+    j, _, path, _ = setup
+    with closing(sqlite3.connect(path)) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        with j._transaction(read_only=True) as snapshot:
+            # The identity query already pinned the transaction's snapshot.
+            ticket = j.claim(*TARGET, **POLICY)
+            assert snapshot.execute("SELECT reads FROM lookups").fetchone()[0] == 0
+    assert j.inspect(*TARGET)["reads"] == 1
+    j.record(*TARGET, ticket, outcome="payment_required")
+    assert j.inspect(*TARGET)["state"] == "payment_required"
+
+
+def test_snapshot_connection_rejects_writes(setup):
+    j, *_ = setup
+    with j._transaction(read_only=True) as snapshot:
+        with pytest.raises(sqlite3.OperationalError):
+            snapshot.execute("UPDATE lookups SET reads=100")
+    assert j.inspect(*TARGET)["reads"] == 0
+
+
+def test_exclusive_lock_holds_without_creating_a_plan(setup, monkeypatch):
+    j, _, path, _ = setup
+    real_connect = sqlite3.connect
+
+    def no_wait(*args, **kwargs):
+        return real_connect(*args, timeout=0, **kwargs)
+
+    monkeypatch.setattr(api.sqlite3, "connect", no_wait)
+    with closing(real_connect(path)) as writer:
+        writer.execute("BEGIN EXCLUSIVE")
+        try:
+            with pytest.raises(api.Hold):
+                j.inspect(*TARGET)
+            with pytest.raises(api.Hold):
+                j.claim(*TARGET, **POLICY)
+        finally:
+            writer.rollback()
+    assert j.inspect(*TARGET)["reads"] == 0
+
+
+def test_snapshot_cannot_see_a_changed_uncommitted_identity(setup):
+    j, _, path, identity = setup
+    impostor = "1" * 64 if identity != "1" * 64 else "2" * 64
+    with closing(sqlite3.connect(path)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("UPDATE status_journal SET identity=?", (impostor,))
+        assert j.inspect(*TARGET)["state"] == "waiting"
+        with pytest.raises(api.Hold):
+            api.StatusJournal(path, impostor).inspect(*TARGET)
+        writer.commit()
+    with pytest.raises(api.Hold):
+        j.inspect(*TARGET)
+
+
+def test_inspect_does_not_replace_unavailable_database(setup):
+    _, _, path, identity = setup
+    absent = path.with_name("nonexistent.sqlite")
+    with pytest.raises(api.Hold):
+        api.StatusJournal(absent, identity).inspect(*TARGET)
+    assert not absent.exists()

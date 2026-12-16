@@ -65,16 +65,23 @@ class StatusJournal:
     def __init__(self, path, identity):
         if type(identity) is not str or len(identity) != 64:
             raise Hold("pinned journal identity required")
-        self.uri = Path(path).absolute().as_uri() + "?mode=rw"
+        location = Path(path).absolute().as_uri()
+        self.uri = location + "?mode=rw"
+        self._read_uri = location + "?mode=ro"
         self.identity = identity
 
     @contextmanager
-    def _transaction(self):
+    def _transaction(self, *, read_only=False):
+        uri = self._read_uri if read_only else self.uri
         try:
-            with closing(sqlite3.connect(self.uri, uri=True)) as db, db:
+            with closing(sqlite3.connect(uri, uri=True)) as db, db:
                 db.row_factory = sqlite3.Row
-                db.execute("PRAGMA synchronous=FULL")
-                db.execute("BEGIN IMMEDIATE")
+                if read_only:
+                    # Pin identity and row to one snapshot without reserving the writer.
+                    db.execute("BEGIN")
+                else:
+                    db.execute("PRAGMA synchronous=FULL")
+                    db.execute("BEGIN IMMEDIATE")
                 ids = db.execute("SELECT identity FROM status_journal").fetchall()
                 if len(ids) != 1 or ids[0][0] != self.identity:
                     raise Hold("different journal")
@@ -152,8 +159,8 @@ class StatusJournal:
                        (state, now, eligible if state == "waiting" else 0, row["intent"]))
 
     def inspect(self, intent, lookup):
-        """Snapshot for other workers. Only an atomic claim consumes a slot."""
-        with self._transaction() as db:
+        """Last committed snapshot. It can be stale. A fresh claim is still required."""
+        with self._transaction(read_only=True) as db:
             now = _now()
             row = self._row(db, intent, lookup, now)
             state = row["state"]

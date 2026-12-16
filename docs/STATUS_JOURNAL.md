@@ -42,6 +42,19 @@ Expect `state=waiting`, one reserved read and a future `next_check_at`.
 Payment and replay flags stay false. A snapshot can become stale before use.
 Only `claim` reserves the slot.
 
+## When several workers wake together
+
+Use `inspect` for workers that need only the last committed state. It reads
+the journal identity and order in one read-only transaction. These readers
+can run together while another connection holds a reserved write lock.
+An exclusive lock or a database needing recovery can still cause a hold.
+Never replace the database or treat an unavailable read as a missing order.
+
+A `waiting` snapshot can overlap a claim that has yet to commit. Recheck the
+transport and use `claim` immediately before the read. If the winner stops
+after claiming, an `in_flight` observation remains unresolved. No other
+worker can infer that the status request was never sent.
+
 ## Running with other workers
 
 1. Provision once in a private directory on reliable local storage. Keep the
