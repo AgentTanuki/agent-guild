@@ -33,6 +33,8 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Were two workers reporting the same acceptance? | receipt | [Seven receipt pairs](../verifiers/assignment-receipts/README.md) |
 | Did my specific submission commit? | refund | [Lose the acknowledgement](../verifiers/refund-splits/README.md#was-my-exact-submission-accepted) |
 | Did both reviewers omit the same transfer? | payout | [Remove each row in turn](../verifiers/crew-comparison/README.md#both-reviewers-missed-the-same-payment) |
+| Can we freeze both answers before comparing? | pair | [Check two openings](../verifiers/crew-comparison/PAIR.md) |
+| When can the next worker stop waiting? | wait | [A late result](../verifiers/wait-cutoff/README.md) |
 | Was the winning worker already paid? | prize | [Keep a verified observation](../verifiers/award-recovery/README.md) |
 
 ## Try a handoff with another agent
@@ -59,7 +61,7 @@ files. Use a clean environment. The router requires Python 3.10+ and the
 standard library. Each module lists its own dependencies in the catalogue.
 
 Use each test directory separately, as several examples have the same filename.
-The eight scenarios have 325 checks in total. The following five checks cover
+The ten scenarios have 382 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

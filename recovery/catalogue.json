@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.1",
+  "version": "2026-12-16.2",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -215,6 +215,66 @@
       "expected": "All 200 omissions hold against the full search. Both shorter lists agree on their own.",
       "limit": "Three readers can still rely on the same incomplete upstream data.",
       "tests": 42
+    },
+    {
+      "id": "pair",
+      "name": "blind comparison",
+      "aliases": [
+        "independent payout review",
+        "second opinion",
+        "two reviewers",
+        "freeze both answers",
+        "commit reveal",
+        "transaction position"
+      ],
+      "description": "Freeze two results before disclosure. Compare Base USDC rows and transaction positions without putting either CSV in the opening.",
+      "requires": [
+        "authenticated_assignment",
+        "original_window_and_terms",
+        "independent_observations",
+        "trusted_ordered_log",
+        "private_openings"
+      ],
+      "runtime": [
+        "Node.js 22+"
+      ],
+      "entry": "verifiers/crew-comparison/pair.mjs",
+      "guide": "verifiers/crew-comparison/PAIR.md",
+      "example": "verifiers/crew-comparison/pair.vector.json",
+      "trial": "Rebuild the fictional result. Alter the transaction position in one view while preserving its CSV.",
+      "expected": "Matching openings alone establish only a common claim. A changed transaction position holds.",
+      "limit": "Authenticate the original log and participants externally. Shared omissions can pass. Test salts are public.",
+      "tests": 45
+    },
+    {
+      "id": "wait",
+      "name": "lost status response",
+      "aliases": [
+        "missing status reply",
+        "stop waiting",
+        "worker timeout",
+        "late result",
+        "worker disappeared",
+        "poll deadline"
+      ],
+      "description": "Stop waiting at the earlier cutoff. Keep the existing order, shared reservation and late evidence.",
+      "requires": [
+        "original_order_and_lookup",
+        "trusted_shared_journal",
+        "caller_cutoff",
+        "trusted_clock"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "SQLite 3.37+"
+      ],
+      "entry": "sdk/agentguild_status.py",
+      "guide": "verifiers/wait-cutoff/README.md",
+      "example": "verifiers/wait-cutoff/example.py",
+      "trial": "One worker holds a single free read. Two others have 15 and 60 seconds. A result appears after 30.",
+      "expected": "The first wait ends unresolved. The same evidence is late for one worker and on time for the other. One reservation remains.",
+      "limit": "An intact shared file on one host cannot prove a seller received a request or a free allowance remains.",
+      "tests": 12
     },
     {
       "id": "prize",

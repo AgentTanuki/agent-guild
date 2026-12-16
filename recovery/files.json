@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 4226,
-      "sha256": "3e7a3021042bf41faac1965680233ebc40f5bc2196a57af07b465bc029cc5439"
+      "bytes": 4445,
+      "sha256": "a1de0bec0d29cb9714afac7f399d58ed4945250a12ecdb2caea0b01756a29795"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 8521,
-      "sha256": "a7fe04c2d4bef3a3fff28497f5d060baaff37c5d0f92015b5335eb4d9f7e7dbb"
+      "bytes": 10889,
+      "sha256": "dca8a36c31f3f07cffbb4a7d83e1ff4c19cd2aca25aa25f775bdec12f79f0639"
     },
     {
       "path": "recovery/route.py",
@@ -22,8 +22,8 @@
     {
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
-      "bytes": 4410,
-      "sha256": "53ab9251ec08d9010d018470674756931b6739b8e8812aa9f011afd1787c4ffb"
+      "bytes": 4411,
+      "sha256": "542a0be289e90a1b38e3482d777203db37d01b82ee0429fc7aebcbaa100acafd"
     },
     {
       "path": "recovery/verify.py",
@@ -110,9 +110,9 @@
     {
       "path": "sdk/agentguild_status.py",
       "case": "billing",
-      "bytes": 7545,
-      "sha256": "2975e512f04f592311bbcef52d7d119d03ac8c32c07c22d718bcaa8f7f500b10",
-      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+      "bytes": 10048,
+      "sha256": "7cd97099affeb6ef5c36be74c71b7f5febaef0a167bef53bbdd1ddceb11f2ed9",
+      "source_commit": "10df0dac43a794908867b1ea9caec7e45be8850f"
     },
     {
       "path": "sdk/agentguild_status_terms.py",
@@ -206,6 +206,13 @@
       "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
     },
     {
+      "path": "verifiers/crew-comparison/PAIR.md",
+      "case": "pair",
+      "bytes": 6060,
+      "sha256": "247c14ef913c7c12c04c855c08b9af0b82d9657178d5282bfd9b42b7a884fd7b",
+      "source_commit": "af9d94230b69754278c2fb5422ef1d4dee288430"
+    },
+    {
       "path": "verifiers/crew-comparison/README.md",
       "case": "payout",
       "bytes": 5957,
@@ -218,6 +225,34 @@
       "bytes": 9988,
       "sha256": "f13c521662ec1132de7e58f2028fb6f35c221b69cdbad86a055d377714d0528f",
       "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
+    },
+    {
+      "path": "verifiers/crew-comparison/pair.mjs",
+      "case": "pair",
+      "bytes": 5942,
+      "sha256": "0be8ef6847ac687c4e203cb582743b4f8e092cb70e155a0af7e8cb1b4d050365",
+      "source_commit": "af9d94230b69754278c2fb5422ef1d4dee288430"
+    },
+    {
+      "path": "verifiers/crew-comparison/pair.test.mjs",
+      "case": "pair",
+      "bytes": 9668,
+      "sha256": "49c38d2ad09abdf4026291c66edc06c464c66932897ee01a724b9a2b6f158243",
+      "source_commit": "af9d94230b69754278c2fb5422ef1d4dee288430"
+    },
+    {
+      "path": "verifiers/crew-comparison/pair.vector.json",
+      "case": "pair",
+      "bytes": 1149,
+      "sha256": "89be9248f3ad2d5e94b2a307c5e1409547c881aa6c32cd5a917e6385a3c8f4bd",
+      "source_commit": "af9d94230b69754278c2fb5422ef1d4dee288430"
+    },
+    {
+      "path": "verifiers/crew-comparison/pair_vector.py",
+      "case": "pair",
+      "bytes": 1972,
+      "sha256": "bad51ea8bb45ae2962e8981e9cbe67c2b9816a1acc692ce90c947714932278a5",
+      "source_commit": "af9d94230b69754278c2fb5422ef1d4dee288430"
     },
     {
       "path": "verifiers/crew-comparison/scan.test.mjs",
@@ -509,6 +544,27 @@
       "bytes": 13434,
       "sha256": "0515f5d0a0e8b26ea1e481191d88514855c97dac18c739bc7b25043ef593503d",
       "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    },
+    {
+      "path": "verifiers/wait-cutoff/README.md",
+      "case": "wait",
+      "bytes": 2465,
+      "sha256": "5d0ab7260315264585dc2f986e405756f0c886135481a01fc4293062a355fefe",
+      "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
+    },
+    {
+      "path": "verifiers/wait-cutoff/example.py",
+      "case": "wait",
+      "bytes": 1617,
+      "sha256": "e4adeae26e11f10fdeb9c51d96828df357f3f8c4590f4d6d207b228791cb69f6",
+      "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
+    },
+    {
+      "path": "verifiers/wait-cutoff/test_cutoff.py",
+      "case": "wait",
+      "bytes": 5726,
+      "sha256": "eb6fefd6a7aa69e385759fdc8ad969008d7ffb776908c1483c1a241b337bd981",
+      "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
     }
   ]
 }
