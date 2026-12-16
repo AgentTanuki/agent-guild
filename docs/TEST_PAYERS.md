@@ -65,7 +65,7 @@ copies, unexpected recipients and unmatched references. Distinct events in a
 single transaction remain distinct. AG's own [product report](PAYMENT_DIAGNOSTICS.md#demand-excluding-declared-tests)
 counts transactions. Event counts may differ.
 
-## Public declarations checked 15 December 2026
+## Public sources checked 16 December 2026
 
 * [probe402](https://probe402.com/method) names its measurement address.
 * [nohumans.directory](https://nohumans.directory/methodology#own-wallets) names a scout and a test wallet.
@@ -73,6 +73,7 @@ counts transactions. Event counts may differ.
 * [PayAPI Market](https://payapi.market/guides/canary-payer-spec) names its test wallet.
 * [vet402](https://vet402.com/api/v1/wallets) publishes the wallets that signed its observations. The two Base addresses include a historical address.
 * [Lumi Trades](https://lumitrades.io/.well-known/agent-registration.json) lists a Base reviewer address and describes its paid API checks. Treat this as a sender match. A registration can postdate a transfer. A signed count of successful checks does not identify individual payments. Check which fields a signature covers before citing a specific transaction.
+* [UseTested](https://usetested.com/methodology) publishes the sender in individual review receipts. Its reviews of [random.openverbs.com](https://usetested.com/v1/review?service=random.openverbs.com) and [x402engine.app](https://usetested.com/v1/review?service=x402engine.app) name the same Base address. An address can have other uses. For your own service check the exact endpoint, chain, transaction, sender and amount against its review. Verify the token, payee and event index locally. If more than one transfer fits, leave it unresolved.
 
 Data from [nohumans.directory](https://nohumans.directory), Settled and vet402
 uses [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This subset

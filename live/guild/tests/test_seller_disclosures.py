@@ -107,7 +107,7 @@ def test_bounded_integer_only_accounting_and_copies():
             summary(obj)
     a = local.declarations()
     b = local.roles()
-    assert len(a["payers"]) == len(b) == 8
+    assert len(a["payers"]) == len(b) == 9
     assert b[local.NETWORK, PAYAPI.lower()] == "payapi_canary"
     assert b == settledactivity._DECLARED_TESTS == bundled.roles()
     a["payers"][0].clear()
@@ -133,7 +133,7 @@ def test_directory_free_and_identical_over_http_mcp_and_local(buyer, monkeypatch
     assert doc == local.declarations() == _call(TOOL, {}).structured_content
     assert doc["as_of"] == guide["as_of"] and doc["cost_credits"] == 0
     assert doc["authorizes_payment"] is doc["authorizes_replay"] is doc["establishes_safety"] is False
-    assert len({i["source"] for i in doc["payers"]}) == 6
+    assert len({i["source"] for i in doc["payers"]}) == 7
     assert guide["local_python"] == doc["local_python"] == "/sdk/agentguild_test_payers.py"
     assert SDK.read_bytes() == client.get(doc["local_python"]).content
     assert PATH in client.get("/llms.txt").text
@@ -170,6 +170,37 @@ def test_reviewer_is_a_sender_match_only_even_after_repeat_purchases(store):
     assert raw["demand_estimate"]["transactions"] == 1
     assert activity(store)["excluding_declared_tests"]["offered_wallets"] == 1
     assert REVIEWER.lower() not in json.dumps([counts, one, raw]).lower()
+    assert store.billing_log == before
+
+
+def test_review_receipt_is_scoped_to_one_event():
+    wallet = "0x4C29Ec4F680CA88d0019edBfe3A8FF5c80499494"
+    row, = [r for r in local.declarations()["payers"] if r["publisher"] == "use_tested"]
+    assert row == {"address": wallet.lower(), "publisher": "use_tested", "role": "reviewer",
+                   "source": "https://usetested.com/v1/review?service=random.openverbs.com"}
+    paid = make(7, payer=wallet)
+    another = dict(paid, log_index=13)
+    before = summary([paid, another])
+    assert before["groups"]["sender_match_only"]["transfers"] == 2
+    after = summary([paid, another, paid], [dict(paid, payer=wallet.lower())])
+    assert after["gross"] == before["gross"] == {"transfers": 2, "amount_atomic": "10000"}
+    assert after["groups"]["caller_documented_test"]["transfers"] == 1
+    assert after["groups"]["sender_match_only"]["transfers"] == 1
+    assert after["receipts_authenticated_by_this_check"] is False
+
+
+def test_public_review_sender_changes_only_demand_estimate(store):
+    wallet, = [a for (_, a), source in local.roles().items() if source == "use_tested"]
+    receipt(store, 1, payer=wallet, at=START)
+    receipt(store, 2, payer=wallet, at=LATER, network="eip155:1")
+    receipt(store, 3, payer=UNLISTED, at=LATER)
+    before = copy.deepcopy(store.billing_log)
+    raw = report(store)
+    assert raw["by_product"]["watchlist"]["transactions"] == 3
+    assert raw["demand_estimate"]["transactions"] == 2
+    assert raw["demand_estimate"]["excluded"] == {
+        "use_tested": {"transactions": 1, "revenue_usd": 0.005}}
+    assert wallet not in json.dumps(raw).lower()
     assert store.billing_log == before
 
 

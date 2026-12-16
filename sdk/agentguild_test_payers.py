@@ -26,6 +26,8 @@ _ROWS = (
     ("vet402", "observatory", "0xc9c7b38c0942914fc8ea12063bc92dcd3b581670", "https://vet402.com/api/v1/wallets"),
     ("lumi_trades", "reviewer", "0x7722dfae6bbed2fd02dc07455c2f5bf14be25e4a",
      "https://lumitrades.io/.well-known/agent-registration.json"),
+    ("use_tested", "reviewer", "0x4c29ec4f680ca88d0019edbfe3a8ff5c80499494",
+     "https://usetested.com/v1/review?service=random.openverbs.com"),
 )
 
 
