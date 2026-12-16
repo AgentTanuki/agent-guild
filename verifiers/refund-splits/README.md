@@ -182,3 +182,70 @@ with TemporaryDirectory() as tmp:
   positions per reconstruction. No unbounded queue or automatic expiry.
   Stop on any exception. A provisional snapshot can change before its reader
   acts. Each attribution is historical. Do not send money based on a row.
+
+## Recover an earlier decision without resubmitting work
+
+A second worker finds receipt Y at sequence 11. It wants to know which
+recipient got that unit. A cursor at 13 and completed totals cannot tell it.
+
+| Shares A, B, C | Units at X, Y, Z | Y's recipient | Final totals |
+| --- | --- | --- | --- |
+| 2, 1, 1 | 1, 1, 2 | B | 2, 1, 1 |
+| 2, 1, 1 | 2, 1, 1 | A | 2, 1, 1 |
+
+The same signed Y could appear in both local copies. A valid source can
+authorise only one history. For this example the inputs are synthetic.
+The order of units is A, B, A, C. Y can be the second or the third unit.
+
+Use `recorded` for a read-only lookup of a previously attributed event. It
+compares the stream, sequence, event ID, receipt digest and unit count. It
+opens the journal in SQLite read-only mode. It cannot insert a missing event
+or put the journal on hold. To submit authenticated evidence, including a
+contradiction that requires a durable hold, use `deliver`.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from sdk.agentguild_refund_sequence import (
+    Delivery, Plan, Stream, initialize_ordered, deliver, recorded, Hold,
+)
+
+def pin(text):
+    return sha256(text.encode("ascii")).hexdigest()
+
+s = Stream(Plan(pin("order"), (("A", 2), ("B", 1), ("C", 1))),
+           pin("source"), 10, "contiguous")
+y = Delivery(s.root, 11, pin("Y"), pin("proof Y"), 1)
+with TemporaryDirectory() as tmp:
+    path = Path(tmp)/"case.db"
+    initialize_ordered(path, s)
+    deliver(path, s, Delivery(s.root, 10, pin("X"), pin("proof X"), 1))
+    deliver(path, s, y)
+    prior = recorded(path, s, y)
+    assert prior.increment == (0, 1, 0)
+    assert not prior.compared_to_pin
+    # Retain this pin independently, bound to this order and position.
+    saved = prior.prefix_digest
+
+    # A later worker can check Y after the next observation.
+    deliver(path, s, Delivery(s.root, 12, pin("Z"), pin("proof Z"), 2))
+    again = recorded(path, s, y, expected_prefix=saved)
+    assert again.compared_to_pin and again.increment == prior.increment
+    assert not again.authorizes_payment
+```
+
+The digest covers all bindings and increments through Y. Later arrivals and
+pending rows do not change it. A whole-file checkpoint taken at another
+position may include those rows. Keep the two digests separate. An exact
+match says nothing about later changes, other files or an omitted tail.
+
+If the entry is missing, pending, inconsistent, disputed or differs from the
+pin, stop on `Hold`. Recover the original evidence outside this file. An
+old intact backup can be self-consistent. Without an independent pin the
+caller has only a local observation. A digest is no proof of origin. No
+automatic compaction, new payment, retry or credit is part of this lookup.
+
+[Restart, missing history and conflicting-copy tests](test_recorded.py)
+cover the two histories, 24 arrival orders and 32 concurrent lookups with
+eight local workers.

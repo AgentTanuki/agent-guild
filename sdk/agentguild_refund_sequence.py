@@ -70,6 +70,20 @@ class Reading:
     authorizes_payment: bool = False
 
 
+@dataclass(frozen=True)
+class Recorded:
+    """One historical attribution. A supplied pin can bind an independent copy."""
+    sequence: int
+    event: str
+    increment: tuple[int, ...]
+    prefix_digest: str
+    compared_to_pin: bool
+    authorizes_payment: bool = False
+
+
+_NO_PIN = object()
+
+
 _TABLES = (
     """CREATE TABLE stream(
        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
@@ -83,17 +97,19 @@ _TABLES = (
 
 
 @contextmanager
-def _open(path, create=None):
+def _open(path, create=None, *, readonly=False):
     try:
         file = Path(path).absolute()
         if create is not None:
             os.close(os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-        with closing(sqlite3.connect(file.as_uri()+"?mode=rw", timeout=10,
+        mode = "ro" if readonly else "rw"
+        with closing(sqlite3.connect(file.as_uri()+"?mode="+mode, timeout=10,
                                      isolation_level=None, uri=True)) as db:
-            db.execute("PRAGMA synchronous=FULL")
+            if not readonly:
+                db.execute("PRAGMA synchronous=FULL")
             _require(db.execute("PRAGMA journal_mode").fetchone()[0] in
                      ("delete", "truncate", "persist", "wal"), "journal disabled")
-            db.execute("BEGIN IMMEDIATE")
+            db.execute("BEGIN" if readonly else "BEGIN IMMEDIATE")
             if create is not None:
                 for sql in _TABLES:
                     db.execute(sql)
@@ -171,6 +187,33 @@ def inspect(path, stream):
     _require(type(stream) is Stream, "stream")
     with _open(path) as db:
         return _read(db, stream)[1]
+
+
+def recorded(path, stream, item, *, expected_prefix=_NO_PIN):
+    """Read an existing commitment without admitting or quarantining anything.
+
+    A local digest covers the contiguous history through this sequence, even
+    after later items arrive. To check an earlier reading, supply its digest
+    from trusted storage independent of the journal. A terminal hold, missing
+    history, pending entry or mismatch yields no attribution. New evidence,
+    including authenticated conflicts, belongs in deliver().
+    """
+    _require(type(stream) is Stream, "stream")
+    _bound(stream, item)
+    if expected_prefix is not _NO_PIN:
+        _pin(expected_prefix)
+    with _open(path, readonly=True) as db:
+        rows, view = _read(db, stream)
+        # Only the committed prefix is contiguous from the stream's start.
+        pos = item.sequence - stream.initial
+        _require(pos < len(view.attributions), "no committed binding")
+        _require(rows[pos] == item, "sequence binding conflict")
+        stop = pos + 1
+        digest = _checkpoint(stream, rows[:stop], view.attributions[:stop])
+        if expected_prefix is not _NO_PIN:
+            _require(digest == expected_prefix, "different committed prefix")
+        return Recorded(item.sequence, item.event, view.attributions[pos][2],
+                        digest, expected_prefix is not _NO_PIN)
 
 
 def deliver(path, stream, item):
