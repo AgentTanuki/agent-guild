@@ -112,7 +112,10 @@
         "stale queue",
         "consume challenge",
         "work queued after signing",
-        "atomic review"
+        "atomic review",
+        "hidden work",
+        "queue coverage",
+        "unseen queue append"
       ],
       "description": "Check a free read, final settlement boundary and new work at handoff.",
       "requires": [
@@ -140,7 +143,15 @@
         "race": "verifiers/status-reads/consume.py",
         "crash": "verifiers/status-reads/crash.py"
       },
-      "tests": 115
+      "coverage": {
+        "guide": "verifiers/status-reads/COVERAGE.md",
+        "experiment": "verifiers/status-reads/queue_visibility.py",
+        "plan": "verifiers/status-reads/coverage-plan.json",
+        "local": "verifiers/status-reads/reader/page-1.json",
+        "comparison": "verifiers/status-reads/reader/page-2.json",
+        "expected_failure": "unseen_queue_append local=consistent_at_check reference=changed coverage=missed_change permissions=none"
+      },
+      "tests": 124
     },
     {
       "id": "receipt",

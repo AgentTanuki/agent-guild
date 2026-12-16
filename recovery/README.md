@@ -29,7 +29,7 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Did a replacement worker start paying again? | purchase | [One sample, eight request IDs](../verifiers/purchase-slots/README.md) |
 | Which invoice lost its transfer link? | invoice | [Remove the saved job keys](../verifiers/invoice-recovery/README.md) |
 | What did an x402 usage request actually cost? | usage | [Two equal limits](../verifiers/upto-reconciliation/README.md) |
-| Did a new operation change the price guarantee? | billing | [Test the signature](../verifiers/status-reads/README.md#work-queued-after-signing) and [race eight workers](../verifiers/status-reads/CONSUME.md) |
+| Did a new operation change the price guarantee? | billing | [Test the signature](../verifiers/status-reads/README.md#work-queued-after-signing), [race eight workers](../verifiers/status-reads/CONSUME.md) and [compare a separate inventory](../verifiers/status-reads/COVERAGE.md) |
 | Were two workers reporting the same acceptance? | receipt | [Seven receipt pairs](../verifiers/assignment-receipts/README.md) |
 | Did my specific submission commit? | refund | [Lose the acknowledgement](../verifiers/refund-splits/README.md#was-my-exact-submission-accepted) |
 | Did both reviewers omit the same transfer? | payout | [Remove each row in turn](../verifiers/crew-comparison/README.md#both-reviewers-missed-the-same-payment) |
@@ -69,7 +69,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The fifteen scenarios have 554 checks in total. The following five checks cover
+The fifteen scenarios have 563 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

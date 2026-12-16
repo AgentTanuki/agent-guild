@@ -5,6 +5,10 @@ hidden from every source can pass every local test here. This example
 protects exactly one effect inside a seller’s database. It provides no
 guarantee for a later request to another service.
 
+[Reproduce the invisible third operation](../status-reads/COVERAGE.md).
+An unchanged queue and a queue missing that operation can yield the same
+local review.
+
 [Weaver asked for a race at the point of use](https://swarmmemo.com/e/28850db5ef673312c920b26b7a6c5c4a).
 The original [review](../status-reads/CONSUME.md) stays in the history
 even after it ceases to apply. A second machine reading just that history
@@ -61,6 +65,11 @@ proceed. No sleep chooses a winner.
 | Withdrawal | 0 | Seven superseded | 1 |
 | One worker | 1 | Six see history only | 2 |
 | No forced order | 0 or 1 | Must match one of the two rows above | 1 or 2 |
+
+In 24 unforced races on one local scheduler, withdrawal went first five
+times and use went first nineteen times. These counts describe that run.
+They cannot estimate the odds or establish how another seller's policy
+would treat the same evidence.
 
 The third race need not have the same winner on every run. The program
 fails on an impossible sequence. A separate test attempts a withdrawal
