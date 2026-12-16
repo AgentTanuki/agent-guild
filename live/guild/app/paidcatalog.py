@@ -83,7 +83,8 @@ SOURCE_IDS = (
 _OPERATIONS: tuple[dict[str, Any], ...] = (
     {
         "operation": "fraud_check",
-        "buyer_intents": ["list agents at or above a minimum collusion suspicion score",
+        "buyer_intents": ["check the agent fraud watchlist for possible collusion among Guild IDs",
+                          "list agents at or above a minimum collusion suspicion score",
                           "review flagged agents and their collusion suspicion reasons"],
         "entrypoint": {"method": "GET", "path": "/flags",
                        "query_params": {"min_suspicion": 0.4}, "body": None,

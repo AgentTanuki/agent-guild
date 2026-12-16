@@ -673,7 +673,8 @@ def resource_info(preq: "PaidRequest") -> ResourceInfo:
         # independent settlement.  Without them the resource is searchable
         # only by its long description and appears as an unnamed merchant.
         service_name="Agent Guild",
-        tags=list(_BAZAAR_TAGS.get(preq.operation, _BAZAAR_DEFAULT_TAGS)),
+        tags=list(_WATCHLIST_TAGS if preq.operation == "fraud_check" and preq.path == "/flags"
+                  else _BAZAAR_TAGS.get(preq.operation, _BAZAAR_DEFAULT_TAGS)),
         icon_url=public_host() + "/badge.svg",
     )
 
@@ -818,6 +819,7 @@ _BAZAAR_OUTPUT = {
 }
 
 _BAZAAR_DEFAULT_TAGS = ("agent-trust", "agent-security", "x402")
+_WATCHLIST_TAGS = ("agent-trust", "collusion", "fraud-watchlist", "watchlist", "x402")
 _BAZAAR_TAGS = {
     "signed_watchlist": (
         "agent-trust", "collusion", "watchlist", "signed-proof", "x402"),
