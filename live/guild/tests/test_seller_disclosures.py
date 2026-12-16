@@ -22,6 +22,7 @@ PATH = "/x402/test-payers"
 TOOL = "guild_x402_test_payers"
 PAYAPI = "0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA"
 SCOUT = "0x54e163e9b8edda194d83f46add921bfa5fc5f4e0"
+REVIEWER = "0x7722DfAE6bbed2Fd02Dc07455c2f5BF14bE25E4a"
 SELLER = "0x" + "ef" * 20
 UNLISTED = "0x" + "dc" * 20
 
@@ -106,7 +107,7 @@ def test_bounded_integer_only_accounting_and_copies():
             summary(obj)
     a = local.declarations()
     b = local.roles()
-    assert len(a["payers"]) == len(b) == 7
+    assert len(a["payers"]) == len(b) == 8
     assert b[local.NETWORK, PAYAPI.lower()] == "payapi_canary"
     assert b == settledactivity._DECLARED_TESTS == bundled.roles()
     a["payers"][0].clear()
@@ -132,7 +133,7 @@ def test_directory_free_and_identical_over_http_mcp_and_local(buyer, monkeypatch
     assert doc == local.declarations() == _call(TOOL, {}).structured_content
     assert doc["as_of"] == guide["as_of"] and doc["cost_credits"] == 0
     assert doc["authorizes_payment"] is doc["authorizes_replay"] is doc["establishes_safety"] is False
-    assert len({i["source"] for i in doc["payers"]}) == 5
+    assert len({i["source"] for i in doc["payers"]}) == 6
     assert guide["local_python"] == doc["local_python"] == "/sdk/agentguild_test_payers.py"
     assert SDK.read_bytes() == client.get(doc["local_python"]).content
     assert PATH in client.get("/llms.txt").text
@@ -143,6 +144,33 @@ def test_directory_free_and_identical_over_http_mcp_and_local(buyer, monkeypatch
     assert client.request("GET", PATH, content=b"{}").status_code == 422
     assert client.post(PATH, json={"payer": "test"}).status_code == 405
     assert not db.billing_log
+
+
+def test_reviewer_is_a_sender_match_only_even_after_repeat_purchases(store):
+    assert [i for i in local.declarations()["payers"] if i["address"] == REVIEWER.lower()] == [
+        {"publisher": "lumi_trades", "role": "reviewer", "address": REVIEWER.lower(),
+         "source": "https://lumitrades.io/.well-known/agent-registration.json"}]
+    first, second = make(1, payer=REVIEWER), make(2, payer=REVIEWER.lower())
+    rows = [first, second, second]
+    counts = summary(rows)
+    assert counts["gross"] == counts["groups"]["sender_match_only"] == {
+        "transfers": 2, "amount_atomic": "10000"}
+    assert counts["groups"]["caller_documented_test"]["transfers"] == 0
+    one = summary(rows, [second])
+    assert one["groups"]["sender_match_only"] == one["groups"]["caller_documented_test"] == {
+        "transfers": 1, "amount_atomic": "5000"}
+    receipt(store, 1, payer=REVIEWER, at=START)
+    receipt(store, 2, payer=REVIEWER.lower(), at=LATER)
+    receipt(store, 3, payer=REVIEWER, at=LATER, network="eip155:1")
+    before = copy.deepcopy(store.billing_log)
+    raw = report(store)
+    assert raw["by_product"]["watchlist"]["transactions"] == 3
+    assert raw["demand_estimate"]["excluded"] == {
+        "lumi_trades": {"transactions": 2, "revenue_usd": 0.01}}
+    assert raw["demand_estimate"]["transactions"] == 1
+    assert activity(store)["excluding_declared_tests"]["offered_wallets"] == 1
+    assert REVIEWER.lower() not in json.dumps([counts, one, raw]).lower()
+    assert store.billing_log == before
 
 
 def test_test_payers_do_not_change_ledger_or_exclude_other_networks(store):

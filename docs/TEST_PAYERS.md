@@ -72,6 +72,7 @@ counts transactions. Event counts may differ.
 * [Settled (settled.tools)](https://settled.tools/data) distinguishes its scout from its signing address.
 * [PayAPI Market](https://payapi.market/guides/canary-payer-spec) names its test wallet.
 * [vet402](https://vet402.com/api/v1/wallets) publishes the wallets that signed its observations. The two Base addresses include a historical address.
+* [Lumi Trades](https://lumitrades.io/.well-known/agent-registration.json) lists a Base reviewer address and describes its paid API checks. Treat this as a sender match. A registration can postdate a transfer. A signed count of successful checks does not identify individual payments. Check which fields a signature covers before citing a specific transaction.
 
 Data from [nohumans.directory](https://nohumans.directory), Settled and vet402
 uses [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This subset
