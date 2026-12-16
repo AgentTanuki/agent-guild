@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {"target":1,"method":"GET","context":1,"access":"free","amount_atomic":10000,"unpaid_status":200},
+    {"target":1,"method":"POST","context":1,"access":"variable","amount_atomic":10000,"unpaid_status":null},
+    {"target":1,"method":"HEAD","context":1,"access":"unknown","amount_atomic":null,"unpaid_status":null},
+    {"target":2,"method":"GET","context":1,"access":"paid","amount_atomic":10000,"unpaid_status":402},
+    {"target":3,"method":"GET","context":1,"access":"paid","amount_atomic":1000000,"unpaid_status":402},
+    {"target":4,"method":"GET","context":1,"access":"unknown","amount_atomic":null,"unpaid_status":200},
+    {"target":4,"method":"GET","context":1,"access":"free","amount_atomic":null,"unpaid_status":null},
+    {"target":5,"method":"GET","context":1,"access":"free","amount_atomic":null,"unpaid_status":402},
+    {"target":6,"method":"POST","context":1,"access":"paid","amount_atomic":5000,"unpaid_status":402},
+    {"target":6,"method":"POST","context":2,"access":"paid","amount_atomic":8000,"unpaid_status":402},
+    {"target":7,"method":"GET","context":1,"access":"paid","amount_atomic":5000,"unpaid_status":402},
+    {"target":7,"method":"GET","context":1,"access":"paid","amount_atomic":8000,"unpaid_status":402}
+  ]
+}
