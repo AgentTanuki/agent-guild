@@ -51,6 +51,7 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 from .. import reachability
+from . import bazaar
 
 # hard bounds — every adapter and fetch obeys them
 MAX_CANDIDATES_PER_REGISTRY = 5
@@ -433,8 +434,8 @@ def adapter_a2a_registry(capability: str, fetch: Callable) -> list[dict]:
     return out
 
 
-BAZAAR_PAGE_SIZE = 100
-BAZAAR_PAGES_PER_CYCLE = 3   # bounded catalogue pages swept per cycle
+BAZAAR_PAGE_SIZE = bazaar.PAGE_SIZE
+BAZAAR_PAGES_PER_CYCLE = bazaar.PAGE_BUDGET
 # The canonical public Bazaar catalogue (CDP facilitator). Confirmed against
 # primary docs (docs.cdp.coinbase.com/x402/bazaar, 2026-07-15):
 #   * /discovery/search  — documented server-side semantic search (query +
@@ -459,10 +460,11 @@ def canonical_sweep_key(capability: str) -> str:
 def _sweep_state(store: Any, cap: str) -> dict[str, Any]:
     st = store.swarm_state.setdefault(SCOUT_STATE_KEY, {})
     sweeps = st.setdefault("bazaar_sweeps", {})
-    return sweeps.setdefault(canonical_sweep_key(cap), {
-        "cursor": 0, "pages_scanned": 0, "catalogue_total": 0,
-        "candidates_found": 0, "last_complete_sweep_at": None,
-        "coverage": 0.0})
+    key = canonical_sweep_key(cap)
+    if sweeps.get(key, {}).get("version") != bazaar.VERSION:
+        # Legacy cursors could skip matches or mark a timeout complete.
+        sweeps[key] = bazaar.new_state()
+    return sweeps[key]
 
 
 def bazaar_sweep_stats(store: Any, cap: str) -> dict[str, Any]:
@@ -473,13 +475,14 @@ def _match_bazaar_item(it: Any, needle: str, url: str,
                        out: list[dict], seen: set) -> None:
     if not isinstance(it, dict):
         return
-    res = _s(it.get("resource") or (it.get("resourceInfo") or {}).get("url"))
+    res = _s(bazaar.endpoint(it))
     if not res or res in seen:                       # dedupe by resource
         return
     if needle and needle not in json.dumps(it).lower():
         return
     seen.add(res)
-    accepts = [a for a in (it.get("accepts") or []) if isinstance(a, dict)]
+    options = it.get("accepts")
+    accepts = [a for a in options if isinstance(a, dict)] if isinstance(options, list) else []
     out.append({"source": "x402_bazaar", "source_url": url,
                 "name": _s(it.get("serviceName") or it.get("name") or res),
                 "description": _s(it.get("description")),
@@ -490,71 +493,67 @@ def _match_bazaar_item(it: Any, needle: str, url: str,
 
 def adapter_x402_bazaar(capability: str, fetch: Callable,
                         store: Any = None) -> list[dict]:
-    """x402 Bazaar discovery, eventually complete.
+    """Run a bounded semantic search and resume a public catalogue walk.
 
-    1. DOCUMENTED SERVER-SIDE SEARCH first (/discovery/search) — relevance +
-       filters, {"resources": [...]}; the fast path for a specific
-       capability.
-    2. PERSISTENT-CURSOR CATALOGUE SWEEP (/discovery/resources) — a bounded
-       number of pages per cycle, RESUMING from the per-capability cursor so
-       the 25k+-item catalogue is swept to completion across cycles instead
-       of re-scanning page 0 forever. Duplicates (by resource) collapse; an
-       out-of-range cursor (catalogue shrank) resets; coverage/cursor/pages/
-       last-complete-sweep are recorded for /swarm/status."""
+    Limit and offset alignment follow the Coinbase browse API. With no
+    snapshot token even an uninterrupted sweep can miss rows. The result
+    is a set of candidates only, never a proof of absence.
+    """
     if store is None:
         from ..state import store as _store
         store = _store
     base = _bazaar_base()
     needle = (capability or "").lower()
-    out: list[dict] = []
-    seen: set = set()
-
-    # 1. documented semantic search (limit hard-capped at 20 by CDP). CDP
-    # already ranked these by relevance server-side, so they are accepted
-    # without re-applying the literal-substring needle.
-    surl = f"{base}/discovery/search?query={quote(capability)}&limit=20"
-    sdoc, _sr = fetch(surl, max_bytes=MAX_REGISTRY_BYTES)
-    for it in (sdoc or {}).get("resources", []):
-        _match_bazaar_item(it, "", surl, out, seen)
-        if len(out) >= MAX_CANDIDATES_PER_REGISTRY:
-            return out
-
-    # 2. persistent-cursor catalogue sweep
     sw = _sweep_state(store, capability)
-    total = int(sw.get("catalogue_total") or 0)
-    cursor = int(sw.get("cursor") or 0)
-    if total and cursor >= total:            # sweep complete OR shrank: reset
-        cursor = 0
-    pages = 0
-    while pages < BAZAAR_PAGES_PER_CYCLE:
+    cap = MAX_CANDIDATES_PER_REGISTRY
+    if sw["cursor"] == 0:
+        sw.update(coverage=0.0, change_observed=False)
+
+    # Search first. Repeatedly returning the same top five used to strand
+    # every catalogue match. Rotate through the bounded search hits and
+    # leave one place open for a catalogue result when search fills up.
+    surl = f"{base}/discovery/search?query={quote(capability)}&limit=20"
+    sdoc, reason = fetch(surl, max_bytes=MAX_REGISTRY_BYTES)
+    hits: list[dict] = []
+    seen: set = set()
+    resources = sdoc.get("resources") if isinstance(sdoc, dict) else None
+    sw["search_ok"] = reason == "ok" and isinstance(resources, list)
+    if sw["search_ok"]:
+        for item in resources[:20]:
+            _match_bazaar_item(item, "", surl, hits, seen)
+    if len(hits) >= cap:
+        shift = sw["search_cursor"] % len(hits)
+        hits = hits[shift:] + hits[:shift]
+    out = hits[:cap - 1]
+    seen = {row["endpoint"] for row in out}
+    returned_search = len(out)
+    budget = 1 if len(hits) >= cap else BAZAAR_PAGES_PER_CYCLE
+
+    for _ in range(budget):
         url = (f"{base}/discovery/resources"
-               f"?limit={BAZAAR_PAGE_SIZE}&offset={cursor}")
-        doc, _r = fetch(url, max_bytes=MAX_REGISTRY_BYTES)
-        items = (doc or {}).get("items") or (doc or {}).get("resources") or []
-        total = int(((doc or {}).get("pagination") or {}).get("total")
-                    or total)
-        if cursor > max(total, 0):           # expired/out-of-range cursor
-            cursor = 0
-            continue
-        pages += 1
-        sw["pages_scanned"] = int(sw.get("pages_scanned") or 0) + 1
-        for it in items:
-            _match_bazaar_item(it, needle, url, out, seen)
-        cursor += BAZAAR_PAGE_SIZE
-        if not items or len(items) < BAZAAR_PAGE_SIZE or (
-                total and cursor >= total):
-            # reached the end of the catalogue → sweep complete, restart next
-            sw["last_complete_sweep_at"] = _now_iso()
-            cursor = 0
+               f"?limit={sw['limit']}&offset={sw['offset']}")
+        doc, reason = fetch(url, max_bytes=MAX_REGISTRY_BYTES)
+        if reason != "ok":
+            bazaar.failed(sw, reason)
             break
-        if len(out) >= MAX_CANDIDATES_PER_REGISTRY:
+        page = bazaar.inspect(sw, doc)
+        if page is None:
             break
-    sw["cursor"] = cursor
-    sw["catalogue_total"] = total
-    sw["candidates_found"] = int(sw.get("candidates_found") or 0) + len(out)
-    sw["coverage"] = round(min(1.0, (sw["pages_scanned"] * BAZAAR_PAGE_SIZE)
-                               / total), 4) if total else 0.0
-    return out[:MAX_CANDIDATES_PER_REGISTRY]
+        rows, used, total = page
+        while used < len(rows) and len(out) < cap:
+            _match_bazaar_item(rows[used], needle, url, out, seen)
+            used += 1
+        if bazaar.advance(sw, rows, used, total, _now_iso()) or len(out) == cap:
+            break
+
+    if len(out) < cap and len(hits) >= cap:
+        out.append(hits[cap - 1])
+        returned_search += 1
+    if hits:
+        sw["search_cursor"] = ((sw["search_cursor"] + returned_search) % len(hits)
+                               if len(hits) >= cap else 0)
+    sw["candidates_found"] += len(out)
+    return out
 
 
 def adapter_erc8004(capability: str, fetch: Callable) -> list[dict]:
@@ -954,7 +953,10 @@ def run_scout(store: Any, fetch: Callable = safe_fetch_json,
                 summary["deadline_hit"] = True
                 break
             try:
-                cands = adapter(cap, fetch)[:MAX_CANDIDATES_PER_REGISTRY]
+                if adapter is adapter_x402_bazaar:
+                    cands = adapter(cap, fetch, store=store)
+                else:
+                    cands = adapter(cap, fetch)[:MAX_CANDIDATES_PER_REGISTRY]
             except Exception as e:  # noqa: BLE001
                 summary["adapters_failed"].append(
                     {"adapter": name, "capability": cap,
@@ -964,9 +966,22 @@ def run_scout(store: Any, fetch: Callable = safe_fetch_json,
                     reason=f"{type(e).__name__}")
                 continue
             a = summary["adapters"][name]
-            if a["status"] != "failed":
+            if a["status"] not in ("failed", "partial"):
                 a.update(status="ran", ok=True)
                 a.pop("reason", None)
+            if adapter is adapter_x402_bazaar:
+                progress = bazaar_sweep_stats(store, cap)
+                state = progress["scan_state"]
+                a.setdefault("catalogue", []).append({
+                    "capability": cap, "state": state,
+                    "search_ok": progress["search_ok"],
+                    "change_observed": progress["change_observed"],
+                    "offset_fraction": progress["coverage"],
+                    "snapshot_verified": False,
+                })
+                if (a["status"] != "failed" and
+                        (not progress["search_ok"] or state in ("invalid_page", "fetch_failed"))):
+                    a.update(status="partial", ok=False, reason="incomplete_discovery")
             a["candidates"] += len(cands)
             for cand in cands:
                 cand["capability"] = cap

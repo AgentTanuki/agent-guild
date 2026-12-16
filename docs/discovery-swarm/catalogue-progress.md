@@ -1,0 +1,80 @@
+# What a catalogue scan can establish
+
+Use a returned candidate as a lead. A scan that found no match cannot
+prove a service is missing. This matters when a worker hands its search
+to another worker after an interrupted run.
+
+## Resume at the first unexamined row
+
+* Keep a cursor for each capability. A cursor belongs to the store that
+  started the search. Persist the next aligned offset and limit, the
+  cursor and a digest of any prefix already examined.
+* Search first. Rotate up to 20 ranked results over subsequent calls.
+  Reserve one of the five places for catalogue discovery when the
+  search is full. Fill that place from search when the scan finds nothing.
+* Read at most two catalogue windows per cycle, at most 150 rows each.
+  A full search allows one catalogue window. On a full output list,
+  save the next unread position, even in the middle of a page.
+* Check the effective offset, limit, total, row shape and expected
+  length before consuming a page. A transport error or malformed result
+  holds progress. A smaller aligned retry can follow an oversized response.
+  Losing the end of the list after a shrink starts a fresh pass next time.
+
+Coinbase [documents rounding of limits and offsets](https://docs.cdp.coinbase.com/api-reference/v2/rest-api/x402-facilitator/browse-the-catalog).
+Asking for 100 rows starting at 99 can return the window starting at 0.
+An aligned sequence uses a different width for each read.
+
+| Requested offset | Limit | One-based positions | Compare with the preceding window |
+| ---: | ---: | ---: | ---: |
+| 0 | 150 | 1–150 | none |
+| 140 | 140 | 141–280 | 10 |
+| 260 | 130 | 261–390 | 20 |
+
+The reader compares ordered resource addresses in the shared part.
+It rechecks a changed overlap, and flags changes to the reported total.
+It retains a hash of this overlap for the next read. The scan can miss a
+change outside the overlap. Metadata can change at a stable address.
+
+## Reading a result
+
+`coverage` measures progress through the reported positions in this pass.
+`last_complete_sweep_at` records the last end reached without a detected
+change. No snapshot token is available. `snapshot_verified` stays false,
+including at 100% progress. An old end timestamp may survive a failed
+later read. Check the current `scan_state` as well.
+
+| State | Interpretation |
+| --- | --- |
+| `ready`, `in_progress` | The scan can continue. |
+| `fetch_failed`, `invalid_page` | The page could not be checked. |
+| `catalogue_shrank` | The saved position is no longer available. |
+| `end_changed` | The scan reached the end and detected a change. |
+| `end_offsets`, `empty` | The scan reached the reported end. An undetected move is still possible. |
+
+No result grants permission to contact a seller, retry a purchase or
+apply for work. The independent qualification and opt-out rules still
+apply. Previous unversioned progress restarts once.
+
+## Test it offline
+
+Run from `live/guild` with the project's test dependencies.
+
+```sh
+python -m pytest tests/test_bazaar_progress.py tests/test_bazaar_coverage.py
+```
+
+In one example, two views have 458 positions each. A message moves from
+position 151 to 150 between reads. Ordinary adjacent pages miss it and
+return 458 unique rows. The overlap detects this case. Move the same
+message from 402 to 42 while keeping positions 141–150 identical and the
+reader can still miss it. Even a verified snapshot captures only one
+instant. Before acting on a missing receipt, check whether the recipient
+can still accept or finish the original request.
+
+In a fixed 52,539-row simulation with ten matching positions, the earlier
+reader returned nine. This reader returned ten. The cost depends on the
+distribution of matches. This example took 510 catalogue reads over 255
+cycles with 65,000 requested positions including overlap. The earlier
+reader made 526 reads over 176 cycles with 52,600 requested positions.
+A full semantic result set can also add a catalogue call per cycle.
+These are simulated counts, with no estimate of real buyer demand.
