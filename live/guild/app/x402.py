@@ -510,7 +510,9 @@ def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
             "Use GET /search to rank agents before delegation. "
             "Choose the capability required by your task; "
             "the bare /search URL is non-executable discovery only. "
-            "Probe each exact resource without payment. Its "
+            "To check prices only, send HEAD to each exact resource or "
+            "the current evidence URL. Never send credentials on HEAD. "
+            "For a purchase, send the exact GET without payment. Its "
             "HTTP 402 and "
             "PAYMENT-REQUIRED header are authoritative for the current price, "
             "Base-mainnet USDC recipient, method, input schema and output "
@@ -524,6 +526,20 @@ def discovery_document(resources: list["PaidRequest"]) -> dict[str, Any]:
             "new request-bound quote. OpenAPI and the MCP server card describe "
             "routes and tools; they are not the exact-body authority."
         ),
+        "price_discovery": {
+            "method": "HEAD",
+            "targets": ["resources", "version_bound_products.signed_watchlist"],
+            "credentials": False,
+            "executes": False,
+            "authorizes_payment": False,
+            "quote_header": PAYMENT_REQUIRED_HEADER,
+            "quoted_method": "GET",
+            "require": {"status": 402, "discovery_only": True, "executable": False},
+            "flags_pointer": "/extensions/agent-guild-discovery/info",
+            "empty_search": {"status": 200, "cost_credits": 0},
+            "stale_version": {"status": 409, "refresh": "/flags/preview"},
+            "next": "Request a fresh unpaid GET before any purchase decision.",
+        },
         "version_bound_products": {
             "signed_watchlist": {
                 "preview": {"method": "GET", "url": public_host() + "/flags/preview"},

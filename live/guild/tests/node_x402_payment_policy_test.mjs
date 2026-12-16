@@ -149,6 +149,33 @@ const hook = createAgentGuildX402PaymentPolicy({
 assert.equal(await hook(context), undefined);
 assert.equal(paidCalls, 1);
 
+// An unpaid health check must never purchase even the policy decision.
+// A damaged marker still indicates discovery. The billable method inside
+// a HEAD quote can quite correctly say GET.
+let discoveryCalls = 0;
+const unexpected = async () => { discoveryCalls++; throw Error("unexpected I/O"); };
+const quoteGuard = createAgentGuildX402PaymentPolicy({
+  meteredFetch: () => unexpected(), fetchImpl: unexpected,
+});
+for (const fields of [
+  { extensions: { "agent-guild-discovery": {
+    info: { discovery_only: true, executable: false },
+  }, bazaar: { info: { input: { method: "GET" } } } } },
+  { extensions: { "agent-guild-discovery": null } },
+  { error: "discovery_only: Do not pay this non-executable quote." },
+  { error: "  DISCOVERY_ONLY: stale" },
+  { discovery_only: true },
+  { executable: false },
+  { extensions: { bazaar: { info: { input: { method: "HEAD" } } } } },
+]) {
+  const declined = await quoteGuard({
+    ...context, paymentRequired: { ...context.paymentRequired, ...fields },
+  });
+  assert.equal(declined.abort, true);
+  assert.match(declined.reason, /discovery quote/);
+}
+assert.equal(discoveryCalls, 0);
+
 let mandateCalls = 0;
 const mandateSigner = {
   address: buyerAddress,

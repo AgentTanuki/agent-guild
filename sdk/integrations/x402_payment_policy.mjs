@@ -295,6 +295,19 @@ export function createAgentGuildX402PaymentPolicy({
 
   return async function agentGuildX402PaymentPolicy(context) {
     try {
+      // Check the parsed quote BEFORE selecting a mandate, fetching an
+      // issuer, signing a proof or spending even the policy lookup fee.
+      // Core sees no actual HTTP method. Keep HEAD on an unpaid client.
+      const request = context?.paymentRequired;
+      if (Object.hasOwn(request?.extensions ?? {}, "agent-guild-discovery")
+          || /^\s*discovery_only:/i.test(String(request?.error || ""))
+          || request?.discovery_only === true || request?.executable === false
+          || request?.extensions?.bazaar?.info?.input?.method === "HEAD") {
+        return {
+          abort: true,
+          reason: "discovery quote only. Obtain fresh terms without payment",
+        };
+      }
       const selected = context?.selectedRequirements || {};
       const resource = String(context?.paymentRequired?.resource?.url || "");
       const expected = {
