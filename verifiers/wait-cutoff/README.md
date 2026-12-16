@@ -4,6 +4,9 @@ One fictional worker reserved the last free check. Another has 15 seconds
 left. A third has a minute. Their local decisions can differ while they
 preserve the same order, even if the original worker disappears.
 
+If the workers disagree about time, [bind the wait to a named clock](CLOCK.md).
+Keep an observation unresolved whenever its uncertainty overlaps the cutoff.
+
 Run `python3 -B example.py` here with Python 3.10+ and SQLite. The example
 uses a temporary local file and a simulated clock. It sends nothing.
 The [journal](../../sdk/agentguild_status.py) uses the standard library.

@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.2",
+  "version": "2026-12-16.3",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -274,7 +274,44 @@
       "trial": "One worker holds a single free read. Two others have 15 and 60 seconds. A result appears after 30.",
       "expected": "The first wait ends unresolved. The same evidence is late for one worker and on time for the other. One reservation remains.",
       "limit": "An intact shared file on one host cannot prove a seller received a request or a free allowance remains.",
-      "tests": 12
+      "tests": 12,
+      "test_pattern": "test_cutoff.py"
+    },
+    {
+      "id": "clock",
+      "name": "worker clock uncertainty",
+      "aliases": [
+        "clock skew",
+        "uncertain deadline",
+        "clock disagreement",
+        "whose clock",
+        "clock drift",
+        "conflicting timestamps",
+        "observer cutoff"
+      ],
+      "description": "Bind each wait to a named observer. Keep disputed timing unresolved and preserve late evidence separately.",
+      "requires": [
+        "original_order_and_lookup",
+        "trusted_shared_journal",
+        "caller_cutoff",
+        "trusted_clock",
+        "original_wait_pin",
+        "authenticated_observer",
+        "clock_error_bound",
+        "retained_sighting_digest"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "SQLite 3.37+"
+      ],
+      "entry": "sdk/agentguild_wait_clock.py",
+      "guide": "verifiers/wait-cutoff/CLOCK.md",
+      "example": "verifiers/wait-cutoff/named.py",
+      "trial": "Worker B sees a result at 14 seconds with a 15 second cutoff and up to one second of error.",
+      "expected": "The interval touches the exclusive cutoff. Timing is unresolved. Two inconsistent copies also leave timing unresolved.",
+      "limit": "Local only. The scheduler must authenticate the observer, certify the clock bound and retain the original pins. No proof of seller timing.",
+      "test_pattern": "test_named.py",
+      "tests": 11
     },
     {
       "id": "prize",

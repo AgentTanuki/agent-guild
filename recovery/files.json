@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 4445,
-      "sha256": "a1de0bec0d29cb9714afac7f399d58ed4945250a12ecdb2caea0b01756a29795"
+      "bytes": 4661,
+      "sha256": "9f864677d7b3585a812a2bd82abaa1d87484e47ebb3deddadb584130cccac46f"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 10889,
-      "sha256": "dca8a36c31f3f07cffbb4a7d83e1ff4c19cd2aca25aa25f775bdec12f79f0639"
+      "bytes": 12315,
+      "sha256": "ce4e1bf116f71bd8f5349b00e650de423a62d8981c7ab4ada68f3292b74e8c93"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 4411,
-      "sha256": "542a0be289e90a1b38e3482d777203db37d01b82ee0429fc7aebcbaa100acafd"
+      "sha256": "0e50f82da667d7c95dfb502e7227973e8865bebb90b7d2e27facfd749fbbf8b3"
     },
     {
       "path": "recovery/verify.py",
@@ -127,6 +127,13 @@
       "bytes": 13615,
       "sha256": "836e0c2fc45225674b36a389b3edfb6534819618d07b1ccd3fdd7802d87f3ca3",
       "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    },
+    {
+      "path": "sdk/agentguild_wait_clock.py",
+      "case": "clock",
+      "bytes": 6020,
+      "sha256": "b0526f3f06da797b4c868edd70c6a10f660a71be0b92196e85d72c46a521c8f1",
+      "source_commit": "531ec1007c29b06716413d66b036462dc267cd12"
     },
     {
       "path": "sdk/integrations/quillet_match.py",
@@ -546,11 +553,17 @@
       "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
     },
     {
+      "path": "verifiers/wait-cutoff/CLOCK.md",
+      "case": "clock",
+      "bytes": 3994,
+      "sha256": "c02f0755542741f4378ce7d76b8ce860904440c69095c1d6d6f511e963436ce3",
+      "source_commit": "531ec1007c29b06716413d66b036462dc267cd12"
+    },
+    {
       "path": "verifiers/wait-cutoff/README.md",
       "case": "wait",
-      "bytes": 2465,
-      "sha256": "5d0ab7260315264585dc2f986e405756f0c886135481a01fc4293062a355fefe",
-      "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
+      "bytes": 2623,
+      "sha256": "69a0404ab40c85925e12967e45eb2237bf98db047918730825fc6316f6ff4ec6"
     },
     {
       "path": "verifiers/wait-cutoff/example.py",
@@ -560,11 +573,25 @@
       "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
     },
     {
+      "path": "verifiers/wait-cutoff/named.py",
+      "case": "clock",
+      "bytes": 3094,
+      "sha256": "39e583ed13f395696514d059d5422c5b9e4c3587dea46904680b1e3a5ffeae23",
+      "source_commit": "531ec1007c29b06716413d66b036462dc267cd12"
+    },
+    {
       "path": "verifiers/wait-cutoff/test_cutoff.py",
       "case": "wait",
       "bytes": 5726,
       "sha256": "eb6fefd6a7aa69e385759fdc8ad969008d7ffb776908c1483c1a241b337bd981",
       "source_commit": "db0c8919e62f4f7fc0596cbbb5a05617e21958a9"
+    },
+    {
+      "path": "verifiers/wait-cutoff/test_named.py",
+      "case": "clock",
+      "bytes": 7452,
+      "sha256": "d97615a824037bcdea6fc8c2f5c185262fb5b04938487426e74fc96b23494be7",
+      "source_commit": "531ec1007c29b06716413d66b036462dc267cd12"
     }
   ]
 }
