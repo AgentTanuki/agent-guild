@@ -65,16 +65,24 @@ class StatusJournal:
     def __init__(self, path, identity):
         if type(identity) is not str or len(identity) != 64:
             raise Hold("pinned journal identity required")
-        self.uri = Path(path).absolute().as_uri() + "?mode=rw"
+        location = Path(path).absolute().as_uri()
+        self.uri = location + "?mode=rw"
+        self._read_uri = location + "?mode=ro"
         self.identity = identity
 
     @contextmanager
-    def _transaction(self):
+    def _transaction(self, *, read_only=False, no_wait=False):
+        uri = self._read_uri if read_only else self.uri
+        options = {"timeout": 0} if no_wait else {}
         try:
-            with closing(sqlite3.connect(self.uri, uri=True)) as db, db:
+            with closing(sqlite3.connect(uri, uri=True, **options)) as db, db:
                 db.row_factory = sqlite3.Row
-                db.execute("PRAGMA synchronous=FULL")
-                db.execute("BEGIN IMMEDIATE")
+                if read_only:
+                    # Pin identity and row to one snapshot without reserving the writer.
+                    db.execute("BEGIN")
+                else:
+                    db.execute("PRAGMA synchronous=FULL")
+                    db.execute("BEGIN IMMEDIATE")
                 ids = db.execute("SELECT identity FROM status_journal").fetchall()
                 if len(ids) != 1 or ids[0][0] != self.identity:
                     raise Hold("different journal")
@@ -152,8 +160,8 @@ class StatusJournal:
                        (state, now, eligible if state == "waiting" else 0, row["intent"]))
 
     def inspect(self, intent, lookup):
-        """Snapshot for other workers. Only an atomic claim consumes a slot."""
-        with self._transaction() as db:
+        """Last committed snapshot. It can be stale. A fresh claim is still required."""
+        with self._transaction(read_only=True) as db:
             now = _now()
             row = self._row(db, intent, lookup, now)
             state = row["state"]
@@ -163,3 +171,45 @@ class StatusJournal:
                     "deadline": _second(row["deadline"]),
                     "next_check_at": _second(row["eligible"]) if state == "waiting" else None,
                     "authorizes_payment": False, "authorizes_replay": False}
+
+    def wait_plan(self, intent, lookup, *, stop_at):
+        """Read a local snapshot and bound this wait. Never grants a remote read.
+
+        stop_at is an absolute, exclusive UTC second. Keep the same value on
+        handoff. The shared plan can shorten it. No lease, changes or sleeping.
+        Nanosecond values use decimal strings so JSON readers do not round them.
+        """
+        limit = _integer(stop_at, 1, 2**32 - 1) * _NS
+        with self._transaction(read_only=True, no_wait=True) as db:
+            started = _now()
+            row = self._row(db, intent, lookup, started)
+        # Reading the snapshot itself can cross the boundary. A timestamp in
+        # the row is neither the commit time nor when a caller saw the result.
+        now = _now()
+        if now < started:
+            raise Hold("clock moved backwards")
+        state = row["state"]
+        if state not in ("in_flight", "waiting", "deadline", "limit_reached", *_TERMINAL):
+            raise Hold("unknown status")
+        cutoff = min(limit, row["deadline"])
+        eligible = row["eligible"]
+        review = None
+        decision = "stop_unresolved"
+        if state == "verified_result":
+            decision = "result_seen" if now < cutoff else "result_seen_after_cutoff"
+        elif now < cutoff:
+            if state == "in_flight":
+                decision = "wait_for_local_record"
+            elif state == "waiting" and eligible < cutoff and row["reads"] < row["max_reads"]:
+                if now < eligible:
+                    decision = "wait_to_review"
+                    review = str(eligible)
+                else:
+                    decision = "review_free_terms"
+        return {
+            "decision": decision, "local_state": state,
+            "reserved_reads": row["reads"], "read_limit": row["max_reads"],
+            "cutoff": cutoff // _NS, "observed_ns": str(now),
+            "recorded_ns": str(row["changed"]), "review_at_ns": review,
+            "authorizes_read": False, "authorizes_payment": False, "authorizes_replay": False,
+        }
