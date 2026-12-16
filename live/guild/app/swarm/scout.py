@@ -529,7 +529,11 @@ def adapter_x402_bazaar(capability: str, fetch: Callable,
     returned_search = len(out)
     budget = 1 if len(hits) >= cap else BAZAAR_PAGES_PER_CYCLE
 
-    for _ in range(budget):
+    remaining = bazaar.ROW_BUDGET
+    for request in range(budget):
+        remaining -= sw["limit"]
+        if request + 1 == budget:
+            remaining = 0
         url = (f"{base}/discovery/resources"
                f"?limit={sw['limit']}&offset={sw['offset']}")
         doc, reason = fetch(url, max_bytes=MAX_REGISTRY_BYTES)
@@ -543,7 +547,7 @@ def adapter_x402_bazaar(capability: str, fetch: Callable,
         while used < len(rows) and len(out) < cap:
             _match_bazaar_item(rows[used], needle, url, out, seen)
             used += 1
-        if bazaar.advance(sw, rows, used, total, _now_iso()) or len(out) == cap:
+        if bazaar.advance(sw, rows, used, total, _now_iso(), remaining, len(out) == cap):
             break
 
     if len(out) < cap and len(hits) >= cap:

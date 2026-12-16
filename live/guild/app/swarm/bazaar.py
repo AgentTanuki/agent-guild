@@ -17,6 +17,7 @@ from typing import Any
 PAGE_SIZE = 150
 MIN_SIZE = 20
 PAGE_BUDGET = 2
+ROW_BUDGET = PAGE_SIZE * PAGE_BUDGET
 VERSION = 2
 
 
@@ -25,7 +26,7 @@ def new_state() -> dict[str, Any]:
                 pages_scanned=0, catalogue_total=0, candidates_found=0,
                 last_complete_sweep_at=None, coverage=0.0, scan_state="ready",
                 coverage_basis="offsets_only", snapshot_verified=False,
-                change_observed=False, max_page=PAGE_SIZE, search_cursor=0)
+                change_observed=False, max_page=ROW_BUDGET, search_cursor=0)
 
 
 def endpoint(item: Any) -> str:
@@ -45,19 +46,31 @@ def digest(items: list) -> str:
     return sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
 
 
-def next_window(start: int, cursor: int, maximum: int) -> tuple[int, int]:
-    """Furthest aligned end that covers at least one previously seen row."""
+def next_window(start: int, cursor: int, maximum: int, remaining: int,
+                full: bool) -> tuple[int, int, bool]:
+    """Pick an aligned overlap. The third field asks for a fresh cycle."""
     windows = []
     for size in range(MIN_SIZE, maximum + 1, 10):
         offset = cursor // size * size
         if start <= offset < cursor:
-            windows.append((offset + size, offset, size))
+            # Prefer at least three fresh rows for each row reread. If
+            # another call this cycle would mostly overlap, wait instead.
+            repeated = cursor - offset
+            fresh = size - repeated
+            windows.append((fresh - 3 * repeated, fresh, offset, size))
     if windows:
-        _, offset, size = max(windows)
-        return offset, size
+        if full:
+            # Dense results may consume just a few rows before hitting
+            # the candidate cap. Re-read a small piece of this page.
+            _, _, offset, size = min(windows, key=lambda x: x[3])
+            return offset, size, True
+        affordable = [w for w in windows if w[3] <= remaining and w[0] >= 0]
+        _, _, offset, size = max(affordable or windows)
+        return offset, size, not affordable
     # Some boundaries have no overlap within the previous window. The
     # preceding full page's width always divides this cursor.
-    return cursor, max(n for n in range(MIN_SIZE, maximum + 1, 10) if cursor % n == 0)
+    size = max(n for n in range(MIN_SIZE, maximum + 1, 10) if cursor % n == 0)
+    return cursor, size, size > remaining
 
 
 def failed(state: dict, reason: str) -> None:
@@ -100,7 +113,7 @@ def inspect(state: dict, doc: Any) -> tuple[list, int, int] | None:
     if cursor and cursor >= total:
         # A shrinking catalogue can strand a checkpoint at or past its new
         # end. This is an interrupted pass. Start again on the next cycle.
-        state.update(cursor=0, offset=0, limit=state["max_page"], prefix=None,
+        state.update(cursor=0, offset=0, limit=min(PAGE_SIZE, state["max_page"]), prefix=None,
                      catalogue_total=total, coverage=0.0, change_observed=True,
                      scan_state="catalogue_shrank")
         return None
@@ -119,7 +132,8 @@ def inspect(state: dict, doc: Any) -> tuple[list, int, int] | None:
     return rows, skip, total
 
 
-def advance(state: dict, rows: list, used: int, total: int, now: str) -> bool:
+def advance(state: dict, rows: list, used: int, total: int, now: str,
+            remaining: int, full: bool) -> bool:
     """Commit only positions actually examined. True means stop this cycle."""
     start = state["offset"]
     cursor = start + used
@@ -131,15 +145,10 @@ def advance(state: dict, rows: list, used: int, total: int, now: str) -> bool:
         else:
             state["scan_state"] = "end_offsets" if total else "empty"
             state["last_complete_sweep_at"] = now
-        state.update(cursor=0, offset=0, limit=state["max_page"], prefix=None)
+        state.update(cursor=0, offset=0, limit=min(PAGE_SIZE, state["max_page"]), prefix=None)
         return True
-    if used < len(rows):
-        # Output is full midway through this page. Re-read this exact
-        # aligned window on the next pass and compare the examined prefix.
-        offset, size = start, state["limit"]
-    else:
-        offset, size = next_window(start, cursor, state["max_page"])
+    offset, size, wait = next_window(start, cursor, state["max_page"], remaining, full)
     state.update(cursor=cursor, offset=offset, limit=size,
                  prefix=digest(rows[offset-start:used]) if offset < cursor else None,
                  scan_state="in_progress")
-    return False
+    return wait or full

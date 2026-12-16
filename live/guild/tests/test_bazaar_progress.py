@@ -31,7 +31,7 @@ class Catalogue:
         assert path.path.endswith("/resources")
         q = parse_qs(path.query)
         start, width = (int(q[k][0]) for k in ("offset", "limit"))
-        assert 20 <= width <= 150 and not width % 10 and not start % width
+        assert 20 <= width <= 300 and not width % 10 and not start % width
         self.requests.append((start, width))
         if len(self.requests) in self.errors:
             return self.errors[len(self.requests)]
@@ -225,3 +225,90 @@ def test_runner_passes_its_store_and_reports_incomplete_reads(monkeypatch):
     assert report["status"] == "partial" and report["ok"] is False
     assert report["catalogue"][0]["state"] == "fetch_failed"
     assert c.stats["scan_state"] == "fetch_failed"
+
+
+@pytest.mark.parametrize(("n", "stride"), [
+    (1, 1), (5, 1), (6, 1), (19, 1), (20, 1), (21, 2), (39, 2), (40, 2),
+    (41, 3), (51, 7), (60, 3), (100, 1), (148, 5), (149, 1), (150, 1),
+    (151, 2), (278, 3), (279, 7), (280, 5), (281, 2), (300, 10), (301, 29),
+    (459, 1), (459, 2), (512, 97), (2051, 107), (3200, 31), (10311, 997),
+])
+def test_fresh_and_dense_pages_preserve_every_matching_row_across_restarts(n, stride):
+    targets = list(range(1, n + 1, stride))
+    c = Catalogue(n, matches=targets)
+    found = []
+    for _ in range(n + 1):
+        found.extend(c.visit())
+        if c.stats["last_complete_sweep_at"]:
+            break
+    assert found == list(map(str, targets))
+    assert c.stats["last_complete_sweep_at"] and not c.stats["change_observed"]
+
+
+def test_capacity_immediately_before_and_after_boundary():
+    c = Catalogue(350, matches=[10, 20, 30, 40, 150, 151, 152, 153, 154, 155, 156, 350])
+    assert c.visit() == ["10", "20", "30", "40", "150"]
+    assert c.stats["cursor"] == 150
+    assert c.visit() == ["151", "152", "153", "154", "155"]
+    assert c.stats["cursor"] == 155
+    assert c.visit() == ["156"]
+    assert c.stats["cursor"] == 300
+    assert c.visit() == ["350"]
+    assert c.stats["last_complete_sweep_at"]
+
+
+def test_unexpected_discovery_body_uses_catalogue_without_echoing_bad_fields():
+    c = Catalogue(2, matches=[1])
+    fetch = c.fetch
+    def bad_search(url, **kwargs):
+        if "/search?" in url:
+            return {"resources": {"error": "not a resource list"}}, "ok"
+        return fetch(url, **kwargs)
+    c.fetch = bad_search
+    assert c.visit() == ["1"]
+    assert not c.stats["search_ok"]
+    assert "resource list" not in json.dumps(c.stats)
+
+
+def test_changed_page_during_a_partial_read_is_rechecked():
+    c = Catalogue(12, matches=range(1, 13))
+    assert c.visit() == list("12345")
+    c.items[1] = service("new", True)
+    assert "new" in c.visit()
+    assert c.stats["change_observed"]
+    assert c.visit() == ["6", "7", "8", "9", "10"]
+    assert c.visit() == ["11", "12"]
+    assert c.stats["scan_state"] == "end_changed"
+
+
+def test_search_and_catalogue_dedupe_by_resource_within_one_call():
+    c = Catalogue(10, matches=range(1, 11), search=[1, 2, 3, 4, 5, 5])
+    assert c.visit() == ["1", "2", "3", "4", "5"]
+    assert c.stats["cursor"] == 5
+    assert c.visit() == ["5", "1", "2", "3", "6"]
+
+
+def test_last_good_walk_distinguished_from_current_failure():
+    c = Catalogue(10)
+    c.visit()
+    old = c.stats["last_complete_sweep_at"]
+    c.errors[2] = None, "deadline"
+    c.visit()
+    assert c.stats["scan_state"] == "fetch_failed"
+    assert c.stats["coverage"] == 0
+    assert old and old == c.stats["last_complete_sweep_at"]
+
+
+def test_large_response_does_not_bypass_read_limits():
+    c = Catalogue(1800, matches=[151, 281, 521, 720, 880, 1800])
+    hits = c.visit()
+    c.errors[3] = None, "oversized_response"
+    assert c.visit() == []
+    assert c.stats["cursor"] == 280
+    assert c.stats["max_page"] < 270
+    for _ in range(30):
+        hits.extend(c.visit())
+        if c.stats["scan_state"] in ("end_changed", "end_offsets"):
+            break
+    assert {"151", "281", "521", "720", "880", "1800"}.issubset(hits)
+    assert c.stats["scan_state"] == "end_changed"

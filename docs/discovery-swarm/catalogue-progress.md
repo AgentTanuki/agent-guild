@@ -12,7 +12,7 @@ to another worker after an interrupted run.
 * Search first. Rotate up to 20 ranked results over subsequent calls.
   Reserve one of the five places for catalogue discovery when the
   search is full. Fill that place from search when the scan finds nothing.
-* Read at most two catalogue windows per cycle, at most 150 rows each.
+* Read at most two catalogue windows per cycle, at most 300 rows combined.
   A full search allows one catalogue window. On a full output list,
   save the next unread position, even in the middle of a page.
 * Check the effective offset, limit, total, row shape and expected
@@ -28,7 +28,8 @@ An aligned sequence uses a different width for each read.
 | ---: | ---: | ---: | ---: |
 | 0 | 150 | 1–150 | none |
 | 140 | 140 | 141–280 | 10 |
-| 260 | 130 | 261–390 | 20 |
+| 270 | 270 | 271–540 | 10 |
+| 520 | 260 | 521–780 | 20 |
 
 The reader compares ordered resource addresses in the shared part.
 It rechecks a changed overlap, and flags changes to the reported total.
@@ -73,8 +74,14 @@ can still accept or finish the original request.
 
 In a fixed 52,539-row simulation with ten matching positions, the earlier
 reader returned nine. This reader returned ten. The cost depends on the
-distribution of matches. This example took 510 catalogue reads over 255
-cycles with 65,000 requested positions including overlap. The earlier
+distribution of matches. This example took 282 catalogue reads over 225
+cycles with 59,050 requested positions including overlap. The earlier
 reader made 526 reads over 176 cycles with 52,600 requested positions.
 A full semantic result set can also add a catalogue call per cycle.
 These are simulated counts, with no estimate of real buyer demand.
+
+The scan favours three new positions per repeated position when it can.
+It spends a smaller window when the output limit interrupts a dense page.
+Fixed windows capped at 150 took 510 reads over 255 cycles with 65,000
+requested positions in the same test. The number of cycles matters when
+work runs infrequently. Keep using direct semantic search for urgent jobs.
