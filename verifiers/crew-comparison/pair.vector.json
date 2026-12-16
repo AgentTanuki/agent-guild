@@ -1,0 +1,31 @@
+{
+  "job_digest": "8cf0c72e531a5b96fff3b1e49086675e9f674df78e6d8687a26e071d5b5cdc54",
+  "csv_sha256": "558d3dc008aebe1fca35f0c6cfaef9598d9a81c338db493284d6648f674c5504",
+  "scoped": "91b2ebb6c0247e9ee68af1bf4cf6ce6ea8c0a53cfff72b1dcfee420a5fad49c3",
+  "events": [
+    {
+      "role": "worker",
+      "at": 11,
+      "commitment": "60589916a9e4715d47bd3301a30ed88d085644a4136461a6f11167c0a0d6e582"
+    },
+    {
+      "role": "verifier",
+      "at": 19,
+      "commitment": "e7f10e1ed327e7dbe5722b7fd95b8b54deac7d52cc3c2f2dabafda7b0590cc76"
+    },
+    {
+      "role": "verifier",
+      "at": 20,
+      "pair": "ecf12a58e37b46a15940a3d2138d73d3bce0c73f53f0b03e3e4075832010c039",
+      "salt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "rows": "f9741cd830490e368018f9addc1cf2c76a7b415697238e98d052d778ab43f063"
+    },
+    {
+      "role": "worker",
+      "at": 29,
+      "pair": "ecf12a58e37b46a15940a3d2138d73d3bce0c73f53f0b03e3e4075832010c039",
+      "salt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rows": "f9741cd830490e368018f9addc1cf2c76a7b415697238e98d052d778ab43f063"
+    }
+  ]
+}
