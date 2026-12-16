@@ -86,6 +86,35 @@ precautions apply. No new payment or order is authorised by a decision.
 durable journal per host. It limits outstanding and total reads and observes
 the seller's delay even when a different worker resumes the order.
 
+### When a different worker resumes the order
+
+An order includes one free status check. The first worker sent a request
+and lost the response. Its replacement has made no calls. The seller may
+already have counted the request against the order.
+
+Report the unresolved read even if the new worker has its own price quote.
+Use `may_charge` when the allowance is uncertain. Keep every observation
+under the same local purchase number. Here both workers refer to one
+transfer. The second row represents a worker that reports a separately
+verified free quote. An empty counter alone never justifies that label.
+
+```json
+{"attempts":[
+  {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,
+   "delivered":false,"job_lookup":"inconclusive","status_fee":"may_charge"},
+  {"purchase":1,"terms":1,"authorization":1,"settlement":"confirmed","transfer":1,
+   "delivered":false,"job_lookup":"task_id","status_fee":"verified_free"}
+]}
+```
+
+Expect `hold_for_late_result` and `status_read=hold_may_charge`.
+`status_handoff` separates the open lookup, the local journal check and
+the unknown seller count. A missing fee or an empty worker counter cannot
+restore an allowance. Hold calls, replays and payments. Search existing
+local records for the original request, its reply and an authenticated
+record of how the seller counted it. Even a verified free price leaves an
+unresolved earlier lookup on hold.
+
 ### Missing seller task ID
 
 Optionally set `job_lookup` to the best available observation from the original

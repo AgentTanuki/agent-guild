@@ -123,17 +123,19 @@ def _decide(rows, reused):
     # Omitting the field preserves v1 decisions, subject to the local checks.
     fees = {r.status_fee for r in rows}
     status_read = None
+    late = follow_up == "hold_for_late_result"
     if (not alerts and not any(r.delivered for r in rows) and fees != {"unspecified"}
-            and follow_up not in {"check_original_request", "hold_for_late_result"}):
+            and follow_up != "check_original_request"):
         if "may_charge" in fees:
             status_read = "hold_may_charge"
         elif fees != {"verified_free"}:
             status_read = "hold_unknown_price"
-        elif not lookup.intersection({"task_id", "client_key"}) or "unavailable" in lookup:
-            status_read = "hold_missing_binding"
-        else:
-            status_read = "verify_free_read_locally"
-        if status_read != "verify_free_read_locally":
+        elif not late:
+            if not lookup.intersection({"task_id", "client_key"}) or "unavailable" in lookup:
+                status_read = "hold_missing_binding"
+            else:
+                status_read = "verify_free_read_locally"
+        if not late and status_read != "verify_free_read_locally":
             follow_up = "hold_without_lookup"
     if alerts:
         action = "hold_and_compare_receipts"
@@ -170,6 +172,16 @@ def _decide(rows, reused):
         return result
     if follow_up and not alerts:
         result["delivery_check"] = follow_up
+    # A failed lookup and a fee warning can both be true. Keep the
+    # unresolved delivery decision, even if a successor has a fresh counter
+    # or a verified free price. A price alone never clears a late result.
+    if late and not alerts and fees != {"unspecified"}:
+        result["status_handoff"] = {
+            "open": "previous_lookup_unresolved",
+            "next": "inspect_shared_journal_locally",
+            "uncertainty": "seller_may_have_counted_lookup",
+            "authorizes_status_read": False,
+        }
     if status_read:
         result["status_read"] = status_read
     return result
@@ -234,6 +246,13 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
             "current access. Otherwise hold. Disable automatic payment and redirects. "
             "Coordinate workers, respect Retry-After and stop on a 402 or ambiguous result. "
             "A 200 alone proves neither payment nor delivery.")
+    if any("status_handoff" in d for d in decisions):
+        response["delivery_guidance"]["hold_for_late_result"] = (
+            "Read the shared order journal locally. Preserve the original receipt, request "
+            "and any reply. A send record cannot prove the seller saw a request. A timeout "
+            "cannot prove it did not. If the first check is free per order, a new worker's "
+            "empty counter cannot restore it. Hold status calls, payments and retries. "
+            "Use existing authenticated evidence to reconcile the order and any allowance.")
     if any(checks) or any("job_binding_conflict" in d["alerts"] for d in decisions):
         response["local"]["receiver_handoff"] = x402.handoff_guide()
     if any(kind == "transfer" and len(ids) > 1 for (kind, _), ids in owners.items()):
