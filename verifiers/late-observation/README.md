@@ -53,3 +53,53 @@ They cannot establish who sent anything. Conflicting inputs raise
 The reader cannot book a slot, transfer funds or authorize a refund. For a
 reported transfer back, compare the event and its order binding separately
 using [the private return procedure](../../docs/REFUNDS.md).
+
+## When the timely payment belongs to a different valid booking
+
+The original single-booking reader rejects a receipt for a different order.
+The [order comparison](order_binding.py) accepts a wider ledger. It keeps the
+other receipt available to the worker while correcting only the booking it
+actually belongs to. Run both tests from the repository root.
+
+```sh
+python3 verifiers/late-observation/demo.py
+python3 -m unittest discover -s verifiers/late-observation
+```
+
+In the [extra tests](test_order_binding.py), event 53 is timely, known late,
+and the successor has already booked the slot. Booking 3 is another valid
+order. Only the binding of event 53 changes between the two records.
+
+| Binding from the trusted book | First buyer | Successor | First buyer's remedy |
+| --- | --- | --- | --- |
+| 53 belongs to booking 1 | Paid by cutoff | Preserved | Return due under the example terms |
+| 53 belongs to booking 3 | No confirmed receipt | Preserved | Unresolved |
+| No assignment available | No confirmed receipt | Preserved | Unresolved |
+
+The original notice remains the same in each case. The order book revision
+and comparison fingerprint distinguish the different evidence behind it.
+
+### Two reporting routes
+
+First establish the full event position independently of the order claim.
+Then compare all routes together. Events 44 and 45 have equal amounts. The
+previously closed order 1 owns 44. If order 3 claims 44 the comparison reports
+a closed overlap and adds zero. If it claims 45 before an assignment arrives,
+the comparison sees the transfer and adds zero. With a verified, separately
+pinned assignment of 45 to 3 the additional attributable amount is 1,275
+fictional minor units. Repeating an identical row leaves the result unchanged.
+
+Use a single authenticated scope with a durable, one-to-one mapping from
+event IDs to canonical transfers, including chain, asset, transaction and
+event position. Source aliases for orders and events must remain distinct.
+Use one complete receipt per order and keep all prior closed mappings in the
+book. A legitimate one-to-many allocation needs different rules. Do not
+compare totals across separate runs or add these figures to a ledger.
+
+The caller validates both sources and pins the exact document revision
+independently of any export. Computing a new expected hash from an untrusted
+submission defeats the check. A revision is a change detector. It conveys
+no signature or permission. A conflicting claim holds the affected event and
+any claimed owner with multiple event assignments. Invalid records, including
+contradictory authoritative assignments, raise `ValueError`. Stop on an error.
+This report cannot establish a transfer, close a job or authorize a payment.
