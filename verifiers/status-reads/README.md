@@ -164,3 +164,57 @@ The read begins at 54. Its duration is at most four seconds. Allowing one second
 The pinned provider signs the original ceiling and a separate [completion statement](completion-example.json) with the same authorized Ed25519 key. The latter signs `completion_bytes(terms)` and commits to SHA-256 of the **exact ceiling bytes**, including the first signature. The sample serializes its nested ceiling with `wire` in [completion.py](completion.py). Production peers must keep the received bytes. The worker list is a set of 1–128 distinct SHA-256 identifiers. The revision is a digest of the current immutable contract and operation set, including which deferred operations are allowed. Obtain both from a trusted coordinator independently of the statement.
 
 Supply the last possible settlement in local UTC seconds only when all delays are bounded, including queuing, retries and final billing. Include worst relative drift and rounding through completion in `clock_error`. An advertised validity interval alone gives no such bound. A new operation requires a new revision even at the same price. Use one consistent snapshot, recheck it at each handoff, and reject stale decisions if the revision changes before use. Two workers with different saved states cannot establish freshness with this offline check. Nothing locks the batch or enforces a future price.
+
+## Work queued after signing
+
+**Hold.** A promise to cover a fixed set of operations does not cover new work.
+The earlier ten examples take the revision from the caller. They catch a moved
+revision when given that new value. A caller repeating the old value still
+reaches local verification. The old signature alone says nothing about freshness.
+
+[The signed handoff](../../sdk/agentguild_billing_handoff.py) adds an
+independent coordinator to the two provider signatures. Run the
+[23 fictional cases](handoff-decisions.json) offline with Python and cryptography.
+
+```sh
+python3 verifiers/status-reads/handoff.py
+python3 -m unittest discover -s verifiers/status-reads
+```
+
+1. Before signing, record the contract digest, durable mutation counter and the
+   complete set of deferred operation IDs with their immutable terms digests.
+   Include each operation's parent and permitted effects in its terms. Use an
+   explicit empty list for no deferred work. Unknown inventory means hold.
+   Advance the counter on every change, including removal. Sign the result of
+   `billing_revision` as the provider commitment's `revision_sha256`.
+2. At handoff create an unpredictable, single-use 32-byte challenge in the
+   receiving worker's trusted store. Use lowercase hex. Pin both authorized
+   Ed25519 keys independently. Validate revocations. Check that the coordinator
+   is authorized for this batch and distinct from the provider. The coordinator
+   must compute the current revision and roster itself in one consistent read.
+   Its signed answer covers the challenge, UTC observation time, exact saved
+   commitment bytes by hash, current worker set digest and current revision.
+3. Supply that answer to `compare_handoff` with the independently saved original
+   and locally observed current work. Missing, unsigned, mismatched and late
+   answers hold. The original, signed current and local current revisions must
+   all equal the one in the verified provider commitment. Set a local challenge
+   lifetime of at most 60 seconds. Expiry is exclusive. Protect elapsed time
+   against clock rollback and include both counterparties in the error bound.
+4. Before any use, atomically consume the outstanding challenge and compare the
+   authoritative revision and worker set again under the same transaction or
+   fence as the action. Reject changed state or a consumed challenge. If this
+   cannot be guaranteed, hold. Recheck the private status contract separately.
+   Renew the entire agreement for new work. An estimate cannot replace it.
+
+The [public inputs](handoff-example.json) use disposable keys. Each answer is
+a mutually exclusive outcome of the same fictional challenge. Preserve exact
+wire bytes in real use. These vectors use `wire` from [completion.py](completion.py).
+Only the unchanged and reordered sets advance to local checks. Adding a third
+operation at the same price holds even at counter 7. Adding and removing it
+also holds at counter 9. The test crosses all eight original, signed-current
+and local states in 512 combinations.
+
+A dishonest or stale coordinator, undisclosed work or rollback of every copy
+can defeat an offline observation. The checker cannot consume a challenge,
+lock state or guarantee what is billed later. It grants no read, charge or
+retry permission. All inputs stay local.
