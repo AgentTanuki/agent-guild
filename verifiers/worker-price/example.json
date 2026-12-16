@@ -1,0 +1,354 @@
+{
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "authorizes_status_read": false,
+  "cases": {
+    "both_checked": {
+      "expected_digest_hex": "c28eb9b219d0ba6d9975ffa542133c11cd32e3cd4d5f2d7ed6ceea54ad9c9966",
+      "local_observation": "verified_free",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "verified_free",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    },
+    "clock_margin": {
+      "expected_digest_hex": "c28eb9b219d0ba6d9975ffa542133c11cd32e3cd4d5f2d7ed6ceea54ad9c9966",
+      "local_observation": "verified_free",
+      "now": 1800000029,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "verified_free",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": null
+    },
+    "different_access": {
+      "expected_digest_hex": "c28eb9b219d0ba6d9975ffa542133c11cd32e3cd4d5f2d7ed6ceea54ad9c9966",
+      "local_observation": null,
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "verified_free",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "unknown",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    },
+    "dropped_field": {
+      "expected_digest_hex": "dd56caaea6c6646f354071da1e6c24badd653328f5cd8e5dc2452023b14c52ea",
+      "local_observation": "verified_free",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "may_charge",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": null
+    },
+    "older_parent": {
+      "expected_digest_hex": "e9f2114c7cceab8459802e0c25863daf246a45ec975a2231be5bb96335d2b2e1",
+      "local_observation": "verified_free",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "unknown",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "unknown",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    },
+    "parent_metered": {
+      "expected_digest_hex": "dd56caaea6c6646f354071da1e6c24badd653328f5cd8e5dc2452023b14c52ea",
+      "local_observation": "verified_free",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "may_charge",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "may_charge",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "may_charge",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    },
+    "refund_pending": {
+      "expected_digest_hex": "33e93b8ed22cdc88ece1d192705cfb01b96a32a7e07496127df141338d1f198a",
+      "local_observation": "verified_free",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "refund_state": "wallet_pending",
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "verified_free",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "refund_state": "wallet_pending",
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "refund_state": "wallet_pending",
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    },
+    "worker_metered": {
+      "expected_digest_hex": "c28eb9b219d0ba6d9975ffa542133c11cd32e3cd4d5f2d7ed6ceea54ad9c9966",
+      "local_observation": "may_charge",
+      "now": 1800000025,
+      "original": {
+        "authorization": 1,
+        "delivered": false,
+        "job_lookup": "client_key",
+        "purchase": 1,
+        "response_state": "accepted_pending",
+        "settlement": "confirmed",
+        "status_fee": "verified_free",
+        "terms": 1,
+        "transfer": 1
+      },
+      "received": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "verified_free",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      },
+      "to_reconcile": {
+        "attempts": [
+          {
+            "authorization": 1,
+            "delivered": false,
+            "job_lookup": "client_key",
+            "purchase": 1,
+            "response_state": "accepted_pending",
+            "settlement": "confirmed",
+            "status_fee": "may_charge",
+            "terms": 1,
+            "transfer": 1
+          }
+        ]
+      }
+    }
+  },
+  "clock_error": 1,
+  "context_ascii": "synthetic/order-1/v1",
+  "null_means": "Hold without sending a request. Never use the unchecked payload.",
+  "purpose": "Check the handoff locally before advisory reconciliation.",
+  "synthetic": true,
+  "valid_until": 1800000030
+}
