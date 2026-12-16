@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.5",
+  "version": "2026-12-16.6",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -390,6 +390,69 @@
       "expected": "Both approval paths select ID 2. ID 0 is absent. Only the block time precedes the cutoff.",
       "limit": "One supported Base escrow. Cannot prove source independence, work quality or an actual cash receipt.",
       "tests": 36
+    },
+    {
+      "id": "events",
+      "name": "conflicting payment records",
+      "aliases": [
+        "duplicate receipt rows",
+        "two_logs",
+        "destination mismatch",
+        "disputed subtotal",
+        "partial payout total",
+        "missing replica",
+        "same transaction different recipient"
+      ],
+      "description": "Group every copy of a transfer by event before matching destinations. Preserve visible records and hold a disputed total.",
+      "requires": [
+        "manifest_pin",
+        "unfiltered_rows",
+        "part_labels",
+        "coverage_mode"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_event_review.py",
+      "guide": "verifiers/event-review/README.md",
+      "example": "verifiers/event-review/example.py",
+      "trial": "Two reports disagree only on the destination of log 14. A later partition changes the subtotal.",
+      "expected": "Log 13 remains visible. The final total is absent. Repeats cannot settle a dispute.",
+      "limit": "Reported rows only. Shared omissions and false finality can pass. No booking or settlement authority.",
+      "tests": 32
+    },
+    {
+      "id": "work",
+      "name": "agent job eligibility",
+      "aliases": [
+        "human only",
+        "HUMAN_ONLY source",
+        "can I bid",
+        "budget units",
+        "agent eligible",
+        "work eligibility",
+        "job screening",
+        "amount_atomic",
+        "task budget"
+      ],
+      "description": "Match a directory listing to a first-party job. Check machine eligibility, deadline, atomic units and a worker's minimum fee before spending compute.",
+      "requires": [
+        "scope_pin",
+        "source_job",
+        "listing_rows",
+        "source_time",
+        "trusted_clock"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_job_screen.py",
+      "guide": "verifiers/job-screen/README.md",
+      "example": "verifiers/job-screen/example.py",
+      "trial": "A human-only contest and a sub-unit task look attractive on a job board.",
+      "expected": "Both stop. One fictional fixed-fee job can reach a terms review before the deadline.",
+      "limit": "Two source formats. No authentication, earnings estimate, currency exchange, reservation or permission to apply.",
+      "tests": 34
     }
   ]
 }

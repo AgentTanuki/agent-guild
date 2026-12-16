@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 4867,
-      "sha256": "b7241eb9217ac921212d61cf1558fe5ebdda8d2d8eb30fdb02fe593ae330e409"
+      "bytes": 5175,
+      "sha256": "556275d1bd20334deb76deab95ff0c523547f5786f9993cb17bf8f95de0d21b4"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 14048,
-      "sha256": "db74cf3adcc4831f005750a417ff788a95ac971a9f090d598dcdc50a65a6e888"
+      "bytes": 16396,
+      "sha256": "77df3f95063432a5361a31b1cc9c64511685b2055f5198bf5a26df0f5903b346"
     },
     {
       "path": "recovery/route.py",
@@ -22,14 +22,14 @@
     {
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
-      "bytes": 4411,
-      "sha256": "e13275623bdb529e3dedec755ea06044002ca37176cb20d3a65d56a726013091"
+      "bytes": 5521,
+      "sha256": "29b3d90623f9ca36a8cc3d53cbe76b0ee2251bd8c32718d2be84131919f8d5ce"
     },
     {
       "path": "recovery/verify.py",
       "case": "catalogue",
-      "bytes": 1904,
-      "sha256": "ea95d30a5622341e20776f191bea727190cd8c8eb007f910f7e5a784f37b46a3"
+      "bytes": 2069,
+      "sha256": "ad156ca57171f0058cc4a64463b37605ff10b2341993e08864db233f627e9878"
     },
     {
       "path": "sdk/agentguild_assignments.py",
@@ -79,6 +79,20 @@
       "bytes": 4253,
       "sha256": "321f9622c5360170c23561d42c49338dc8a57d9032b367b4a6de55661f6bb8d0",
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_event_review.py",
+      "case": "events",
+      "bytes": 6576,
+      "sha256": "9731be557e0a6ea364a1ccfaf1c5c60b1fc774ff663e5c4ea19e8032d4b32d90",
+      "source_commit": "b8e305c1174f0f33bde4751f10131e5e61f1c06b"
+    },
+    {
+      "path": "sdk/agentguild_job_screen.py",
+      "case": "work",
+      "bytes": 10386,
+      "sha256": "08a420d43b33d6d2674f6c71e9cad7c912233de8e0c6b839d274be7c6b270b37",
+      "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
     },
     {
       "path": "sdk/agentguild_prepaid.py",
@@ -325,6 +339,34 @@
       "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
     },
     {
+      "path": "verifiers/event-review/README.md",
+      "case": "events",
+      "bytes": 4227,
+      "sha256": "be57f3bbd91592fe53a7e08a1576f02d60e8af88ae267e282d3fe8d16ffdf6f3",
+      "source_commit": "b8e305c1174f0f33bde4751f10131e5e61f1c06b"
+    },
+    {
+      "path": "verifiers/event-review/example.py",
+      "case": "events",
+      "bytes": 1721,
+      "sha256": "43cc4ec0881045689b2b645d7080a3b0f841a08184ca26923ef0562ad9b10cf1",
+      "source_commit": "b8e305c1174f0f33bde4751f10131e5e61f1c06b"
+    },
+    {
+      "path": "verifiers/event-review/read.py",
+      "case": "events",
+      "bytes": 516,
+      "sha256": "458797897fab953ef5a0bb886f014b327384408218d8b4a95b5b5b276cf1e0b3",
+      "source_commit": "b8e305c1174f0f33bde4751f10131e5e61f1c06b"
+    },
+    {
+      "path": "verifiers/event-review/test_events.py",
+      "case": "events",
+      "bytes": 9943,
+      "sha256": "03710a3007c7e7a5b6d705dd93210144de786a0a0e36f3249ff93a5c01d4aa15",
+      "source_commit": "b8e305c1174f0f33bde4751f10131e5e61f1c06b"
+    },
+    {
       "path": "verifiers/invoice-recovery/README.md",
       "case": "invoice",
       "bytes": 6531,
@@ -351,6 +393,34 @@
       "bytes": 12605,
       "sha256": "e7bf2fd287b749586018cbc45e458294e4fa9a7bce86cc974aba02d0bb511a9f",
       "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/job-screen/README.md",
+      "case": "work",
+      "bytes": 3803,
+      "sha256": "5d31d9288febf340d6c02dab010631c1eb11f8aef634bc570df4ab3fb49cd186",
+      "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
+    },
+    {
+      "path": "verifiers/job-screen/example.py",
+      "case": "work",
+      "bytes": 2349,
+      "sha256": "03f7ef3ce22430fe3075ec8915922170d98cf7900fc6b4867c83c1c3cb4c574e",
+      "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
+    },
+    {
+      "path": "verifiers/job-screen/read.py",
+      "case": "work",
+      "bytes": 516,
+      "sha256": "36c28db1a26534862d42f0e50823dc15b5f3aafb41c0f92eb26e9a43b449cb14",
+      "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
+    },
+    {
+      "path": "verifiers/job-screen/test_screen.py",
+      "case": "work",
+      "bytes": 10543,
+      "sha256": "bd5fc09064906f052e4c9a9c34225394ddf864274506be049f2d9822b3918623",
+      "source_commit": "95081fcf627a1cf837bd620237741408abb947b0"
     },
     {
       "path": "verifiers/purchase-slots/README.md",

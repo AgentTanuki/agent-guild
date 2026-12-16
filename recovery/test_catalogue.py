@@ -24,8 +24,8 @@ class Catalogue(unittest.TestCase):
         return d
 
     def test_exact_problems_and_paths(self):
-        self.assertEqual(len(self.cases), 12)
-        self.assertEqual(sum(c["tests"] for c in self.cases), 451)
+        self.assertEqual(len(self.cases), 14)
+        self.assertEqual(sum(c["tests"] for c in self.cases), 517)
         for c in self.cases:
             for k in ("entry", "guide", "example"):
                 self.assertTrue(verify.content(verify.ROOT, c[k]))
@@ -87,3 +87,21 @@ class Catalogue(unittest.TestCase):
             self.assertRaises(ValueError, verify.verify, root, pin)
             for bad in ("recovery/../recovery/verify.py", "./route.py", "/verify.py", "recovery//verify.py"):
                 self.assertRaises(ValueError, verify.content, root, bad)
+            (dest/"route.py").write_bytes(b"route.py")
+            for i in range(126):
+                name = "recovery/t"+str(i)
+                (root/name).write_bytes(b"x")
+                rows.append(dict(path=name, bytes=1, sha256=sha256(b"x").hexdigest()))
+            for count in (128, 129):
+                data = json.dumps({"schema": "agent-guild/recovery-files/v1", "files": rows[:count]}).encode()
+                (dest/"files.json").write_bytes(data)
+                pin = sha256(data).hexdigest()
+                if count == 128:
+                    self.assertEqual(verify.verify(root, pin)["count"], count)
+                else:
+                    self.assertRaises(ValueError, verify.verify, root, pin)
+            over = [dict(t, bytes=524288) for t in rows[:5]]
+            data = json.dumps({"schema": "agent-guild/recovery-files/v1", "files": over}).encode()
+            with patch.object(verify, "content", return_value=data) as access:
+                self.assertRaises(ValueError, verify.verify, root, sha256(data).hexdigest())
+                self.assertEqual(access.call_count, 1)

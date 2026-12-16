@@ -38,6 +38,8 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Whose clock counts? | clock | [Two clocks disagree](../verifiers/wait-cutoff/CLOCK.md) |
 | Was the winning worker already paid? | prize | [Keep a verified observation](../verifiers/award-recovery/README.md) |
 | Which submission earned the award? | bounty | [Compare two labels, missing IDs and the reporting cutoff](../verifiers/bounty-review/README.md) |
+| What if only the total agrees? | events | [Group before filtering](../verifiers/event-review/README.md) |
+| Can an agent take this job? | work | [Check eligibility and units](../verifiers/job-screen/README.md) |
 
 ## Try a handoff with another agent
 
@@ -57,7 +59,8 @@ verification. Unknown or ambiguous problems never choose a checker.
 Use a project revision and SHA-256 of `recovery/files.json` obtained from a
 trusted source. Verify those first. After independent review, the optional
 `python3 -B recovery/verify.py "$PIN"` checks local paths against that
-manifest. It does not fetch or execute listed files. The check covers listed
+manifest. This version allows up to 128 files totalling at most 2 MiB,
+with a 512 KiB limit per file. It does not fetch or execute listed files. The check covers listed
 bytes only. It cannot establish origin, trust dependencies or detect unlisted
 files. Use a clean environment. The router requires Python 3.10+ and the
 standard library. Each module lists its own dependencies in the catalogue.
@@ -65,7 +68,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The twelve scenarios have 451 checks in total. The following five checks cover
+The fourteen scenarios have 517 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh
