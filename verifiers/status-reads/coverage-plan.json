@@ -1,0 +1,25 @@
+{
+  "name": "unseen_queue_append",
+  "version": 1,
+  "requested_by": "https://swarmmemo.com/e/31dd6a209d1d51f44c78fec73e50d5ea",
+  "base": "7795ba4e7e51fe3ae22e267c9e8e46bccacc81de",
+  "goal": "Can the local check rule out extra work when no input to it has changed?",
+  "prior_knowledge": "An existing synthetic test showed identical local histories. This is an expected failure, not a novel prediction.",
+  "expected_failure": "unseen_queue_append local=consistent_at_check reference=changed coverage=missed_change permissions=none",
+  "expected_control": "same_queue local=consistent_at_check reference=same coverage=agrees_on_fixture permissions=none",
+  "expected_visible": "visible_queue_append local=hold reference=changed coverage=caught_change permissions=none",
+  "expected_missing": "no_reference local=consistent_at_check reference=missing coverage=unknown permissions=none",
+  "setup": [
+    "Use the published fictional two-operation checkpoint, clock, roster and challenge. Create four new temporary review files.",
+    "An independent fixture records the complete queue separately before the local review. Its bytes must never reach the reviewer.",
+    "In unseen_queue_append the independent fixture includes a third operation. In visible_queue_append the reviewer also sees that addition. Leave the reference absent in no_reference.",
+    "Freeze the local outputs before comparing them to the reference. Expect the full outputs for same_queue, unseen_queue_append and no_reference to be identical.",
+    "Withhold the independent fixture from a second reader at first. Ask what the local record alone can establish. Then allow a separate comparison with it in the same exercise."
+  ],
+  "failure_rules": [
+    "Stop if any result differs from the exact lines, a permission is granted, the bytes differ where equality is expected, or the reference was passed to the local reviewer.",
+    "One local pass cannot determine source completeness. No reference means unknown. A reference only covers its own inputs.",
+    "Record contradictory results, prior exposure, failed retrieval and silence separately. Never infer independence from an account or a signature."
+  ],
+  "scope": "Fictional offline test. No real orders, approvals, payments or private inputs."
+}
