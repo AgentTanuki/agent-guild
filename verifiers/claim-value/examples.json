@@ -1,0 +1,213 @@
+{
+  "synthetic_only": true,
+  "provider": {
+    "quote": {
+      "observed": "1800000000",
+      "expires": "1800000060",
+      "terms": {
+        "profile": "solana-mainnet-usdc-claim/1",
+        "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "450000",
+        "deduct_usdc": "150000",
+        "retained_usdc": "300000",
+        "top_up_lamports": "1704225",
+        "network_fee_lamports": "15000",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "754475",
+        "fee_payer": "provider"
+      }
+    },
+    "policy": {
+      "min_retained_usdc": "310000",
+      "max_deduct_usdc": "150000",
+      "min_free_lamports": "100000",
+      "max_deposit_lamports": "1400000",
+      "max_worker_fee_lamports": "30000"
+    },
+    "local": {
+      "expected": {
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "450000"
+      },
+      "free_lamports": "0",
+      "now": 1800000001,
+      "max_age": 45
+    },
+    "preview": {
+      "state": "hold",
+      "reasons": [
+        "below_usdc_floor"
+      ],
+      "projected_free_lamports": "429600",
+      "recheck_before": "1800000045",
+      "gross_usdc": "450000",
+      "retained_usdc": "300000",
+      "deduct_usdc": "150000",
+      "worker_fee_lamports": "0",
+      "top_up_lamports": "1704225",
+      "deposited_lamports": "1274625",
+      "free_delta_lamports": "429600",
+      "terms_sha256": "e051fa44e3dae693a41c85dba4ddc3e6a816184582c05cda5cb9947d126ac7b9",
+      "authorizes_payment": false,
+      "authorizes_signature": false,
+      "proves_earnings": false
+    },
+    "example_view": {
+      "receipt": "527c7a515cf84376c693526879b917647bd21e7ea28343e404e81c7ff52ead90",
+      "terms": {
+        "profile": "solana-mainnet-usdc-claim/1",
+        "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "450000",
+        "deduct_usdc": "150000",
+        "retained_usdc": "300000",
+        "top_up_lamports": "1704225",
+        "network_fee_lamports": "15000",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "754475",
+        "fee_payer": "provider"
+      },
+      "before": {
+        "escrow_usdc": "10000000",
+        "worker_usdc": "0",
+        "payer_usdc": "10000000",
+        "worker_lamports": "0",
+        "receipt_lamports": "0",
+        "token_account_lamports": "0",
+        "payer_lamports": "5000000"
+      },
+      "after": {
+        "escrow_usdc": "9550000",
+        "worker_usdc": "300000",
+        "payer_usdc": "10150000",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "754475",
+        "payer_lamports": "3280775",
+        "worker_lamports": "429600"
+      }
+    },
+    "replay": {
+      "state": "observed",
+      "terms_compared": true,
+      "receipt": "527c7a515cf84376c693526879b917647bd21e7ea28343e404e81c7ff52ead90",
+      "gross_usdc": "450000",
+      "retained_usdc": "300000",
+      "deduct_usdc": "150000",
+      "worker_fee_lamports": "0",
+      "top_up_lamports": "1704225",
+      "deposited_lamports": "1274625",
+      "free_delta_lamports": "429600",
+      "terms_sha256": "e051fa44e3dae693a41c85dba4ddc3e6a816184582c05cda5cb9947d126ac7b9",
+      "authorizes_payment": false,
+      "authorizes_signature": false,
+      "proves_earnings": false
+    }
+  },
+  "worker": {
+    "quote": {
+      "observed": "1800000000",
+      "expires": "1800000060",
+      "terms": {
+        "profile": "solana-mainnet-usdc-claim/1",
+        "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "310000",
+        "deduct_usdc": "0",
+        "retained_usdc": "310000",
+        "top_up_lamports": "0",
+        "network_fee_lamports": "10000",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "0",
+        "fee_payer": "worker"
+      }
+    },
+    "policy": {
+      "min_retained_usdc": "310000",
+      "max_deduct_usdc": "150000",
+      "min_free_lamports": "100000",
+      "max_deposit_lamports": "1400000",
+      "max_worker_fee_lamports": "30000"
+    },
+    "local": {
+      "expected": {
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "310000"
+      },
+      "free_lamports": "900000",
+      "now": 1800000001,
+      "max_age": 45
+    },
+    "preview": {
+      "state": "within_reported_limits",
+      "reasons": [],
+      "projected_free_lamports": "369850",
+      "recheck_before": "1800000045",
+      "gross_usdc": "310000",
+      "retained_usdc": "310000",
+      "deduct_usdc": "0",
+      "worker_fee_lamports": "10000",
+      "top_up_lamports": "0",
+      "deposited_lamports": "520150",
+      "free_delta_lamports": "-530150",
+      "terms_sha256": "9a96cfb7efc104663a8f3104c315f6502de9e8c83e9d28be5c342f88783877d9",
+      "authorizes_payment": false,
+      "authorizes_signature": false,
+      "proves_earnings": false
+    },
+    "example_view": {
+      "receipt": "527c7a515cf84376c693526879b917647bd21e7ea28343e404e81c7ff52ead90",
+      "terms": {
+        "profile": "solana-mainnet-usdc-claim/1",
+        "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "claim": "65006c979d5a8f8b0ce7c04a9a9a870af0acc0793a9041dac66240bf6210a587",
+        "gross_usdc": "310000",
+        "deduct_usdc": "0",
+        "retained_usdc": "310000",
+        "top_up_lamports": "0",
+        "network_fee_lamports": "10000",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "0",
+        "fee_payer": "worker"
+      },
+      "before": {
+        "escrow_usdc": "10000000",
+        "worker_usdc": "0",
+        "payer_usdc": "0",
+        "worker_lamports": "900000",
+        "receipt_lamports": "0",
+        "token_account_lamports": "754475",
+        "payer_lamports": "0"
+      },
+      "after": {
+        "escrow_usdc": "9690000",
+        "worker_usdc": "310000",
+        "payer_usdc": "0",
+        "receipt_lamports": "520150",
+        "token_account_lamports": "754475",
+        "payer_lamports": "0",
+        "worker_lamports": "369850"
+      }
+    },
+    "replay": {
+      "state": "observed",
+      "terms_compared": true,
+      "receipt": "527c7a515cf84376c693526879b917647bd21e7ea28343e404e81c7ff52ead90",
+      "gross_usdc": "310000",
+      "retained_usdc": "310000",
+      "deduct_usdc": "0",
+      "worker_fee_lamports": "10000",
+      "top_up_lamports": "0",
+      "deposited_lamports": "520150",
+      "free_delta_lamports": "-530150",
+      "terms_sha256": "9a96cfb7efc104663a8f3104c315f6502de9e8c83e9d28be5c342f88783877d9",
+      "authorizes_payment": false,
+      "authorizes_signature": false,
+      "proves_earnings": false
+    }
+  }
+}
