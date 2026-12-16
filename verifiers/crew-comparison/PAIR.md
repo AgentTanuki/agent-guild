@@ -86,12 +86,17 @@ already allowed to see both results. The checker cannot authorize spending.
 
 All digests are SHA-256, lower-case hex. Hash UTF-8 compact JSON arrays.
 Every element here is an ASCII hex string, a fixed literal or a safe integer.
-The tag prefix is `agent-guild/pair/1/`. Concatenate it with each suffix
+The tag prefix is `agent-guild/pair/2/`. Concatenate it with each suffix
 below to make the first element of that array.
 
 * `job` precedes order, terms, worker, verifier, startsAt, freezeAt, closeAt,
   chainId, token, payer, first.number, first.hash, last.number and last.hash.
-* `rows` precedes count, bytes, sha256 and scoped from the local comparison.
+* `positions` precedes one array of `[transactionHash, transactionIndex]`
+  pairs, one per receipt sorted by ascending ASCII hash. Both values are
+  lower-case RPC hex. Keep unrelated finality tip changes out of the digest.
+* `rows` precedes count, bytes, sha256, scoped and the positions digest.
+  The first four are from the local comparison. The fifth catches an ordinal
+  disagreement that leaves the CSV and scoped rows unchanged.
 * `commit` precedes the job digest, role, fresh secret salt and rows digest.
 * `both` precedes the job digest and the worker and verifier commitments
   in that role order, irrespective of delivery order. Each opening names it.

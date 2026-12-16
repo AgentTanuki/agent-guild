@@ -27,8 +27,9 @@ def example():
     window = [chain, token, payer, 2, word(102), 5, word(105)]
     one = [3, 7, tx, word(103), payer, recipient, "7000"]
     scoped = digest(["base-usdc-rows-v1", window, [one]])
-    prefix = "agent-guild/pair/1/"
-    rows = digest([prefix+"rows", 1, len(text), csv, scoped])
+    prefix = "agent-guild/pair/2/"
+    positions = digest([prefix+"positions", [[tx, "0x2"]]])
+    rows = digest([prefix+"rows", 1, len(text), csv, scoped, positions])
     key = digest([prefix+"job", "1"*64, "2"*64, "3"*64, "4"*64, 11, 20, 30,
                   chain, token, payer, "0x2", word(102), "0x5", word(105)])
     # Never choose the salts yourself for a real case.

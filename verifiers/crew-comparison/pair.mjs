@@ -40,7 +40,7 @@ function bind(job) {
        payer.length === 42 && /^0x[0-9a-f]+$/.test(payer) && payer !== "0x"+"0".repeat(40));
   const low = block(first), high = block(last);
   need(Number(low[0]) <= Number(high[0]) && ((low[0] === high[0]) === (low[1] === high[1])));
-  return sha(["agent-guild/pair/1/job", ...ids, startsAt, freezeAt, closeAt,
+  return sha(["agent-guild/pair/2/job", ...ids, startsAt, freezeAt, closeAt,
               chainId, token, payer, ...low, ...high]);
 }
 
@@ -52,12 +52,17 @@ function observe(job, view) {
   }
   const r = compare(view, view);
   need(r.status === "same supplied rows");
-  return sha(["agent-guild/pair/1/rows", r.count, r.bytes, r.sha256, r.scoped]);
+  // A five-column CSV cannot reveal a disagreement on transaction position.
+  // Include the normalized evidence separately, without changing that CSV.
+  const positions = view.receipts.map(t => [t.transactionHash, t.transactionIndex]);
+  positions.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const index = sha(["agent-guild/pair/2/positions", positions]);
+  return sha(["agent-guild/pair/2/rows", r.count, r.bytes, r.sha256, r.scoped, index]);
 }
 
 function seal(key, role, salt, rows) {
   need(ROLES.includes(role));
-  return sha(["agent-guild/pair/1/commit", key, role, digest(salt), digest(rows)]);
+  return sha(["agent-guild/pair/2/commit", key, role, digest(salt), digest(rows)]);
 }
 
 // Only the digest may enter the first round. The private record is exported
@@ -85,7 +90,7 @@ function commits(job, log) {
     map.set(role, digest(commitment));
   }
   need(map.get("worker") !== map.get("verifier"));
-  const pair = sha(["agent-guild/pair/1/both", key, map.get("worker"), map.get("verifier")]);
+  const pair = sha(["agent-guild/pair/2/both", key, map.get("worker"), map.get("verifier")]);
   return { key, map, pair };
 }
 

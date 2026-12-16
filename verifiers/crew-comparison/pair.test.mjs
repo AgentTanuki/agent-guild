@@ -50,6 +50,31 @@ test("even a single change of block position changes the frozen result", () => {
   assert.equal(comparePair(job, events, views).reason, "different row digests");
 });
 
+test("matching CSV and scoped rows can hide different transaction positions", () => {
+  const b = observation();
+  const r = b.receipts[0];
+  r.transactionIndex = r.logs[0].transactionIndex = "0x1";
+  assert.equal(compare(observation(),b).status,"same supplied rows");
+  const { events, views } = exchange(observation(), b);
+  assert.equal(comparePair(job,events).reason,"different row digests");
+  assert.equal(comparePair(job,events,views).status,"hold");
+});
+
+test("shuffling the receipt files or using a newer finality tip does not change the result", () => {
+  const a = observation(), extra = structuredClone(a.receipts[0]);
+  for (const field of [extra,...extra.logs]) {
+    field.transactionHash=word(999);
+    field.transactionIndex="0x4";
+  }
+  extra.logs[0].logIndex="0x9";
+  a.receipts.push(extra);
+  const b = structuredClone(a);
+  b.receipts.reverse();
+  b.finalized=block(9);
+  const { events, views } = exchange(a,b);
+  assert.equal(comparePair(job,events,views).status,"same supplied rows");
+});
+
 test("fresh salts, public serialization omits even the digest and the count", () => {
   const seen = new Set();
   for (let i=0; i<64; i++) {
@@ -168,8 +193,8 @@ test("a known reuse of a salt holds even when both digests verify", () => {
   const hash = parts => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
   const {rows, salt} = events[2], key = vector.job_digest;
   events[3].salt=salt;
-  events[0].commitment=hash(["agent-guild/pair/1/commit",key,"worker",salt,rows]);
-  events[2].pair=events[3].pair=hash(["agent-guild/pair/1/both",key,
+  events[0].commitment=hash(["agent-guild/pair/2/commit",key,"worker",salt,rows]);
+  events[2].pair=events[3].pair=hash(["agent-guild/pair/2/both",key,
     events[0].commitment,events[1].commitment]);
   assert.equal(comparePair(job,events).status,"hold");
 });
