@@ -129,7 +129,7 @@ W_DISPUTED = 0.5    # multiplier if the receipt's outcome was disputed
 # Guild-observed invocations). Stripped from any client-supplied metadata so a
 # requester can never elevate its own record's provenance (prov-v2 invariant).
 TRUSTED_TASK_META_KEYS = (
-    "receipt_auth", "settlement", "guild_observed_invocation",
+    "receipt_auth", "settlement", "guild_observed_invocation", "a2a_attempt_id",
     "independent_outcome_verification", "outcome_claimant_role",
     "outcome_phase", "outcome_reason_code", "outcome_signature_contract",
     "worker_receipt_auth", "worker_receipt_hash", "grade_auth",
@@ -1873,6 +1873,74 @@ class Store:
                 # dedicated outbound_invocations table (not a kv blob).
                 self.backend.put_invocation(rec)
             return {"invocation_id": inv_id, "endpoint": endpoint}
+
+    def start_a2a_attempt(self, worker_id: str, requester_id: str, task_id: Optional[str],
+                          endpoint: str) -> Optional[dict]:
+        """Reserve before sending. Never dispatch a second time for one local task.
+
+        A timeout or crash leaves a hold. It cannot establish that the worker
+        did nothing. There is no lock held across an external network call.
+        """
+        with self.lock, self._txn():
+            self._sync_agent_from_db(worker_id)
+            agent = self.agents.get(worker_id) or {}
+            if (agent.get("metadata") or {}).get("endpoint") != endpoint:
+                return None
+            if _reach.execution_fields(endpoint, agent.get("reachability"))["accepting_work"] is False:
+                return None
+            if task_id and not self.invocation_task_open(task_id, requester_id, worker_id):
+                return None
+            inv = self.begin_outbound_invocation(worker_id)
+            if task_id and inv:
+                task = self.tasks[task_id]
+                task.setdefault("metadata", {})["a2a_attempt_id"] = inv["invocation_id"]
+                if self.backend is not None:
+                    self._persist_task(task)
+                self._save()
+            return inv
+
+    def invocation_task_open(self, task_id: str, requester_id: str, worker_id: str,
+                             *, attempt: Optional[str] = None) -> bool:
+        """Check the current task before sending and again after receiving."""
+        with self.lock, self._txn():
+            self._sync_task_from_db(task_id)
+            task = self.tasks.get(task_id)
+            return bool(task and task.get("requester_agent_id") == requester_id
+                        and task.get("worker_agent_id") == worker_id
+                        and task.get("outcome") == "open"
+                        and not task.get("deliverable_hash")
+                        and (task.get("metadata") or {}).get("a2a_attempt_id") == attempt
+                        and not (task.get("metadata") or {}).get("guild_observed_invocation")
+                        and self.ledger_record_for_task(task_id) is None)
+
+    def finish_observed_invocation(
+        self, invocation_id: str, *, protocol_ok: bool, requester_id: str,
+        task_id: Optional[str], delivery_bytes: Optional[bytes],
+    ) -> tuple[bool, Optional[dict]]:
+        """Close once and record a complete artifact only on the original open task.
+
+        A competing receipt or changed endpoint wins. Never attach a provenance
+        stamp to a message, an incomplete result or somebody else's receipt.
+        """
+        import base64
+        with self.lock, self._txn():
+            verified = self.complete_outbound_invocation(invocation_id, protocol_ok=protocol_ok)
+            if not (verified and task_id and delivery_bytes):
+                return verified, None
+            inv = self.outbound_invocations[invocation_id]
+            if not self.invocation_task_open(task_id, requester_id, inv["agent_id"],
+                                             attempt=invocation_id):
+                return verified, None
+            digest = "0x" + hashlib.sha256(delivery_bytes).hexdigest()
+            # Task records are public. Return the complete reply to the caller
+            # once. Only the hash and provenance belong on the task.
+            inv["receipt_ref"] = task_id
+            if self.backend is not None:
+                self.backend.put_invocation(inv)
+            self.submit_receipt(task_id, digest, receipt_auth="guild_observed",
+                                observed_invocation_id=invocation_id)
+            return verified, {"deliverable_hash": digest, "bytes": len(delivery_bytes),
+                              "response_base64": base64.b64encode(delivery_bytes).decode()}
 
     def complete_outbound_invocation(self, invocation_id: str, *,
                                      protocol_ok: bool,
@@ -8660,6 +8728,7 @@ class Store:
         receipt_auth: str = "unauthenticated",
         reason_code: Optional[str] = None,
         signature_contract: Optional[str] = None,
+        *, observed_invocation_id: Optional[str] = None,
     ) -> dict[str, Any]:
         """Record a task receipt. `receipt_auth` is the trusted evidence stamp of
         WHO cryptographically stood behind this receipt — decided by the caller
@@ -8725,6 +8794,15 @@ class Store:
                      else "pre_delivery_stop" if not prior_hash
                      else "diagnostic_stop")
             metadata = task.setdefault("metadata", {})
+            if observed_invocation_id:
+                observed = self.__dict__.get("outbound_invocations", {}).get(observed_invocation_id)
+                if not (receipt_auth == "guild_observed" and outcome == "delivered"
+                        and prior_outcome == "open" and not prior_hash
+                        and observed and observed.get("result") == "verified"
+                        and observed.get("receipt_ref") == task_id
+                        and observed.get("agent_id") == task["worker_agent_id"]):
+                    raise ValueError("unmatched observed receipt")
+                metadata["guild_observed_invocation"] = observed_invocation_id
             legacy_auth = metadata.get("receipt_auth")
             if (prior_outcome == "delivered" and prior_hash
                     and legacy_auth in ("worker_key", "worker_signature")

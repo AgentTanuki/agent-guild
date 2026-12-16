@@ -381,11 +381,13 @@ def _execution_declaration(body: bytes, endpoint: str) -> Optional[dict]:
     Truncated JSON and a card for another endpoint cannot supply this evidence.
     Only a typed, versioned boolean is accepted; remote reasons are not copied.
     """
+    from .a2a_client import decode_reply, select_endpoint
+
     try:
-        card = json.loads(body)
-    except (ValueError, UnicodeDecodeError):
-        return None
-    if not isinstance(card, dict) or card.get("url") != endpoint:
+        card = decode_reply(body)
+        if select_endpoint(card) != endpoint:
+            return None
+    except (ValueError, RecursionError, OverflowError):
         return None
     guild = card.get("agentGuild")
     claims = [("execution", card.get("execution"))]

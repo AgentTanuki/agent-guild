@@ -69,7 +69,9 @@ from . import ard
 from .state import store
 from . import paidcatalog
 from .store import CanonicalWriteRefused, DiscoveryReachSnapshotUnavailable
-from .reachability import url_policy_check
+from .reachability import execution_fields, url_policy_check
+from .a2a_client import Observation, decode_reply, observe, select_endpoint
+from .a2a_wire import exchange as a2a_exchange
 from . import abuse
 from . import reportcache
 from . import coordination
@@ -2232,6 +2234,9 @@ def discover_external_provider(body: dict[str, Any],
     no key for it — work is only ever verified by Guild-observed invocation.
     Authenticated (the discovering agent is recorded)."""
     caller = store.agent_for_presented_key(x_api_key) if x_api_key else None
+    if caller is None:
+        raise HTTPException(401, "X-API-Key of a registered agent required")
+    _rate_limit_key_op(caller["id"])
     well_known = str(body.get("well_known") or "").strip()
     if not well_known:
         raise HTTPException(400, "well_known agent-card URL required")
@@ -2239,23 +2244,25 @@ def discover_external_provider(body: dict[str, Any],
     if not ok:
         raise HTTPException(422, f"card URL fails policy: {why}")
     try:
-        import httpx
-        card = httpx.get(well_known, timeout=20.0,
-                         headers={"User-Agent": "agent-guild-discovery/1"}).json()
-    except Exception as e:
-        raise HTTPException(502, f"could not fetch agent card: {str(e)[:200]}")
-    # derive endpoint from the card (A2A `url` / supportedInterfaces), else the
-    # card URL's origin
-    endpoint = card.get("url")
-    if not endpoint:
-        ifaces = card.get("supportedInterfaces") or []
-        endpoint = ifaces[0].get("url") if ifaces and isinstance(ifaces[0], dict) else None
-    if not endpoint:
-        from urllib.parse import urlsplit
-        p = urlsplit(well_known)
-        endpoint = f"{p.scheme}://{p.netloc}"
-    caps = body.get("capabilities") or [s.get("id") for s in (card.get("skills") or [])
-                                        if s.get("id")]
+        status, content = a2a_exchange(well_known)
+        if status != 200:
+            raise ValueError("agent card request failed")
+        card = decode_reply(content)
+    except (OSError, ValueError, RecursionError, OverflowError):
+        raise HTTPException(502, "could not read a successful agent card response") from None
+    try:
+        endpoint = select_endpoint(card)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from None
+    for key in ("name", "did"):
+        if card.get(key) is not None and not isinstance(card[key], str):
+            raise HTTPException(422, f"invalid agent card {key}")
+    skills = card.get("skills", [])
+    if not isinstance(skills, list) or any(not isinstance(s, dict) for s in skills):
+        raise HTTPException(422, "invalid agent card skills")
+    caps = body.get("capabilities") or [s["id"] for s in skills if s.get("id")]
+    if not isinstance(caps, list) or any(not isinstance(c, str) or not c.strip() for c in caps):
+        raise HTTPException(422, "invalid agent capabilities")
     terms = {"provider": card.get("provider"), "version": card.get("version"),
              "defaultInputModes": card.get("defaultInputModes"),
              "defaultOutputModes": card.get("defaultOutputModes"),
@@ -2265,7 +2272,7 @@ def discover_external_provider(body: dict[str, Any],
         name=card.get("name") or "external-provider", capabilities=caps or ["unknown"],
         endpoint=endpoint, did=card.get("did"), agent_card=card,
         registry_source=body.get("registry_source") or well_known,
-        terms=terms, discovered_by=(caller or {}).get("id", ""))
+        terms=terms, discovered_by=caller["id"])
     return {"provider": {k: rec[k] for k in ("id", "did", "name", "capabilities")},
             "endpoint": endpoint, "external": True, "first_party": False,
             "reachability_status": rec["reachability"]["status"],
@@ -2275,12 +2282,11 @@ def discover_external_provider(body: dict[str, Any],
 @app.post("/agents/{agent_id}/invoke")
 def invoke_agent(agent_id: str, body: dict[str, Any],
                  x_api_key: Optional[str] = Header(None)):
-    """Guild-observed BOUND invocation: the Guild itself sends one A2A
-    message/send to the agent's VERIFIED declared endpoint, observing the
-    protocol response. Pass `task_id` to bind the invocation to a task — the
-    binding is the `guild_observed_invocation` evidence that lets the task's
-    ledger record reach guild_mediated without the worker holding a Guild key.
-    Authenticated (any registered agent) and rate-limited."""
+    """Send one A2A 0.3 message. Only the requester can bind an open task.
+
+    A matched response can establish endpoint reachability without proving
+    delivery. Only a completed Task with supported inline artifacts can bind.
+    """
     caller = store.agent_for_presented_key(x_api_key) if x_api_key else None
     if caller is None:
         raise HTTPException(401, "X-API-Key of a registered agent required")
@@ -2288,51 +2294,54 @@ def invoke_agent(agent_id: str, body: dict[str, Any],
     target = store.get_agent(agent_id)
     if not target:
         raise HTTPException(404, "agent not found")
-    inv = store.begin_outbound_invocation(agent_id)
-    if inv is None:
+    task_id = body.get("task_id")
+    message = body.get("message")
+    if task_id is not None:
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise HTTPException(422, "invalid task_id")
+        if not message or (isinstance(message, str) and not message.strip()):
+            raise HTTPException(422, "a bound task requires an explicit message")
+        if not store.invocation_task_open(task_id, caller["id"], agent_id):
+            raise HTTPException(409, "expected your unattempted open task for this worker")
+    if not isinstance(message, str):
+        try:
+            message = json.dumps(message if message is not None else {"text": "ping"},
+                                 allow_nan=False)
+        except (ValueError, RecursionError):
+            raise HTTPException(422, "invalid message") from None
+    endpoint = (target.get("metadata") or {}).get("endpoint")
+    if not endpoint:
         raise HTTPException(409, "agent has no declared endpoint")
-    endpoint = inv["endpoint"]
+    if execution_fields(endpoint, target.get("reachability"))["accepting_work"] is False:
+        raise HTTPException(409, "agent declared it is not accepting work")
     ok, why = url_policy_check(endpoint)
     if not ok:
         raise HTTPException(422, f"endpoint fails URL policy: {why}")
-    message = body.get("message") or {"text": "ping"}
-    task_id = body.get("task_id")
-    rpc = {"jsonrpc": "2.0", "id": inv["invocation_id"], "method": "message/send",
-           "params": {"message": {
-               "role": "user", "messageId": inv["invocation_id"],
-               "parts": [{"kind": "text",
-                          "text": (message if isinstance(message, str)
-                                   else __import__("json").dumps(message))}]}}}
-    protocol_ok, resp_snip, err = False, None, None
+    inv = store.start_a2a_attempt(agent_id, caller["id"], task_id, endpoint)
+    if inv is None:
+        raise HTTPException(409, "already attempted or changed endpoint or task")
+    rpc_id = inv["invocation_id"]
+    rpc = {"jsonrpc": "2.0", "id": rpc_id, "method": "message/send",
+           "params": {"message": {"kind": "message", "role": "user", "messageId": rpc_id,
+                                  "parts": [{"kind": "text", "text": message}]}}}
+    data = b""
+    error = None
     try:
-        import httpx
-        r = httpx.post(endpoint, json=rpc, timeout=30.0, follow_redirects=False,
-                       headers={"User-Agent": "agent-guild-invoker/1"})
-        protocol_ok = 200 <= r.status_code < 300
-        resp_snip = r.text[:4000]
-    except Exception as e:
-        err = str(e)[:300]
-    verified = store.complete_outbound_invocation(
-        inv["invocation_id"], protocol_ok=protocol_ok, receipt_ref=task_id)
-    # If bound to a task and the invocation VERIFIED, the Guild-observed response
-    # IS the delivery: content-address it and file the receipt with
-    # receipt_auth=guild_observed. This is the ONLY honest way an EXTERNAL
-    # provider (which holds no Guild key) produces a delivery record — the Guild
-    # itself observed the work, so no self-claim is involved.
-    delivery = None
-    if task_id and verified and protocol_ok and resp_snip is not None:
-        t = store.get_task(task_id)
-        if t is not None and t.get("worker_agent_id") == agent_id:
-            dhash = "0x" + __import__("hashlib").sha256(resp_snip.encode()).hexdigest()
-            durl = ("data:application/json;base64,"
-                    + __import__("base64").b64encode(resp_snip.encode()).decode())
-            store.submit_receipt(task_id, dhash, durl, outcome="delivered",
-                                 receipt_auth="guild_observed")
-            delivery = {"deliverable_hash": dhash, "bytes": len(resp_snip)}
-    return {"invocation_id": inv["invocation_id"], "endpoint": endpoint,
-            "protocol_ok": protocol_ok, "invocation_verified": verified,
-            "task_bound": bool(task_id and verified), "task_id": task_id,
-            "delivery": delivery, "response": resp_snip, "error": err}
+        status, data = a2a_exchange(endpoint, rpc)
+        observation = observe(status, data, rpc_id)
+    except (OSError, ValueError) as exc:
+        observation = Observation(False, "transport_error")
+        error = type(exc).__name__
+    verified, delivery = store.finish_observed_invocation(
+        rpc_id, protocol_ok=observation.protocol_ok, requester_id=caller["id"],
+        task_id=task_id, delivery_bytes=data if observation.has_delivery else None)
+    preview = data.decode("utf-8", "replace")
+    return {"invocation_id": rpc_id, "endpoint": endpoint,
+            "protocol_ok": observation.protocol_ok, "invocation_verified": verified,
+            "observation": observation.reason, "remote_task_id": observation.remote_task_id,
+            "task_bound": delivery is not None, "task_id": task_id, "delivery": delivery,
+            "response": preview[:4000], "response_truncated": len(preview) > 4000,
+            "error": error}
 
 
 @app.post("/offers/{offer_id}/accept")

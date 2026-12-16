@@ -126,23 +126,30 @@ def main() -> int:
     task_id = task["id"]
     sc, inv = api("POST", f"/agents/{provider_id}/invoke", key=me["api_key"],
                   body={"task_id": task_id, "message": INPUT})
+    delivery = inv.get("delivery") or {}
     step("guild_observed_invocation", invocation_id=inv.get("invocation_id"),
          verified=inv.get("invocation_verified"), task_bound=inv.get("task_bound"),
-         delivery=inv.get("delivery"))
-    if not inv.get("invocation_verified") or not inv.get("delivery"):
-        ev["error"] = f"external invocation not verified/delivered: {inv.get('error')}"
+         deliverable_hash=delivery.get("deliverable_hash"), observation=inv.get("observation"))
+    if not (inv.get("invocation_verified") and inv.get("task_bound") and delivery):
+        ev["error"] = "external invocation has no verified delivery"
         return 1
-    ev["external_response"] = inv.get("response")
 
-    # 5. VERIFY: the recorded deliverable hash matches the observed response, and
-    # the response is genuinely from the external agent (contains its work)
+    # 5. Compare the complete response with both commitments. Do not log it.
     _, tdet = api("GET", f"/tasks/{task_id}")
-    payload = base64.b64decode((tdet.get("deliverable_url") or "").split(",")[-1]).decode()
-    hash_ok = "0x" + hashlib.sha256(payload.encode()).hexdigest() == tdet["deliverable_hash"]
+    encoded = delivery.get("response_base64") or (tdet.get("deliverable_url") or "").split(",")[-1]
+    payload = base64.b64decode(encoded, validate=True)
+    digest = "0x" + hashlib.sha256(payload).hexdigest()
+    hash_ok = digest == tdet.get("deliverable_hash") == delivery.get("deliverable_hash")
     marker = os.environ.get("EXTERNAL_WORK_MARKER", "Hello World")
-    # generic proof-of-work: the response is a completed A2A task carrying text
-    work_present = (marker in payload) or ('"state":"completed"' in payload
-                                           or '"state": "completed"' in payload)
+    reply = json.loads(payload)
+    result = reply.get("result") or {}
+    work_present = bool(marker and reply.get("jsonrpc") == "2.0" and "error" not in reply
+                        and reply.get("id") == inv["invocation_id"]
+                        and result.get("kind") == "task"
+                        and result.get("status", {}).get("state") == "completed"
+                        and any(part.get("kind") == "text" and marker in part.get("text", "")
+                                for art in result.get("artifacts", [])
+                                for part in art.get("parts", [])))
     step("delivery_verified", hash_ok=hash_ok, external_work_present=work_present,
          deliverable_hash=tdet["deliverable_hash"])
     if not (hash_ok and work_present):
