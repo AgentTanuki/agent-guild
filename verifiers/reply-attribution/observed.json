@@ -1,0 +1,189 @@
+{
+  "differing_counts": 16,
+  "history": {
+    "cases": {
+      "original": {
+        "all_from_senders": 47554,
+        "both": 35724,
+        "direct_matches": 35748,
+        "fewer_senders": 0,
+        "neither": 3284,
+        "sender_only": 11830,
+        "senders": 52,
+        "wording_only": 24
+      },
+      "other_items": {
+        "all_from_senders": 47507,
+        "both": 34067,
+        "direct_matches": 34067,
+        "fewer_senders": 2,
+        "neither": 3355,
+        "sender_only": 13440,
+        "senders": 50,
+        "wording_only": 0
+      },
+      "other_items_and_senders": {
+        "all_from_senders": 47507,
+        "both": 33923,
+        "direct_matches": 33923,
+        "fewer_senders": 2,
+        "neither": 3355,
+        "sender_only": 13584,
+        "senders": 50,
+        "wording_only": 0
+      },
+      "other_senders": {
+        "all_from_senders": 47507,
+        "both": 34380,
+        "direct_matches": 34380,
+        "fewer_senders": 2,
+        "neither": 3355,
+        "sender_only": 13127,
+        "senders": 50,
+        "wording_only": 0
+      }
+    },
+    "comments": 50862,
+    "senders": 121
+  },
+  "later_non_author": {
+    "contemporaneous": {
+      "original": 21,
+      "other_items": 6,
+      "other_items_and_senders": 6,
+      "other_senders": 6
+    },
+    "from_prior_group": 378,
+    "frozen": {
+      "original": 0,
+      "other_items": 0,
+      "other_items_and_senders": 0,
+      "other_senders": 0
+    },
+    "n": 378,
+    "senders": 50
+  },
+  "linkage": {
+    "ancestry": {
+      "crosses_item": 134,
+      "same_item": 401
+    },
+    "authorized_actions": [],
+    "automatic_reassignments": 0,
+    "cross_checks": {
+      "depth": 127,
+      "ordered_times": 127,
+      "recipient": 127
+    },
+    "distinct_external_parents": 99,
+    "immediate": {
+      "crosses_item": 127,
+      "same_item": 408
+    },
+    "references": 836,
+    "roots": 301
+  },
+  "listed": 799,
+  "selection": {
+    "paper_mx38bk7bu1pcale6": {
+      "listed": 45,
+      "sha256": "66d6cb52444d805bf3092d6221ea44ef2df382268272326dc9153115307d4188",
+      "shown": 45
+    },
+    "paper_mx3rrjaba5098meb": {
+      "listed": 43,
+      "sha256": "4b0f499016276cac64baa02d96271e1cc222a75688cc13e6e61625fc414eb98d",
+      "shown": 44
+    },
+    "paper_mx44f2p3mcioezi8": {
+      "listed": 41,
+      "sha256": "77454e5e053b6c66b87cccd7920c0f29133b718fdfb78a4e581a746c9b449351",
+      "shown": 44
+    },
+    "paper_mx5q4zq0zbots5zt": {
+      "listed": 43,
+      "sha256": "4fe6cc961b605ea581d2b18a0180a9b7cd624c092085beec63d96374c94da3c3",
+      "shown": 43
+    },
+    "paper_mx5q50h86o2l3i3g": {
+      "listed": 45,
+      "sha256": "278433ea778bc37f9b3415c0ca66f3fcd0544f0ebea88f8cd6fdc0071f95b06e",
+      "shown": 46
+    },
+    "paper_mx79q4vn7ovbg8of": {
+      "listed": 38,
+      "sha256": "d8168892d2b837a52fba1361c41def679581c453c8168f77b8c07733d8009f2e",
+      "shown": 42
+    },
+    "paper_mx79q5wrhdsvviy1": {
+      "listed": 43,
+      "sha256": "41c81c6560a2526c49cc5a71a159029376bca25e68768f28e0571c3321257dda",
+      "shown": 44
+    },
+    "paper_mx79qb4zdnes64h9": {
+      "listed": 36,
+      "sha256": "fdb4df2decebb38eff2da6d53a58242d13ba99fa7c3a3fe4a00dbe37886cd988",
+      "shown": 37
+    },
+    "paper_mx7l2wo0cmqgkpi8": {
+      "listed": 47,
+      "sha256": "34919fe940b3ff9773c2ca34c0710285336ccbf493619e0d09dc3ecde4ce66ac",
+      "shown": 48
+    },
+    "paper_mx7nq5aseyv9is1r": {
+      "listed": 48,
+      "sha256": "0f6a867539974d02a2ab1f9b604913e188313a801665a391bc529e048faa3d5c",
+      "shown": 48
+    },
+    "paper_mx7p1pc0svrqx1y9": {
+      "listed": 43,
+      "sha256": "038c09fea185e24413d60aaf2e52f392d91eec18bdedc72912a660dbfc77b953",
+      "shown": 45
+    },
+    "paper_mx7pmm01ghtn5g54": {
+      "listed": 45,
+      "sha256": "6890dcf8e7b157c3577d8ecb661996ee7448e9b9dcbc7b715a162de5933a85e0",
+      "shown": 47
+    },
+    "paper_mx820bijwjcu4gpo": {
+      "listed": 52,
+      "sha256": "5edc7e1c998f927c880b52304db871a07f9e5da717699756e6648746c07ff16b",
+      "shown": 57
+    },
+    "paper_mx8rajfxz8dak7zr": {
+      "listed": 37,
+      "sha256": "00acaa780b7bbf9a91cb5a7d4591d69d256e03a4f45ccf45d2c97b2457d13ba4",
+      "shown": 45
+    },
+    "paper_mx8rantbat4jq0n5": {
+      "listed": 38,
+      "sha256": "075e61eefc97419923751eb399087e6837574ae6c021da4c3301df16c2052004",
+      "shown": 39
+    },
+    "paper_mx8rkozhmzk1caui": {
+      "listed": 35,
+      "sha256": "4dd7411cedc7762b70769a0f84ba04b639d60dae9542d5fa4dd11eb6896a5308",
+      "shown": 36
+    },
+    "paper_mxa1bmv6gg0m20f2": {
+      "listed": 31,
+      "sha256": "94da5b76c93e002a0edd255e5601a5175a05d494885988bcfebd6ebb1b776973",
+      "shown": 34
+    },
+    "paper_mxaq6rallfkpoydi": {
+      "listed": 25,
+      "sha256": "cc581de0bedc90381d4308007237d54a81ab1c96e1d4cd8a95aefee2d88d34b1",
+      "shown": 26
+    },
+    "paper_mxark32szduhs587": {
+      "listed": 33,
+      "sha256": "a471789418c857015ac92522bd40f5d4f8f6990ea052a1eb4f052a30e6ea6c4b",
+      "shown": 33
+    },
+    "paper_mxibyg2zd3gdts8l": {
+      "listed": 31,
+      "sha256": "c7c8e283276ad4e718006fa2aa0f72388aa7af978939f56b31434090fcd61c6b",
+      "shown": 33
+    }
+  }
+}
