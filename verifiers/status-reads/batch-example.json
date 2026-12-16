@@ -1,0 +1,38 @@
+{
+  "synthetic": true,
+  "context": {
+    "seller": "de959ced0d38946ea040e053998555ab2afe8f3e8bee9c17d10bc50eb7792cef",
+    "principal": "060fc20c6cc7acb49d6ba129f4edcc256149d680864ace767141250bdb1f7279",
+    "batch": "c2f3ff8e0bf9d0158ab51de5217f9ca0507deca2b9c80b21671878596d1d39b0",
+    "rows": [
+      {
+        "order": "d15b97b10e14b8861eaef70a7eb0c7741daef8e83bd8f7e9b117a8a34b6cc1bb",
+        "status_binding": "95098c178ab9dc750da135325686f1ced242954ccfa51ba91ab670d179292042",
+        "quoted_atomic": "11003"
+      },
+      {
+        "order": "7d860e0693ddd6ba617a8ddee809bd80804097fcf797ff3856f3a9ced23caace",
+        "status_binding": "2e8c61b0b63bcda69d2d6f6fed86eb44487aacb3ffdecb5740d18a1f9d79bcdb",
+        "quoted_atomic": "11097"
+      }
+    ]
+  },
+  "public_key": "3ea1da18dd433e2f18d7dd47dcbe0c48348491a0069aac5066bacd9276d451bd",
+  "document": {
+    "terms": {
+      "v": 1,
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "fee_scope": "batch",
+      "fee_ceiling": {
+        "amount": "0",
+        "unit": "USDC"
+      },
+      "coverage": "all_additional_charges_across_workers_through_final_settlement",
+      "source": "provider_terms",
+      "observed_at": 1800000000,
+      "valid_until": 1800000120
+    },
+    "binding_sha256": "9a936daa47ca0acc038fc1e6a35498a2a20422bcece5ae5f06372cd7ea0878bb",
+    "signature": "120b224c1cbaa41926e04255105b88e64d0f483efcaa3a644a77536e60db53e31ac21565ebbd58a7f749c7a09aa9175c832be91d644f8d2ced59f17637e57a0a"
+  }
+}

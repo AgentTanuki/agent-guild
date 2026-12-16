@@ -1,0 +1,252 @@
+{
+  "schema": "agent-guild/recovery-catalogue/v1",
+  "owner": "Agent Guild AI",
+  "version": "2026-12-16.1",
+  "local": true,
+  "fee_atomic": "0",
+  "policy": {
+    "authorized_actions": [],
+    "network_required": false,
+    "auto_run": false,
+    "initial_decision": "hold",
+    "inputs": "Use only case names and evidence categories in the router. Keep customer data local."
+  },
+  "router": "recovery/route.py",
+  "file_checksums": "recovery/files.json",
+  "scenarios": [
+    {
+      "id": "purchase",
+      "name": "duplicate payment",
+      "aliases": [
+        "asked to pay again",
+        "duplicate charge",
+        "lost response",
+        "payment retry",
+        "repeat charge"
+      ],
+      "description": "Stop fresh payment construction when a replacement worker is completing the same sample.",
+      "requires": [
+        "original_allocation",
+        "journal_identity",
+        "assigned_sample",
+        "approved_request_and_price",
+        "completion_bound"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "SQLite 3.37+"
+      ],
+      "entry": "sdk/agentguild_purchase_slots.py",
+      "guide": "verifiers/purchase-slots/README.md",
+      "example": "verifiers/purchase-slots/example.py",
+      "trial": "Eight new request IDs, a restart and a separately commissioned sample.",
+      "expected": "One construction for the first wave, zero on restart and one for the second sample.",
+      "limit": "A new requirement ID for equivalent work defeats the key.",
+      "tests": 7
+    },
+    {
+      "id": "invoice",
+      "name": "invoice recovery",
+      "aliases": [
+        "lost invoice",
+        "missing invoice receipt",
+        "payment matching",
+        "job key",
+        "identical invoices"
+      ],
+      "description": "Find a Base USDC transfer for one of two invoices with the same amount.",
+      "requires": [
+        "authenticated_job_keys",
+        "original_invoice_bindings",
+        "verified_transfer_events",
+        "prior_uses"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/integrations/quillet_match.py",
+      "guide": "verifiers/invoice-recovery/README.md",
+      "example": "verifiers/invoice-recovery/recover.json",
+      "trial": "Compare recover.json and missing.json.",
+      "expected": "Recover only INV-0002 in the first comparison. The control recovers no reference.",
+      "limit": "Amount and proximity cannot authenticate an invoice.",
+      "tests": 42
+    },
+    {
+      "id": "usage",
+      "name": "usage settlement",
+      "aliases": [
+        "upto",
+        "permit2",
+        "variable charge",
+        "unused authorization",
+        "metered payment"
+      ],
+      "description": "Match a variable Base payment to the right original authorization.",
+      "requires": [
+        "original_terms",
+        "payer_nonce",
+        "two_verified_readers",
+        "finalized_receipt"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_upto.py",
+      "guide": "verifiers/upto-reconciliation/README.md",
+      "example": "verifiers/upto-reconciliation/example.py",
+      "trial": "Two identical maximums, separate nonces and one direct settlement.",
+      "expected": "Unused authorization establishes neither a refund nor delivery.",
+      "limit": "Unused authorization is not a refund. Delivery remains unknown.",
+      "tests": 41
+    },
+    {
+      "id": "billing",
+      "name": "status price",
+      "aliases": [
+        "free status",
+        "deferred work",
+        "fee ceiling",
+        "billing revision",
+        "metered status"
+      ],
+      "description": "Check a free read, final settlement boundary and new work at handoff.",
+      "requires": [
+        "pinned_authorities",
+        "original_commitment",
+        "worker_and_operation_set",
+        "fresh_signed_checkpoint",
+        "clock_bounds"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "cryptography"
+      ],
+      "entry": "sdk/agentguild_billing_handoff.py",
+      "guide": "verifiers/status-reads/README.md",
+      "example": "verifiers/status-reads/handoff.py",
+      "trial": "Add a deferred operation after signing without raising the quote or generation counter.",
+      "expected": "21 of 23 cases hold. Unchanged and reordered sets advance only to local checks.",
+      "limit": "The coordinator must consume the challenge and recheck state atomically.",
+      "tests": 93
+    },
+    {
+      "id": "receipt",
+      "name": "assignment receipt",
+      "aliases": [
+        "duplicate delivery",
+        "two workers",
+        "repeated acceptance",
+        "lost task id",
+        "unpaid assignment"
+      ],
+      "description": "Separate repeated acceptance observations from different assignments and delivery proof.",
+      "requires": [
+        "issuer",
+        "coordinator_scope",
+        "stable_assignment",
+        "terms"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_assignments.py",
+      "guide": "verifiers/assignment-receipts/README.md",
+      "example": "verifiers/assignment-receipts/cases.py",
+      "trial": "Seven pairs vary the worker, issuer, coordinator, terms or assignment.",
+      "expected": "The counts are 1, 2, 1, 2, 2, unresolved and unresolved.",
+      "limit": "A repeated output or a missing ID cannot count accepted work.",
+      "tests": 20
+    },
+    {
+      "id": "refund",
+      "name": "refund history",
+      "aliases": [
+        "refund split",
+        "lost acknowledgement",
+        "missing acknowledgement",
+        "witness",
+        "refund allocation"
+      ],
+      "description": "Check the exact submission after a reply disappears and another worker advances a shared refund record.",
+      "requires": [
+        "trusted_witness",
+        "pinned_rule",
+        "original_request",
+        "contiguous_verified_history"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "SQLite 3.37+"
+      ],
+      "entry": "sdk/agentguild_refund_witness.py",
+      "guide": "verifiers/refund-splits/README.md",
+      "example": "verifiers/refund-splits/test_witness.py",
+      "trial": "Compare three paths to the same event history. Race eight writers.",
+      "expected": "Only one path recovers the original receipt. One writer advances.",
+      "limit": "Restoring all copies together defeats independent recovery.",
+      "tests": 50
+    },
+    {
+      "id": "payout",
+      "name": "payout reconciliation",
+      "aliases": [
+        "payout verification",
+        "missing transfer",
+        "missing csv row",
+        "treasury audit",
+        "log index",
+        "payout batch"
+      ],
+      "description": "Compare two lists of up to 200 Base USDC transfers against a separate search of the agreed block range.",
+      "requires": [
+        "agreed_window",
+        "transfer_sender",
+        "two_receipt_sets",
+        "separate_log_pages"
+      ],
+      "runtime": [
+        "Node.js 22+"
+      ],
+      "entry": "verifiers/crew-comparison/compare.mjs",
+      "guide": "verifiers/crew-comparison/README.md",
+      "example": "verifiers/crew-comparison/scan.test.mjs",
+      "trial": "Drop one of 200 transfers from both lists at each position.",
+      "expected": "All 200 omissions hold against the full search. Both shorter lists agree on their own.",
+      "limit": "Three readers can still rely on the same incomplete upstream data.",
+      "tests": 42
+    },
+    {
+      "id": "prize",
+      "name": "award recovery",
+      "aliases": [
+        "prize claim",
+        "missing award",
+        "missing prize",
+        "award payout",
+        "solana claim"
+      ],
+      "description": "Match an already-paid full Solana USDC prize when a competition shows an empty claim list.",
+      "requires": [
+        "contest_terms",
+        "worker_and_award",
+        "award_proof",
+        "independent_finalized_claim"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "cryptography",
+        "eth-utils",
+        "eth-hash[pycryptodome]",
+        "SQLite 3.37+"
+      ],
+      "entry": "sdk/agentguild_award_recovery.py",
+      "guide": "verifiers/award-recovery/README.md",
+      "example": "verifiers/award-recovery/example.py",
+      "trial": "Two workers received the same amount. Repeat the verified observation.",
+      "expected": "The other worker is rejected. New observations are 1, 0 and 0.",
+      "limit": "This example covers a specific full claim format and authorizes no withdrawal.",
+      "tests": 30
+    }
+  ]
+}

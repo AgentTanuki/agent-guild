@@ -1,0 +1,37 @@
+{
+  "synthetic": true,
+  "workers": [
+    "09eacc2648b512cca73887a9242cc9ed8a8b03c1223af9f90b1903ef0a665ee4",
+    "6893343e3bcee459b5ad3084669b3a1114af1cb41a9226af212298dda84feb87"
+  ],
+  "revision": "b2b42a1987f2cdeefcd03df64edc07328aca9de662441bdcdebe73d908522ae8",
+  "public_key": "226f8f96496b35faf4242b31bd05a8279227e965424ed10b953f830d3efddce8",
+  "ceiling": {
+    "terms": {
+      "v": 1,
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "fee_scope": "batch",
+      "fee_ceiling": {
+        "amount": "0",
+        "unit": "USDC"
+      },
+      "coverage": "all_additional_charges_across_workers_through_final_settlement",
+      "source": "provider_terms",
+      "observed_at": 1800000000,
+      "valid_until": 1800000120
+    },
+    "binding_sha256": "9a936daa47ca0acc038fc1e6a35498a2a20422bcece5ae5f06372cd7ea0878bb",
+    "signature": "ca99b3f47763f9a0022b13c5a63d6cc31165095a6b543c6fc0d86cd6b40790c475ad7ad1c34260ce61001217d11f45790062e648eb7d47a8780f79c341084401"
+  },
+  "commitment": {
+    "terms": {
+      "clock": "provider_utc_seconds",
+      "cutoff": "final_settlement_completed_before_valid_until",
+      "finality": "no_later_charges_for_bound_work_including_deferred_operations",
+      "ceiling_sha256": "2677fe3b00fdfd7354bf664e9d26ce4620386628a40b2efd19207a5054ceafc0",
+      "workers_sha256": "96e57e146c3096b5e2b6ba2a773d1b2f57a4e00cd159310f295eea5f61ad464e",
+      "revision_sha256": "b2b42a1987f2cdeefcd03df64edc07328aca9de662441bdcdebe73d908522ae8"
+    },
+    "signature": "72e50c6d475e4d76c9136ff9fa5eab4b3cc6f6527cea455593c5cf12965d8e7e24e8922365c7980ac7bd75375166a5da5f7a45bb73ac2f44118e26d5b8b7c40d"
+  }
+}

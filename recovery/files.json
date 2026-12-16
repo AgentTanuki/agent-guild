@@ -1,0 +1,514 @@
+{
+  "schema": "agent-guild/recovery-files/v1",
+  "files": [
+    {
+      "path": "recovery/README.md",
+      "case": "catalogue",
+      "bytes": 4226,
+      "sha256": "3e7a3021042bf41faac1965680233ebc40f5bc2196a57af07b465bc029cc5439"
+    },
+    {
+      "path": "recovery/catalogue.json",
+      "case": "catalogue",
+      "bytes": 8521,
+      "sha256": "a7fe04c2d4bef3a3fff28497f5d060baaff37c5d0f92015b5335eb4d9f7e7dbb"
+    },
+    {
+      "path": "recovery/route.py",
+      "case": "catalogue",
+      "bytes": 2450,
+      "sha256": "70cdc0ca312a3c752ed59e84250b16a8217cc462c841bdb00ddd5ac177f9e3b0"
+    },
+    {
+      "path": "recovery/test_catalogue.py",
+      "case": "catalogue",
+      "bytes": 4410,
+      "sha256": "53ab9251ec08d9010d018470674756931b6739b8e8812aa9f011afd1787c4ffb"
+    },
+    {
+      "path": "recovery/verify.py",
+      "case": "catalogue",
+      "bytes": 1904,
+      "sha256": "ea95d30a5622341e20776f191bea727190cd8c8eb007f910f7e5a784f37b46a3"
+    },
+    {
+      "path": "sdk/agentguild_assignments.py",
+      "case": "receipt",
+      "bytes": 2956,
+      "sha256": "18cde5d188657eec80f48ea0c7b7231da66aaf861743f0dd83beb24f5b1d9846",
+      "source_commit": "ee985b7a78cdf1b4bbcc868420d1b68de2d5d936"
+    },
+    {
+      "path": "sdk/agentguild_award_recovery.py",
+      "case": "prize",
+      "bytes": 15795,
+      "sha256": "5db4e0fd1d98d490d34e3a1389a5c3b82ef50dfae89fe71acfbdbf7c6e6c00ac",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "sdk/agentguild_batch_terms.py",
+      "case": "billing",
+      "bytes": 8072,
+      "sha256": "13944497c330f953c762a4db55590bb78eef828bec1183d32a2028dc6e57a554",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_billing_handoff.py",
+      "case": "billing",
+      "bytes": 5367,
+      "sha256": "a395a4fa0ecde97084805f1929c908064dc4a77bda23e64a1b90b2477d0b0d2f",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_completion.py",
+      "case": "billing",
+      "bytes": 4253,
+      "sha256": "321f9622c5360170c23561d42c49338dc8a57d9032b367b4a6de55661f6bb8d0",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_prepaid.py",
+      "case": "billing",
+      "bytes": 9038,
+      "sha256": "e9698b7a48757202b149ea11c88ee854a9d7c25761390968da4eafe47049d08b",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_purchase.py",
+      "case": "purchase",
+      "bytes": 4921,
+      "sha256": "664a0dc6235a49e8ad4518c4faa321cf5857fdf922228ee1f1774b0febdc9c66",
+      "source_commit": "9d84fb5421e1fe49972591ad8f57afbd9ccdab9a"
+    },
+    {
+      "path": "sdk/agentguild_purchase_slots.py",
+      "case": "purchase",
+      "bytes": 4128,
+      "sha256": "5d47ef25b73329ada14162b91c6b25b225209b418f7bf06cea2df2effc164dc6"
+    },
+    {
+      "path": "sdk/agentguild_refund_sequence.py",
+      "case": "refund",
+      "bytes": 9593,
+      "sha256": "5fa0ea9786705a9e718646a0c56d6d3a42fa3024847aff0b3126a47e022395e4",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "sdk/agentguild_refund_splits.py",
+      "case": "refund",
+      "bytes": 8062,
+      "sha256": "66b9ecef9d2f36a12180804f23279645e2d87d8d38431d1b678239b18fb40c6e",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "sdk/agentguild_refund_witness.py",
+      "case": "refund",
+      "bytes": 8590,
+      "sha256": "0a4a42f58278c8edc2f2e00134ccf666a9dcd1fef971d6ff5afd164d63818543",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "sdk/agentguild_status.py",
+      "case": "billing",
+      "bytes": 7545,
+      "sha256": "2975e512f04f592311bbcef52d7d119d03ac8c32c07c22d718bcaa8f7f500b10",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_status_terms.py",
+      "case": "billing",
+      "bytes": 8634,
+      "sha256": "c5f874e5c97e4e92465604b7dee7b7ac3d26fff023cf2694ca1f16537350ca9e",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_upto.py",
+      "case": "usage",
+      "bytes": 13615,
+      "sha256": "836e0c2fc45225674b36a389b3edfb6534819618d07b1ccd3fdd7802d87f3ca3",
+      "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    },
+    {
+      "path": "sdk/integrations/quillet_match.py",
+      "case": "invoice",
+      "bytes": 9626,
+      "sha256": "f276c5cf22de8c527cab3ed65fb8711f49b57e828d9a1a5e912ddad6cdd1ffe1",
+      "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/assignment-receipts/README.md",
+      "case": "receipt",
+      "bytes": 2339,
+      "sha256": "aa7841b3e1b210ace017489575ac1fcb0b07d9b795df5e9a79c6aa64dfd07229",
+      "source_commit": "ee985b7a78cdf1b4bbcc868420d1b68de2d5d936"
+    },
+    {
+      "path": "verifiers/assignment-receipts/cases.py",
+      "case": "receipt",
+      "bytes": 1334,
+      "sha256": "daea733e78a5adab20f40eaec23fdf57fbdb764a954932feee4b0c2f8cdc0583",
+      "source_commit": "ee985b7a78cdf1b4bbcc868420d1b68de2d5d936"
+    },
+    {
+      "path": "verifiers/assignment-receipts/test_assignments.py",
+      "case": "receipt",
+      "bytes": 5938,
+      "sha256": "d21fbd0d8643fb0e820563efa034e57db2d88a513654a682848febde645f9153",
+      "source_commit": "ee985b7a78cdf1b4bbcc868420d1b68de2d5d936"
+    },
+    {
+      "path": "verifiers/award-recovery/README.md",
+      "case": "prize",
+      "bytes": 6317,
+      "sha256": "de2c872b488fc452830825c6cef613b5867c3353ba9ce8712865ee56a5a74669",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/example.py",
+      "case": "prize",
+      "bytes": 1670,
+      "sha256": "2d510e9be498787fd7b3c25afcee6e116faea3567d67a20b8c35929e5753ce4b",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/read.py",
+      "case": "prize",
+      "bytes": 1223,
+      "sha256": "c0050a31ed736d154a1671634421f860622d16487f27f1a4caea9e8d16aa76a0",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/requirements.txt",
+      "case": "prize",
+      "bytes": 64,
+      "sha256": "103c95b1b98f14bc017debc80f9645c4cd5f2b593045c4ab28a328a90b9a4d08",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/sample.json",
+      "case": "prize",
+      "bytes": 5270,
+      "sha256": "22c5799f92c319406e025d94026386bd48412bd4a502f1d5e788d1cf954d5f53",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/test_input.py",
+      "case": "prize",
+      "bytes": 2019,
+      "sha256": "413072825258af3d759be327bbce96a9575fcce308a813fb66f663f645c0c94c",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/award-recovery/test_recovery.py",
+      "case": "prize",
+      "bytes": 9985,
+      "sha256": "9fd83d5fa2ea960fdfcf163e3ec7162cd274648db720611047768f6e6eedee3e",
+      "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/crew-comparison/README.md",
+      "case": "payout",
+      "bytes": 5957,
+      "sha256": "d621822ec481b516313ff93d6fe657b632c693e11650efef3dbdf397d5ca4322",
+      "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
+    },
+    {
+      "path": "verifiers/crew-comparison/compare.mjs",
+      "case": "payout",
+      "bytes": 9988,
+      "sha256": "f13c521662ec1132de7e58f2028fb6f35c221b69cdbad86a055d377714d0528f",
+      "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
+    },
+    {
+      "path": "verifiers/crew-comparison/scan.test.mjs",
+      "case": "payout",
+      "bytes": 6485,
+      "sha256": "276fdcdaee7eb5e86b9038779e579a1c80e024f589e23cb926572e84c4c4ce09",
+      "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
+    },
+    {
+      "path": "verifiers/crew-comparison/test.mjs",
+      "case": "payout",
+      "bytes": 5507,
+      "sha256": "2de9f3d4268d67dab792f9b58dab2d92da717d6fb728090b128b133245c4a133",
+      "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
+    },
+    {
+      "path": "verifiers/invoice-recovery/README.md",
+      "case": "invoice",
+      "bytes": 6531,
+      "sha256": "37fa23978be96d1b1572b4ce5fd2b24f0008b6a71a5fc966431793707ab58112",
+      "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/invoice-recovery/missing.json",
+      "case": "invoice",
+      "bytes": 2303,
+      "sha256": "4df2b3a530a6761e5dc2c63bd7f546d332b662ceb42d6a998859b0cddf1a66ae",
+      "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/invoice-recovery/recover.json",
+      "case": "invoice",
+      "bytes": 2441,
+      "sha256": "a038ba1df189ffbfd2f7551958aca674fd405f328203b77f6aa17632b98d5cc2",
+      "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/invoice-recovery/test_invoices.py",
+      "case": "invoice",
+      "bytes": 12605,
+      "sha256": "e7bf2fd287b749586018cbc45e458294e4fa9a7bce86cc974aba02d0bb511a9f",
+      "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/purchase-slots/README.md",
+      "case": "purchase",
+      "bytes": 3286,
+      "sha256": "8544b690d0d64fb55721721bd2fd3e41931811309ae092085f9f2b905718cdbd"
+    },
+    {
+      "path": "verifiers/purchase-slots/example.py",
+      "case": "purchase",
+      "bytes": 2842,
+      "sha256": "b3efb978267af02897901f50f75c11df9be4f2d84a20668a13187e5a0d91dde0"
+    },
+    {
+      "path": "verifiers/purchase-slots/test_slots.py",
+      "case": "purchase",
+      "bytes": 3796,
+      "sha256": "a1e962168dad2b5d16c81b5ef69ad23bb1184be729def2b69e6faa40a7e71f39"
+    },
+    {
+      "path": "verifiers/refund-splits/README.md",
+      "case": "refund",
+      "bytes": 16009,
+      "sha256": "49212f39c72438e5ebb8d69a4d66eb2bfdd0e10f8b900c24374dec4c4136918b",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/refund-splits/test_recorded.py",
+      "case": "refund",
+      "bytes": 9734,
+      "sha256": "2567535352405e4ca757be17dda52e9cb90f72809a7918477be05b8d1772eff6",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/refund-splits/test_sequence.py",
+      "case": "refund",
+      "bytes": 8157,
+      "sha256": "df441b04d0d4ef224b7dd4dfeffcb5333a14ed14983756b2bf8f8b85204316b9",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/refund-splits/test_split.py",
+      "case": "refund",
+      "bytes": 8552,
+      "sha256": "60ff82de154c1076e7f11d4371edb2c9399102d96a4f6f88d367b752567ac9ad",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/refund-splits/test_witness.py",
+      "case": "refund",
+      "bytes": 11277,
+      "sha256": "9746f90bfe342c00cd1eb71e92897579ea3237482469c9b384c12318ee6ce613",
+      "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/status-reads/README.md",
+      "case": "billing",
+      "bytes": 23030,
+      "sha256": "de3909345b5a619a997d856e7d3a917e878db82de45fb7f6ccc6a3230fd8ca70",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/batch-decisions.json",
+      "case": "billing",
+      "bytes": 4207,
+      "sha256": "1221fd1fd1ff973bc68948a1dd6bfe2ef13efbb3040fb5c73bfcbdc1bbe021cd",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/batch-example.json",
+      "case": "billing",
+      "bytes": 1516,
+      "sha256": "1653bb70e3799a76d4dacb9a5c440e09ede185262439b6a0a3db8e551ceb09d0",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/batch_example.py",
+      "case": "billing",
+      "bytes": 1613,
+      "sha256": "5be64f3f19089ac9c59d8e04551ede8e1ebb7db8ff458809d24021f60aeca572",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/check_catalogue.py",
+      "case": "billing",
+      "bytes": 985,
+      "sha256": "05c7983c6d8aeb600ec2331e4bcb1099f76b94cf3d74ecdf731ed306f931e221",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/completion-decisions.json",
+      "case": "billing",
+      "bytes": 4827,
+      "sha256": "f2d0675d20c5433a9c1afa717b29bb40b569761697ce340a92dc24b38051d5ab",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/completion-example.json",
+      "case": "billing",
+      "bytes": 1671,
+      "sha256": "766a1dfa5e83327fb026374689a669aae8fabb2097e6c431df40c6cd0fbfad72",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/completion.py",
+      "case": "billing",
+      "bytes": 2017,
+      "sha256": "3d0e5502616ab31d86b6587b16499d2e61c4f739c3d44de3e2b68fd6e8a2fd3a",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/fee-cards.jsonl",
+      "case": "billing",
+      "bytes": 275,
+      "sha256": "2d2bcb64dc89df6c4c20266740137acecd9bd71974afb1596b2768435f825b4c",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/fee_cards.py",
+      "case": "billing",
+      "bytes": 1042,
+      "sha256": "d000730c08878d78038dcfde868ddcf23236230ff3a3cabebe0396344c400dfd",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/handoff-decisions.json",
+      "case": "billing",
+      "bytes": 16246,
+      "sha256": "5b49c1108772da7c15cbce454c03d934e957f54be5f184651d40f61e628520ce",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/handoff-example.json",
+      "case": "billing",
+      "bytes": 13614,
+      "sha256": "098e6e08ad62eddf335a1ecc1f89bed29929d64dcf37c231de322e70dbe1b33b",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/handoff.py",
+      "case": "billing",
+      "bytes": 5499,
+      "sha256": "cf6ddff553bdc0e642e77738f2aa071d31956b31063340d1599da0c9ca14f0ee",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/prepaid.json",
+      "case": "billing",
+      "bytes": 4651,
+      "sha256": "c9694e2276dab43e436a37ab6f251bb9dcf90f9fb0846421040f80d44faedff9",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/prepaid_example.py",
+      "case": "billing",
+      "bytes": 3784,
+      "sha256": "17e09ac4ac7b5a252b0734afa5df09c67964d1624231dac72346d7792aa6854f",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/sample.json",
+      "case": "billing",
+      "bytes": 2368,
+      "sha256": "d06c8e237089e217229097b784ffe462aa952ba6e42fb796c64513d02b147d11",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/status-read.schema.json",
+      "case": "billing",
+      "bytes": 2326,
+      "sha256": "003a4b0a256d97ef5f886d35c18c713558463475382a34d2c705d91344a863f9",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_batch_terms.py",
+      "case": "billing",
+      "bytes": 9540,
+      "sha256": "938812a990640e2b8e8e8627055f717ab64e8de6b564200a555c1a6e8688ba5c",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_completion.py",
+      "case": "billing",
+      "bytes": 6896,
+      "sha256": "b6aafbcf7a2e475feb1e1dbbf73db715510bf36091678f8be78cf4f060c4eeab",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_fee_cards.py",
+      "case": "billing",
+      "bytes": 4928,
+      "sha256": "746467da73a1982f1867d285d3c07433542f2dbe68da7f84fb84b444a8b125eb",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_handoff.py",
+      "case": "billing",
+      "bytes": 6678,
+      "sha256": "819cbee7dd6ee010aa06bd5d9f690da90ce57b598cdf3b0c33a36cb1437154d4",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_prepaid.py",
+      "case": "billing",
+      "bytes": 7706,
+      "sha256": "683eae328650e6fc56bd5e1f7dce9f2b3eeacfa2e408449caa43ee1586eb7bd4",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_terms.py",
+      "case": "billing",
+      "bytes": 11426,
+      "sha256": "9244f61c8b96606edfa2f993f69730f65e2f95539c37908d6eb2e1fa7eeb60c8",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/verify_prepaid.mjs",
+      "case": "billing",
+      "bytes": 2579,
+      "sha256": "4352910f598378eadc674ff7b962245175ef96b4a3960fb2198ca32edd3823a5",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/verify_sample.mjs",
+      "case": "billing",
+      "bytes": 2424,
+      "sha256": "7fd53ababd8822ce5a1a200062fb210a1ce26fd1d1af9088fac227a9622ca4a1",
+      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/upto-reconciliation/README.md",
+      "case": "usage",
+      "bytes": 5877,
+      "sha256": "46fef127bd369bb3f4abc3af390955ff3377ab39eb1ff15e81c07430643083bc",
+      "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    },
+    {
+      "path": "verifiers/upto-reconciliation/example.py",
+      "case": "usage",
+      "bytes": 2645,
+      "sha256": "dd411d7182e6da146876fb977317f537a25ca5425cba0e9f7b7233af406eb7a1",
+      "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    },
+    {
+      "path": "verifiers/upto-reconciliation/test_usage.py",
+      "case": "usage",
+      "bytes": 13434,
+      "sha256": "0515f5d0a0e8b26ea1e481191d88514855c97dac18c739bc7b25043ef593503d",
+      "source_commit": "6a706407aa37a67938d0e80915f4f2639ec82ca5"
+    }
+  ]
+}
