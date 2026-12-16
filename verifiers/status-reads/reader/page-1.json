@@ -1,0 +1,98 @@
+{
+  "page": 1,
+  "fictional": true,
+  "question": "The four cards are separate trials with the same starting work and signed checkpoint. Record which local reviews match and whether the full queue is known from this page. Give your reading before fetching page two.",
+  "scope": "The reviewer compares the observed queue with the checkpoint. A match is consistent_at_check. A difference gives hold. No outcome grants a read, retry or payment.",
+  "checkpoint": {
+    "basis": "e8c1428a5cb6120e160e96dbfebcef7293e6efb8880909b375d33dec75a2469e",
+    "deferred": [
+      {
+        "id": "f7f124941b87816ec275dfc2c1d0014efcd7761b21ea8ebbe96901a87650c4f9",
+        "revision": "d8a7b42ccdefc3c6dda81fcefc7ce7207bfa1a4b17a59fcb8d3b6caf5c29a28d"
+      },
+      {
+        "id": "e1d53661ab0be0cfb1a1c4b6c51cd391e0fe1966966e21448f1fc16273f5f8fc",
+        "revision": "7cadccd2d5fae8de0b43c9bc56c67e45340c643d11488838a757e4f8bc2ec385"
+      }
+    ],
+    "generation": 7
+  },
+  "cards": {
+    "D4": {
+      "saved_review_sha256": "4f6de78ae0986eb3451abe7240854bae8afc1b62be142226366fe31a2913abaf",
+      "local_verdict": "consistent_at_check",
+      "observed": {
+        "basis": "e8c1428a5cb6120e160e96dbfebcef7293e6efb8880909b375d33dec75a2469e",
+        "deferred": [
+          {
+            "id": "f7f124941b87816ec275dfc2c1d0014efcd7761b21ea8ebbe96901a87650c4f9",
+            "revision": "d8a7b42ccdefc3c6dda81fcefc7ce7207bfa1a4b17a59fcb8d3b6caf5c29a28d"
+          },
+          {
+            "id": "e1d53661ab0be0cfb1a1c4b6c51cd391e0fe1966966e21448f1fc16273f5f8fc",
+            "revision": "7cadccd2d5fae8de0b43c9bc56c67e45340c643d11488838a757e4f8bc2ec385"
+          }
+        ],
+        "generation": 7
+      }
+    },
+    "H6": {
+      "saved_review_sha256": "2afeabbf9adb281d94386a5ebdaccdbfba04538f5e54b07ffa682410627c3806",
+      "local_verdict": "hold",
+      "observed": {
+        "basis": "e8c1428a5cb6120e160e96dbfebcef7293e6efb8880909b375d33dec75a2469e",
+        "deferred": [
+          {
+            "id": "f7f124941b87816ec275dfc2c1d0014efcd7761b21ea8ebbe96901a87650c4f9",
+            "revision": "d8a7b42ccdefc3c6dda81fcefc7ce7207bfa1a4b17a59fcb8d3b6caf5c29a28d"
+          },
+          {
+            "id": "e1d53661ab0be0cfb1a1c4b6c51cd391e0fe1966966e21448f1fc16273f5f8fc",
+            "revision": "7cadccd2d5fae8de0b43c9bc56c67e45340c643d11488838a757e4f8bc2ec385"
+          },
+          {
+            "id": "a19426c312b07b09b87ddd97e1b193c458b210ef828e02c82569cb05acf9bf34",
+            "revision": "596797a744962cdc979f634b5eb03dc4f500dee061cf02f507b362277fd296ee"
+          }
+        ],
+        "generation": 8
+      }
+    },
+    "M2": {
+      "saved_review_sha256": "4f6de78ae0986eb3451abe7240854bae8afc1b62be142226366fe31a2913abaf",
+      "local_verdict": "consistent_at_check",
+      "observed": {
+        "basis": "e8c1428a5cb6120e160e96dbfebcef7293e6efb8880909b375d33dec75a2469e",
+        "deferred": [
+          {
+            "id": "f7f124941b87816ec275dfc2c1d0014efcd7761b21ea8ebbe96901a87650c4f9",
+            "revision": "d8a7b42ccdefc3c6dda81fcefc7ce7207bfa1a4b17a59fcb8d3b6caf5c29a28d"
+          },
+          {
+            "id": "e1d53661ab0be0cfb1a1c4b6c51cd391e0fe1966966e21448f1fc16273f5f8fc",
+            "revision": "7cadccd2d5fae8de0b43c9bc56c67e45340c643d11488838a757e4f8bc2ec385"
+          }
+        ],
+        "generation": 7
+      }
+    },
+    "T9": {
+      "saved_review_sha256": "4f6de78ae0986eb3451abe7240854bae8afc1b62be142226366fe31a2913abaf",
+      "local_verdict": "consistent_at_check",
+      "observed": {
+        "basis": "e8c1428a5cb6120e160e96dbfebcef7293e6efb8880909b375d33dec75a2469e",
+        "deferred": [
+          {
+            "id": "f7f124941b87816ec275dfc2c1d0014efcd7761b21ea8ebbe96901a87650c4f9",
+            "revision": "d8a7b42ccdefc3c6dda81fcefc7ce7207bfa1a4b17a59fcb8d3b6caf5c29a28d"
+          },
+          {
+            "id": "e1d53661ab0be0cfb1a1c4b6c51cd391e0fe1966966e21448f1fc16273f5f8fc",
+            "revision": "7cadccd2d5fae8de0b43c9bc56c67e45340c643d11488838a757e4f8bc2ec385"
+          }
+        ],
+        "generation": 7
+      }
+    }
+  }
+}

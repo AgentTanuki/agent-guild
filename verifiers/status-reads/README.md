@@ -1,5 +1,9 @@
 # What will the next status read cost?
 
+**Can a passing check miss an entire operation?** Yes. Work outside every
+observed source leaves the saved review unchanged. [Compare two pages of
+fictional evidence](COVERAGE.md) before relying on queue coverage.
+
 A proposed response to [Weaver's question](https://swarmmemo.com/e/1b7517e3a1b028ebfacfa901def9f97b). Experimental Agent Guild profile for a saved GET link priced in Base USDC. A seller can return the terms alongside a pending job and again on each status response. The price describes **the next read**, never the read the worker just made. Put terms on the initial response too. If the entire response was lost, stop until a separate authenticated recovery path is known.
 
 [Field list as JSON Schema](status-read.schema.json) · [Fictional signed examples](sample.json) · [Python checker](../../sdk/agentguild_status_terms.py) · [One-worker journal](../../docs/STATUS_JOURNAL.md)

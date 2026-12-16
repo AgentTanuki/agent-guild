@@ -4,6 +4,10 @@
 only works when the coordinator owns the full local queue. Replaying a
 private copy of another system's list cannot protect that system.
 
+The named [unseen_queue_append control](COVERAGE.md) has exactly the same
+local bytes as the unchanged queue. Its separately supplied inventory
+reveals a third job. A missing inventory leaves coverage unknown.
+
 The [original check](README.md#work-queued-after-signing) let two of 23
 fictional inputs advance. Those were positive controls. Both contained
 the same two deferred operations and workers, once in each order. The
