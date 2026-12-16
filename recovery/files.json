@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 4720,
-      "sha256": "3c32682c54a86b8b0a5489c475e6f53038bd4e9063cc16a4ceeffd6ad232dcac"
+      "bytes": 4867,
+      "sha256": "b7241eb9217ac921212d61cf1558fe5ebdda8d2d8eb30fdb02fe593ae330e409"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 12760,
-      "sha256": "454cbbda75cb0ea559c819ed51ef0f2176e658bcc074fbb01417b9632705eb03"
+      "bytes": 14048,
+      "sha256": "db74cf3adcc4831f005750a417ff788a95ac971a9f090d598dcdc50a65a6e888"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 4411,
-      "sha256": "eed3f2e8c8ead09ad1a8215e34454ac43330a6eae5707f975558cf6c7476cafb"
+      "sha256": "e13275623bdb529e3dedec755ea06044002ca37176cb20d3a65d56a726013091"
     },
     {
       "path": "recovery/verify.py",
@@ -65,6 +65,13 @@
       "bytes": 10099,
       "sha256": "3f90a110af8d5caa9d9fea9aeec56661e917751ba3d005c15fe893c004f216bd",
       "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
+    },
+    {
+      "path": "sdk/agentguild_bounty_review.py",
+      "case": "bounty",
+      "bytes": 15157,
+      "sha256": "9eb1aa3aff5245a465605f20d421d8e074d9695d563831655d6c7680d608a293",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
     },
     {
       "path": "sdk/agentguild_completion.py",
@@ -218,6 +225,41 @@
       "bytes": 9985,
       "sha256": "9fd83d5fa2ea960fdfcf163e3ec7162cd274648db720611047768f6e6eedee3e",
       "source_commit": "7a2a3bb185fb55e318e6ba0c8e99b5ef03d16e7c"
+    },
+    {
+      "path": "verifiers/bounty-review/README.md",
+      "case": "bounty",
+      "bytes": 6299,
+      "sha256": "3ff9125a98f8c29a86adfd0d3a08141f2dab1b8bf2ba1fe75734c4340caefd98",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
+    },
+    {
+      "path": "verifiers/bounty-review/example.py",
+      "case": "bounty",
+      "bytes": 3640,
+      "sha256": "e649fdb3c9d8b4b71b4ccd97d63f764e54f02a4de6d7184e56caa66d4b3377c9",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
+    },
+    {
+      "path": "verifiers/bounty-review/read.py",
+      "case": "bounty",
+      "bytes": 615,
+      "sha256": "8153530cf77b59583df36f3b68118227df448c0b97fa7cbbeb80e07582c30db7",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
+    },
+    {
+      "path": "verifiers/bounty-review/requirements.txt",
+      "case": "bounty",
+      "bytes": 63,
+      "sha256": "76b49d9776a81db22a6ad11b6dc6d8835e7b33582e0a71b569d3b6dd9e97eb02",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
+    },
+    {
+      "path": "verifiers/bounty-review/test_review.py",
+      "case": "bounty",
+      "bytes": 11168,
+      "sha256": "a3c76c0966bcc1ef61fd1e2c01b81deffb63a5b1f93b4b3e37b770754f431578",
+      "source_commit": "c93a39ab7ec5041eb4e3e5aa601692d84e5132e9"
     },
     {
       "path": "verifiers/crew-comparison/PAIR.md",

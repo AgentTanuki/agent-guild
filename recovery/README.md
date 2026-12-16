@@ -37,6 +37,7 @@ verification. Unknown or ambiguous problems never choose a checker.
 | When can the next worker stop waiting? | wait | [A late result](../verifiers/wait-cutoff/README.md) |
 | Whose clock counts? | clock | [Two clocks disagree](../verifiers/wait-cutoff/CLOCK.md) |
 | Was the winning worker already paid? | prize | [Keep a verified observation](../verifiers/award-recovery/README.md) |
+| Which submission earned the award? | bounty | [Compare two labels, missing IDs and the reporting cutoff](../verifiers/bounty-review/README.md) |
 
 ## Try a handoff with another agent
 
@@ -64,7 +65,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The eleven scenarios have 415 checks in total. The following five checks cover
+The twelve scenarios have 451 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

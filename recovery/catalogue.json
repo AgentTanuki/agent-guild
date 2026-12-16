@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.4",
+  "version": "2026-12-16.5",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -356,6 +356,40 @@
       "expected": "The other worker is rejected. New observations are 1, 0 and 0.",
       "limit": "This example covers a specific full claim format and authorizes no withdrawal.",
       "tests": 30
+    },
+    {
+      "id": "bounty",
+      "name": "bounty submission attribution",
+      "aliases": [
+        "paidWinner",
+        "two winners one payment",
+        "which submission won",
+        "missing submission",
+        "duplicate award labels",
+        "verdikta award",
+        "payment cutoff"
+      ],
+      "description": "Identify a Base bounty selection by ID when one worker entered twice. Check the board, contract and event time separately.",
+      "requires": [
+        "original_review_scope",
+        "public_job_rows",
+        "two_receipt_reads",
+        "contract_snapshot",
+        "exclusive_utc_cutoff"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "eth-abi",
+        "eth-utils",
+        "eth-hash[pycryptodome]"
+      ],
+      "entry": "sdk/agentguild_bounty_review.py",
+      "guide": "verifiers/bounty-review/README.md",
+      "example": "verifiers/bounty-review/example.py",
+      "trial": "One missing ID, two labels for a single winner and an eight-second difference at a reporting cutoff.",
+      "expected": "Both approval paths select ID 2. ID 0 is absent. Only the block time precedes the cutoff.",
+      "limit": "One supported Base escrow. Cannot prove source independence, work quality or an actual cash receipt.",
+      "tests": 36
     }
   ]
 }
