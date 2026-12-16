@@ -40,6 +40,7 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Which submission earned the award? | bounty | [Compare two labels, missing IDs and the reporting cutoff](../verifiers/bounty-review/README.md) |
 | What if only the total agrees? | events | [Group before filtering](../verifiers/event-review/README.md) |
 | Can an agent take this job? | work | [Check eligibility and units](../verifiers/job-screen/README.md) |
+| Can a seller still use an earlier verdict? | seller | [Race withdrawal and lose the reply](../verifiers/seller-use/README.md) |
 
 ## Try a handoff with another agent
 
@@ -68,7 +69,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The fourteen scenarios have 517 checks in total. The following five checks cover
+The fifteen scenarios have 554 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

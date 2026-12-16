@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.6",
+  "version": "2026-12-16.7",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -453,6 +453,40 @@
       "expected": "Both stop. One fictional fixed-fee job can reach a terms review before the deadline.",
       "limit": "Two source formats. No authentication, earnings estimate, currency exchange, reservation or permission to apply.",
       "tests": 34
+    },
+    {
+      "id": "seller",
+      "name": "seller use check",
+      "aliases": [
+        "stale verdict",
+        "use site",
+        "seller withdrawal",
+        "use site verification",
+        "superseded decision",
+        "lost seller reply"
+      ],
+      "description": "Recheck a historical review under the seller's writer lock before copying a fictional local status. Compare withdrawal and response loss.",
+      "requires": [
+        "review_history",
+        "policy_pin",
+        "authoritative_queue",
+        "trusted_clock",
+        "seller_request"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "SQLite",
+        "cryptography"
+      ],
+      "entry": "sdk/agentguild_seller_use.py",
+      "guide": "verifiers/seller-use/README.md",
+      "example": "verifiers/seller-use/example.py",
+      "race": "verifiers/seller-use/race.py",
+      "loss": "verifiers/seller-use/loss.py",
+      "trial": "Seven workers try the same request while an eighth process withdraws a positive decision. Lose a reply on each side of commit.",
+      "expected": "Withdrawal first prevents every copy. Use first leaves one copy and six historical results. The copy survives only a committed update.",
+      "limit": "One synthetic seller, one host and one cooperative database. A local review grants no permission. Hidden work and remote effects remain outside the check.",
+      "tests": 37
     }
   ]
 }
