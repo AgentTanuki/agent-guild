@@ -25,7 +25,7 @@ class Catalogue(unittest.TestCase):
 
     def test_exact_problems_and_paths(self):
         self.assertEqual(len(self.cases), 11)
-        self.assertEqual(sum(c["tests"] for c in self.cases), 393)
+        self.assertEqual(sum(c["tests"] for c in self.cases), 415)
         for c in self.cases:
             for k in ("entry", "guide", "example"):
                 self.assertTrue(verify.content(verify.ROOT, c[k]))

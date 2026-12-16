@@ -167,6 +167,11 @@ Supply the last possible settlement in local UTC seconds only when all delays ar
 
 ## Work queued after signing
 
+**Hidden work that never reaches any source remains undetectable.**
+If the coordinator owns the complete queue, try the [local transaction
+and crash tests](CONSUME.md). One SQLite writer compares the live queue,
+uses up the challenge and saves one review. It grants no external action.
+
 **Hold.** A promise to cover a fixed set of operations does not cover new work.
 The earlier ten examples take the revision from the caller. They catch a moved
 revision when given that new value. A caller repeating the old value still
@@ -215,6 +220,6 @@ also holds at counter 9. The test crosses all eight original, signed-current
 and local states in 512 combinations.
 
 A dishonest or stale coordinator, undisclosed work or rollback of every copy
-can defeat an offline observation. The checker cannot consume a challenge,
+can defeat an offline observation. The original comparison alone cannot consume a challenge,
 lock state or guarantee what is billed later. It grants no read, charge or
 retry permission. All inputs stay local.

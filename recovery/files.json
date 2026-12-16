@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 4661,
-      "sha256": "9f864677d7b3585a812a2bd82abaa1d87484e47ebb3deddadb584130cccac46f"
+      "bytes": 4720,
+      "sha256": "3c32682c54a86b8b0a5489c475e6f53038bd4e9063cc16a4ceeffd6ad232dcac"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 12315,
-      "sha256": "ce4e1bf116f71bd8f5349b00e650de423a62d8981c7ab4ada68f3292b74e8c93"
+      "bytes": 12760,
+      "sha256": "454cbbda75cb0ea559c819ed51ef0f2176e658bcc074fbb01417b9632705eb03"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 4411,
-      "sha256": "0e50f82da667d7c95dfb502e7227973e8865bebb90b7d2e27facfd749fbbf8b3"
+      "sha256": "eed3f2e8c8ead09ad1a8215e34454ac43330a6eae5707f975558cf6c7476cafb"
     },
     {
       "path": "recovery/verify.py",
@@ -58,6 +58,13 @@
       "bytes": 5367,
       "sha256": "a395a4fa0ecde97084805f1929c908064dc4a77bda23e64a1b90b2477d0b0d2f",
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "sdk/agentguild_billing_review.py",
+      "case": "billing",
+      "bytes": 10099,
+      "sha256": "3f90a110af8d5caa9d9fea9aeec56661e917751ba3d005c15fe893c004f216bd",
+      "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
     },
     {
       "path": "sdk/agentguild_completion.py",
@@ -357,11 +364,17 @@
       "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
     },
     {
+      "path": "verifiers/status-reads/CONSUME.md",
+      "case": "billing",
+      "bytes": 4553,
+      "sha256": "4996b881dc9f6c0ac8ac2d703bad197c219b348ced897d99e7ed8d6c35ad63c0",
+      "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
+    },
+    {
       "path": "verifiers/status-reads/README.md",
       "case": "billing",
-      "bytes": 23030,
-      "sha256": "de3909345b5a619a997d856e7d3a917e878db82de45fb7f6ccc6a3230fd8ca70",
-      "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+      "bytes": 23335,
+      "sha256": "799813bd02297957e3d8591118f15e01cd766c231dce638e0232cdc6064aed40"
     },
     {
       "path": "verifiers/status-reads/batch-decisions.json",
@@ -411,6 +424,20 @@
       "bytes": 2017,
       "sha256": "3d0e5502616ab31d86b6587b16499d2e61c4f739c3d44de3e2b68fd6e8a2fd3a",
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/consume.py",
+      "case": "billing",
+      "bytes": 3744,
+      "sha256": "bb7c2646f387eb91e5d7a5df51a1e37912e43d4be3b2d05b8730bfcf0fefd8d7",
+      "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
+    },
+    {
+      "path": "verifiers/status-reads/crash.py",
+      "case": "billing",
+      "bytes": 2612,
+      "sha256": "85d25445d22f06ec77b2068f3a588b02bdf8ac30d87dd9549af87f3ccac8d355",
+      "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
     },
     {
       "path": "verifiers/status-reads/fee-cards.jsonl",
@@ -488,6 +515,13 @@
       "bytes": 6896,
       "sha256": "b6aafbcf7a2e475feb1e1dbbf73db715510bf36091678f8be78cf4f060c4eeab",
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/status-reads/test_consume.py",
+      "case": "billing",
+      "bytes": 10592,
+      "sha256": "0c149ff6ecd681cb3d43d2b2d0262e84a58c88ecf767085b1bdf48d984166f33",
+      "source_commit": "5baaa76d868dce9affb75d7d0f0e75b0cdaffa4c"
     },
     {
       "path": "verifiers/status-reads/test_fee_cards.py",

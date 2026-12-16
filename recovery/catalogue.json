@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.3",
+  "version": "2026-12-16.4",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -108,7 +108,11 @@
         "deferred work",
         "fee ceiling",
         "billing revision",
-        "metered status"
+        "metered status",
+        "stale queue",
+        "consume challenge",
+        "work queued after signing",
+        "atomic review"
       ],
       "description": "Check a free read, final settlement boundary and new work at handoff.",
       "requires": [
@@ -116,10 +120,12 @@
         "original_commitment",
         "worker_and_operation_set",
         "fresh_signed_checkpoint",
-        "clock_bounds"
+        "clock_bounds",
+        "authoritative_local_queue"
       ],
       "runtime": [
         "Python 3.10+",
+        "SQLite 3.37+",
         "cryptography"
       ],
       "entry": "sdk/agentguild_billing_handoff.py",
@@ -127,8 +133,14 @@
       "example": "verifiers/status-reads/handoff.py",
       "trial": "Add a deferred operation after signing without raising the quote or generation counter.",
       "expected": "21 of 23 cases hold. Unchanged and reordered sets advance only to local checks.",
-      "limit": "The coordinator must consume the challenge and recheck state atomically.",
-      "tests": 93
+      "limit": "Work hidden from all sources cannot be detected. A saved local decision grants no external action.",
+      "transaction": {
+        "entry": "sdk/agentguild_billing_review.py",
+        "guide": "verifiers/status-reads/CONSUME.md",
+        "race": "verifiers/status-reads/consume.py",
+        "crash": "verifiers/status-reads/crash.py"
+      },
+      "tests": 115
     },
     {
       "id": "receipt",
