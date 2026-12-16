@@ -86,3 +86,30 @@ and current terms against your own authority. An open bounty promises neither
 an exclusive slot nor compensation. Never let this result authorize work,
 a signature, a claim, spending or a retry. See the
 [tests](../live/guild/tests/test_submission_window.py) for boundary cases.
+## Is an open issue still available in escrow?
+
+For [SIC v0.3 on Base](https://github.com/siccfo/sic-escrow/blob/main/src/SICEscrow.sol), a worker can compare a saved offer with two public task readings. The issue can still be open after the worker has submitted or the contract has closed the task. A zero balance alone tells you little about the recipient.
+
+Run [the offline example](../verifiers/submission/check_sic.py) and its tests from the checkout root. All sample identifiers and amounts except the public deployment and chain are fictional.
+
+```sh
+python3 verifiers/submission/check_sic.py
+python3 -m unittest discover -s verifiers/submission
+```
+
+The [fixture](../verifiers/submission/sic.json) has a future deadline. Both readings show an accepted task. Expect `skip`, reason `closed`, and `payment_proven=false`. No wallet credentials or install required.
+
+### Inputs for a worker
+
+1. Save the authoritative task number, poster, specification digest, deadline, original gross amount in Base USDC atomic units and fee in basis points. Bind these to the verified posting. A description and reward alone are insufficient. Decline proposals with no escrow reference if you require pre-funding.
+2. Choose two independently configured, trusted readers. Check chain 8453 and select the same finalized block on both. Verify the number, hash and timestamp and ensure that each read uses that block. [`lookup(task_id, height)`](../sdk/agentguild_sic.py) returns the two parameters for `eth_call` to the fixed public `getTask(uint256)` view. It never sends them. A caller has to bind each response to its exact request, confirm the block and record the observation time locally.
+3. Supply each view as UTF-8 JSON bytes with exactly the fields shown in the fixture. The ABI response is eleven 32-byte words. Addresses, digests and response bytes use lowercase, 0x-prefixed hex. Keep the worker address local and optional. Omit it when unknown. Times are integer UTC seconds. Include the full expected time to deliver, a safety margin and worst relative clock uncertainty. Use a locally justified age limit of at most one hour.
+4. Pass `screen(first, second, **offer)` the two view byte strings and your own trusted inputs. Treat malformed, stale, conflicting or missing results as a hold. No read can establish that a later assignment has not taken place.
+
+| Decision | Meaning for this worker |
+| --- | --- |
+| `skip` | The task is closed, already submitted, assigned elsewhere or too close to expiry. |
+| `recheck` | Do not act on this evidence. Preserve the original binding and resolve the uncertainty. |
+| `review` | Inspect current authority, assignment, costs and terms locally. Recheck at every handoff and before the exclusive `recheck_before` cutoff. |
+
+An open task remains unreserved. Even a matching assignment provides no permission to act. Recheck before starting, as another transaction can change the state. The checker does no network I/O. It cannot authenticate readers, prove that two responses came from different operators, establish title to a wallet, predict settlement, verify an earlier deposit or prove payout. Use a separate receipt for transfers. No result authorizes work, signing, claims, submissions, retries or payment.
