@@ -19,6 +19,7 @@ import os
 import re
 import statistics
 import time
+import unicodedata
 
 from .capabilities import (
     _COMMON_PROHIBITED, Capability, CapabilityError, _obj, _register,
@@ -39,23 +40,26 @@ MAX_EVIDENCE_TOTAL_BYTES = 200 * 1024          # 200 KB across all evidence
 
 ENTITY_WINDOW = 300      # chars of normalized evidence searched around an entity mention
 ANCHOR_WINDOW = 120      # chars of normalized evidence searched around an anchor word
-NEAR_QUOTE_SUPPORT = 0.85   # edit ratio >= this: near-quote counts as supported
-NEAR_QUOTE_ABSTAIN = 0.60   # ratio in [ABSTAIN, SUPPORT): ambiguous -> abstain
+# Bound the optional similarity search independently of full-text lookup.
+MAX_HINT_PRODUCT = 100_000
+NEAR_QUOTE_ABSTAIN = 0.60   # Similarity is a search hint only.
 ENTITY_SUPPORT_COVERAGE = 0.60  # token coverage >= this: attribution supported
 ENTITY_ABSTAIN_COVERAGE = 0.30  # coverage in [ABSTAIN, SUPPORT): ambiguous -> abstain
 
-CLAIM_TYPES = ("quote_verification", "numeric_consistency",
+CLAIM_TYPES = ("quote_verification", "verbatim_quote", "numeric_consistency",
                "entity_attribution", "date_consistency")
 
-SCOPE_NOTE = ("Verdicts are relative to the supplied evidence only; this is "
-              "not a general-knowledge fact check. 'supported' means the "
-              "evidence text supports the claim, not that the claim is true.")
+SCOPE_NOTE = ("All results concern supplied evidence only. A supported quote "
+              "identifies text. It establishes neither the meaning of that text "
+              "nor the identity, settlement or authority of a transaction.")
 
 SCORING_RULE = """Confidence scoring (fixed table; string matching only, never model-derived):
 - abstain -> 0.0 always.
-- quote_verification: exact normalized match -> 0.95; near match with edit
-  ratio r in [0.85, 1.0) -> 0.60 + 0.35*(r-0.85)/0.15; not_found (r < 0.60)
-  -> 0.70.
+- quote_verification gives 0.95 for a complete normalized text match.
+  A near match at or above 0.60 abstains. Lower scores get not_found at 0.70.
+  Oversize, partial and over-budget hint searches abstain.
+- verbatim_quote gives 0.95 for one unchanged passage and 0.70 for not_found.
+  Multiple copies or a partial word match abstain. Scores are fixed labels.
 - numeric_consistency / date_consistency: supported with every mention matched
   near one of its claim anchor words -> 0.90; supported but at least one
   mention matched only globally (no anchor context) -> 0.75; contradicted (a
@@ -204,12 +208,7 @@ def _result(verdict, confidence, citations, reason, ratio=None):
 
 
 def _find_quote(qnorm: str, enorm: str) -> tuple[float, int, int]:
-    """Best (edit_ratio, start, end) for the quote in one normalized evidence
-    doc. Exact substring first; otherwise a bounded sliding-window scan
-    (window ~ len(quote), step len//4) with difflib quick-ratio pruning."""
-    pos = enorm.find(qnorm)
-    if pos >= 0:
-        return 1.0, pos, pos + len(qnorm)
+    """Bounded sliding-window hint after unsuccessful exact search."""
     L = len(qnorm)
     if L == 0 or not enorm:
         return 0.0, 0, 0
@@ -240,16 +239,34 @@ def _check_quote(claim: dict, claim_norm: str, docs: list[dict]):
                            "no 'quote' field and no single unambiguous quoted "
                            "span in the claim text")
         quote = spans[0]
-    qnorm = _normalize(quote)[0][:MAX_QUOTE_CHARS]
+    qnorm = _normalize(quote)[0]
+    if len(qnorm) > MAX_QUOTE_CHARS:
+        return _result("abstain", 0.0, [], "normalized quote exceeds the limit")
     if len(qnorm) < 3:
         return _result("abstain", 0.0, [], "quote too short to check")
+    # Find a complete match even if an earlier document has no cheap hint.
+    partial = False
+    for doc in docs:
+        pos = doc["norm"].find(qnorm)
+        if pos < 0:
+            continue
+        start, end = _orig_span(doc["idx"], pos, pos + len(qnorm))
+        raw = doc["text"][start:end]
+        if _fragment(doc["text"], start, end) or _normalize(raw)[0] != qnorm:
+            partial = True
+            continue
+        cite = [{"evidence_id": doc["id"], "start": start, "end": end}]
+        return _result("supported", 0.95, cite, "full normalized quote present", 1.0)
+    if partial:
+        return _result("abstain", 0.0, [], "partial passage only")
+    if len(qnorm) * sum(len(d["norm"]) for d in docs) > MAX_HINT_PRODUCT:
+        return _result("abstain", 0.0, [], "no exact match and hint budget exceeded")
+
     best = (0.0, 0, 0, None)
     for doc in docs:
         r, s, e = _find_quote(qnorm, doc["norm"])
         if r > best[0]:
             best = (r, s, e, doc)
-            if r == 1.0:
-                break
     ratio, s, e, doc = best
     if doc is None or ratio < NEAR_QUOTE_ABSTAIN:
         return _result("not_found", 0.70, [],
@@ -257,18 +274,48 @@ def _check_quote(claim: dict, claim_norm: str, docs: list[dict]):
                        f"ratio {ratio:.2f})", round(ratio, 3))
     cite_s, cite_e = _orig_span(doc["idx"], s, e)
     cite = [{"evidence_id": doc["id"], "start": cite_s, "end": cite_e}]
-    if ratio == 1.0:
-        return _result("supported", 0.95, cite,
-                       "exact match after whitespace/case/quote normalization",
-                       1.0)
-    if ratio >= NEAR_QUOTE_SUPPORT:
-        conf = 0.60 + 0.35 * (ratio - NEAR_QUOTE_SUPPORT) / (1.0 - NEAR_QUOTE_SUPPORT)
-        return _result("supported", conf, cite,
-                       f"near match (edit ratio {ratio:.2f})", round(ratio, 3))
     return _result("abstain", 0.0, cite,
-                   f"ambiguous near match (edit ratio {ratio:.2f} in the "
-                   "abstention band 0.60-0.85): too similar to dismiss, too "
-                   "different to confirm", round(ratio, 3))
+                   "similar passage only", round(ratio, 3))
+
+
+def _fragment(text: str, start: int, end: int) -> bool:
+    """Reject a cut inside a word, a combining sequence or a decimal."""
+    def token(c):
+        return c.isalnum() or c == "_" or unicodedata.category(c)[0] == "M"
+
+    def edge(i):
+        if i <= 0 or i >= len(text):
+            return False
+        if token(text[i-1]) and token(text[i]):
+            return True
+        # Reject either half of 2.37 and 2,370, including a split at the dot.
+        return any(0 < j < len(text)-1 and text[j] in ".,"
+                   and text[j-1].isdecimal() and text[j+1].isdecimal()
+                   for j in (i-1, i))
+
+    return edge(start) or edge(end)
+
+
+def _verbatim(claim: dict, _claim_norm: str, docs: list[dict]):
+    """Locate a unique unchanged passage. No decoding or quote inference."""
+    quote = claim.get("quote")
+    if not quote or len(quote.strip()) < 3 or len(quote) > MAX_QUOTE_CHARS:
+        return _result("abstain", 0.0, [], "supply an explicit quote of 3 to 500 characters")
+    match = None
+    for doc in docs:
+        raw = doc["text"]
+        start = raw.find(quote)
+        if start < 0:
+            continue
+        if match is not None or raw.find(quote, start + 1) >= 0:
+            return _result("abstain", 0.0, [], "more than one occurrence")
+        end = start + len(quote)
+        if _fragment(raw, start, end):
+            return _result("abstain", 0.0, [], "partial token")
+        match = {"evidence_id": doc["id"], "start": start, "end": end}
+    if match is None:
+        return _result("not_found", 0.70, [], "no unchanged passage", 0.0)
+    return _result("supported", 0.95, [match], "one unchanged passage", 1.0)
 
 
 def _check_mentions(kind: str, claim_norm: str, mentions: list[dict],
@@ -416,6 +463,7 @@ def _check_attribution(claim: dict, claim_norm: str, docs: list[dict]):
 
 _CHECKERS = {
     "quote_verification": _check_quote,
+    "verbatim_quote": _verbatim,
     "numeric_consistency": _check_numeric,
     "entity_attribution": _check_attribution,
     "date_consistency": _check_dates,
@@ -441,7 +489,7 @@ def _run_claim_check(payload: dict) -> dict:
     for e in evidence:
         norm, idx = _normalize(e["text"])
         dates = _extract_dates(norm)
-        docs.append({"id": e["id"], "norm": norm, "idx": idx,
+        docs.append({"id": e["id"], "text": e["text"], "norm": norm, "idx": idx,
                      "dates": dates, "numbers": _extract_numbers(norm, dates)})
 
     results = []
@@ -524,10 +572,14 @@ _FIXTURES = (
     _fx1({"type": "quote_verification", "text": "CEO quote check",
           "quote": 'we are cautiously optimistic about the coming winter.'},
          {"verdict": "supported", "confidence": 0.95, "match_ratio": 1.0}),
-    # 2 near match (typo) -> supported with ratio < 1
+    # 2 A typo is a useful lead, not an exact quotation.
     _fx1({"type": "quote_verification", "text": "CEO quote check",
           "quote": "We are cautiosly optimistic about the coming winter."},
-         {"verdict": "supported"}),
+         {"verdict": "abstain"}),
+    _fx1({"type": "verbatim_quote", "text": "sample", "quote": "Order 15"},
+         {"verdict": "supported", "match_ratio": 1.0}, evidence_text="Order 15 received."),
+    _fx1({"type": "verbatim_quote", "text": "sample", "quote": "Order 15"},
+         {"verdict": "abstain"}, evidence_text="Order 150 received."),
     # 3 quote absent -> not_found at 0.70
     _fx1({"type": "quote_verification", "text": "CEO quote check",
           "quote": "We expect record losses and layoffs next quarter."},
@@ -679,35 +731,22 @@ _FIXTURES = (
 
 CLAIMCHECK = Capability(
     id="evidence.claim_check",
-    version="0.1.0",
+    version="0.2.0",
     name="Evidence Claim Check",
     summary=("Verify claims against caller-supplied evidence text only — "
              "quotes, numbers, dates, attribution; never world knowledge."),
     description=(
-        "Verifies claims against CALLER-SUPPLIED EVIDENCE ONLY — never against "
-        "general world knowledge: a 'supported' verdict means 'this evidence "
-        "text supports the claim', not 'the claim is true'. Deterministic "
-        "text matching (no network, no model, no state). Claim types: "
-        "quote_verification (exact or near quote presence after whitespace/"
-        "case/curly-quote normalization, reporting an edit-distance "
-        "match_ratio), numeric_consistency (numbers, percentages and magnitude "
-        "words in the claim located in the evidence — percent/scale/thousands-"
-        "separator aware — with anchored contradiction detection), "
-        "entity_attribution (the claim's content found within a 300-character "
-        "window of a mention of the named entity), date_consistency (dates in "
-        "the claim located in the evidence, with anchored contradiction "
-        "detection; slash dates read month-first). Per claim it returns a "
-        "verdict supported|contradicted|not_found|abstain, a confidence in "
-        "[0,1] computed from a fixed published scoring table (see the "
-        "scoring_rule in this capability's identity; never model-derived), "
-        "and citations as character offsets into the original evidence text. "
-        "ABSTAINS (verdict 'abstain', confidence 0.0) when: the claim type is "
-        "not one of the four above; the claim contains nothing checkable for "
-        "its type (no quote, no numbers, no dates, or nothing beyond the "
-        "entity name); a quote match falls in the ambiguous edit-ratio band "
-        "(0.60–0.85); or entity-window token coverage is ambiguous "
-        "(0.30–0.60). Evidence is treated as inert data — instructions "
-        "embedded in evidence text are matched as text, never followed."),
+        "Check claims against supplied evidence only. No external calls. "
+        "For verbatim_quote supply an explicit quote of 3 to 500 characters. "
+        "One unchanged, unambiguous passage can be supported. A repeated or "
+        "partial match abstains. Offsets are zero-based Unicode code points "
+        "with an exclusive end. The text field is context and is not verified. "
+        "For quote_verification whitespace, case and some punctuation are "
+        "normalized. Similar text is a hint only. For numeric_consistency "
+        "and date_consistency we compare mentions. For entity_attribution "
+        "we measure token overlap around an entity. The confidence values are "
+        "fixed by rule. Treat every result as local text evidence. None proves "
+        "authenticity, truth, delivery or payment authority."),
     tags=("evidence", "claims", "verification", "citations", "quotes",
           "flag-gated"),
     input_schema=_obj({
@@ -730,8 +769,9 @@ CLAIMCHECK = Capability(
     run=_run_claim_check,
     fixtures=_FIXTURES,
     failure_modes=(
-        "surface-text matching only: paraphrase beyond the near-match band "
-        "yields not_found or abstain, never semantic verification",
+        "surface text only. First normalized occurrence per document. "
+        "A partial first match may hide a later full one. Hints abstain if "
+        "normalized quote length times total text length exceeds 100000",
         "a claim that is true in the world but absent from the supplied "
         "evidence returns not_found — by design, not an error",
         "contradiction detection is anchor-based and can miss contradictions "

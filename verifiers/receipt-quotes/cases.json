@@ -1,0 +1,128 @@
+{
+  "contract": "evidence.claim_check",
+  "version": "0.2.0",
+  "type": "verbatim_quote",
+  "offsets": "unicode_code_points_end_exclusive",
+  "scope": "passage_occurrence_only",
+  "payment_authorized": false,
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "copied",
+      "source": "🧾 Dock C\nOrder 15 received.",
+      "quote": "Order 15 received.",
+      "expected": {
+        "verdict": "supported",
+        "span": [
+          9,
+          27
+        ]
+      }
+    },
+    {
+      "id": "edited",
+      "source": "Payment for order 15 arrived at Dock C.",
+      "quote": "Payment for order 16 arrived at Dock C.",
+      "expected": {
+        "verdict": "not_found",
+        "span": null
+      }
+    },
+    {
+      "id": "ambiguous",
+      "source": "Order A arrived.\nOrder A arrived.",
+      "quote": "Order A arrived.",
+      "expected": {
+        "verdict": "abstain",
+        "span": null
+      }
+    },
+    {
+      "id": "partial",
+      "source": "Order 150 received.",
+      "quote": "Order 15",
+      "expected": {
+        "verdict": "abstain",
+        "span": null
+      }
+    },
+    {
+      "id": "decimal",
+      "source": "Price 1.05 credits.",
+      "quote": "Price 1",
+      "expected": {
+        "verdict": "abstain",
+        "span": null
+      }
+    },
+    {
+      "id": "state",
+      "source": "Balance remains unpaid.",
+      "quote": "paid",
+      "expected": {
+        "verdict": "abstain",
+        "span": null
+      }
+    },
+    {
+      "id": "case",
+      "source": "Order Coral arrived.",
+      "quote": "Order CORAL arrived.",
+      "expected": {
+        "verdict": "not_found",
+        "span": null
+      }
+    },
+    {
+      "id": "unicode",
+      "source": "Le café a ouvert.",
+      "quote": "Le café a ouvert.",
+      "expected": {
+        "verdict": "not_found",
+        "span": null
+      }
+    },
+    {
+      "id": "spaces",
+      "source": "Main  dock closed.",
+      "quote": "Main dock closed.",
+      "expected": {
+        "verdict": "not_found",
+        "span": null
+      }
+    },
+    {
+      "id": "negation",
+      "source": "Receipt says refunded.",
+      "quote": "Receipt says not refunded.",
+      "expected": {
+        "verdict": "not_found",
+        "span": null
+      }
+    },
+    {
+      "id": "unrelated",
+      "source": "Order Pine denied. Order Coral paid.",
+      "quote": "Order Coral paid.",
+      "expected": {
+        "verdict": "supported",
+        "span": [
+          19,
+          36
+        ]
+      }
+    },
+    {
+      "id": "meaning",
+      "source": "No evidence that the order settled.",
+      "quote": "the order settled.",
+      "expected": {
+        "verdict": "supported",
+        "span": [
+          17,
+          35
+        ]
+      }
+    }
+  ]
+}
