@@ -119,3 +119,66 @@ of `S / gcd(w)` the two bounds coincide for every recipient. The reader skips
 complete periods and expands the remaining slots with integer arithmetic.
 Each expansion checks at most one million recipient positions. Larger unresolved
 tails raise `Hold`. Do not synthesize smaller receipts to avoid that limit.
+
+## When receipts can arrive out of order
+
+Use the [ordered reader](../../sdk/agentguild_refund_sequence.py) when the
+source provides a verified, immutable, **contiguous sequence for one return
+stream**. Use it as a separate ledger. Never record the same order in both modes.
+
+X is first at sequence 10, then Y at 11. Each returns one unit to the
+2, 1, 1 plan. Receiving Y first leaves no amount attributed. Receiving X
+releases both entries in source order. A duplicate keeps its original increment.
+The ledger records the pending evidence, assignments, and a checkpoint in one
+SQLite transaction. A restart reconstructs the first missing sequence from it.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from sdk.agentguild_refund_sequence import (
+    Plan, Stream, Delivery, initialize_ordered, deliver, inspect,
+)
+
+def pin(value):
+    return sha256(value.encode("ascii")).hexdigest()
+
+p = Plan(pin("case"), (("A", 2), ("B", 1), ("C", 1)))
+s = Stream(p, pin("authoritative terms"), 10, "contiguous")
+x = Delivery(s.root, 10, pin("X"), pin("X source proof"), 1)
+y = Delivery(s.root, 11, pin("Y"), pin("Y source proof"), 1)
+with TemporaryDirectory() as tmp:
+    path = Path(tmp) / "ordered.db"
+    initialize_ordered(path, s)
+    parked = deliver(path, s, y)
+    assert parked.first_missing == 10 and parked.pending == (11,)
+    assert parked.attributions == () and parked.totals == (0, 0, 0)
+    assert inspect(path, s) == parked
+    view = deliver(path, s, x)
+    assert view.attributions == ((10, x.event, (1, 0, 0)), (11, y.event, (0, 1, 0)))
+    assert view == deliver(path, s, x) == deliver(path, s, y)
+```
+
+- The caller authenticates the original starting point and the authority pin.
+  Bind the exact order, source, stream, version and numbering contract. Keep
+  these outside the journal. Verify each receipt's stream, sequence, amount,
+  event ID and proof before passing it in. The string `contiguous` only records
+  that assumption. Anyone able to submit false observations could corrupt
+  attribution or stop progress.
+- Sorting transaction IDs, network positions or timestamps cannot prove that
+  an unobserved predecessor is absent. Use no guessed start or timeout.
+  Arbitrary gaps, interleaved orders, splits and reorgs need separate evidence.
+  A missing sequence stays open. This protocol cannot skip it.
+- A repeated sequence with different evidence, reuse of an event or proof at
+  a different sequence, or excess units puts the file on hold. The conflict
+  survives restart. Resolve it against external evidence. Never create a new
+  file to bypass it. A previous snapshot might already have been used by a
+  caller. This ledger cannot undo external actions.
+- Each file is for one order. There is no cross-file duplicate protection.
+  Keep one trusted file and compare its checkpoint against an independently
+  retained value. This design cannot detect rollback of the entire file by
+  itself. It verifies the stored allocation on each read.
+- The demonstration bounds one history at 256 events and one million recipient
+  positions per reconstruction. No unbounded queue or automatic expiry.
+  Stop on any exception. A provisional snapshot can change before its reader
+  acts. Each attribution is historical. Do not send money based on a row.
