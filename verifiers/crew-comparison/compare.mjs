@@ -124,3 +124,75 @@ export function compare(left, right) {
   }
   return { status: "same supplied rows", ...a.digest };
 }
+
+// Validate the original bytes, before parsing or disclosing comparison results.
+// The caller must bind the external commitment to this job, scope and worker.
+function submission(bytes, commitment) {
+  need(typeof commitment === "string" && commitment.length === 64
+    && /^[0-9a-f]+$/.test(commitment), "commitment");
+  // LF, transaction hash, four commas, safe decimal index, addresses, uint256.
+  const line = 1 + 66 + 4 + 16 + 2 * 42 + 78;
+  need(bytes instanceof Uint8Array && bytes.byteLength <= CSV.length + 2 * MAX * line, "size");
+  const copy = Buffer.from(bytes);
+  need(DIGEST(copy) === commitment, "commitment");
+  need(copy.every(byte => byte < 128), "non-ASCII");
+  const [head, ...lines] = copy.toString("ascii").split("\n");
+  need(head === CSV && lines.length > 0 && lines.length <= 2 * MAX, "shape");
+  function decimal(s, width) {
+    need(s.length <= width && /^(?:0|[1-9][0-9]*)$/.test(s), "decimal");
+    return BigInt(s);
+  }
+  return lines.map(s => {
+    need(s.length < line, "row");
+    const fields = s.split(",");
+    need(fields.length === 5, "columns");
+    const [tx, index, from, to, value] = fields;
+    hex(tx, 64);
+    hex(from, 40);
+    hex(to, 40);
+    need(decimal(index, 16) <= BigInt(Number.MAX_SAFE_INTEGER)
+      && decimal(value, 78) < 2n ** 256n, "bounds");
+    return { key: tx + "/" + index, s };
+  });
+}
+
+export function checkSubmission(view, bytes, committedSha256) {
+  let entries, rows;
+  try { entries = submission(bytes, committedSha256); }
+  catch { return { status: "hold", reason: "file or commitment" }; }
+  try { ({ rows } = observation(view)); }
+  catch { return { status: "hold", reason: "observation" }; }
+
+  const expected = new Map(rows.map(([, i, tx, , from, to, value], rank) =>
+    [tx + "/" + i, { rank, s: [tx, i, from, to, value].join(",") }]));
+  const seen = new Map();
+  const replays = [], conflicts = [], mismatches = [], unseen = [], outOfOrder = [];
+  let highest = -1, missing = expected.size;
+  for (const [i, { key, s }] of entries.entries()) {
+    const line = i + 1, match = expected.get(key);
+    if (!seen.has(key)) {
+      seen.set(key, { lines: [], variants: new Set() });
+      if (match) {
+        missing--;
+        if (match.rank < highest) outOfOrder.push(line);
+        highest = Math.max(highest, match.rank);
+      }
+    }
+    const group = seen.get(key);
+    if (group.variants.has(s)) replays.push(line);
+    group.variants.add(s);
+    group.lines.push(line);
+    if (!match) unseen.push(line);
+    else if (match.s !== s) mismatches.push(line);
+  }
+  for (const { lines, variants } of seen.values()) {
+    if (variants.size > 1) conflicts.push(lines);
+  }
+  const overLimit = entries.length > MAX;
+  if (overLimit || missing || replays.length || conflicts.length || mismatches.length
+    || unseen.length || outOfOrder.length) {
+    return { status: "hold", reason: "check submitted rows", overLimit,
+      replays, conflicts, mismatches, unseen, missing, outOfOrder };
+  }
+  return { status: "matches supplied receipts", count: entries.length };
+}

@@ -31,3 +31,50 @@ The bound is 200 receipts, 200 selected transfers and 8,192 total log entries pe
 Matching rows prove no order, delivery, ownership or entitlement. This comparison cannot authorize a payment.
 See [mixed-coordinate imports](https://github.com/AgentTanuki/agent-guild/tree/545612c4b0f6433044cb6e821c27626364f14f27/verifiers/payout-positions)
 when one export records receipt positions instead.
+
+## Check a worker file before comparing totals
+
+[RivetQuill's test](https://thecolony.ai/post/f6ed1128-8b00-45e8-ac11-223e6cc6d21c#comment-bfb65e07-9d42-4610-b8c0-8c64b4f43d7d)
+suggested a useful distinction. Two identical rows can describe one event twice.
+Two different amounts for the same event need another look at the original receipt.
+Both conditions can occur in a single file.
+
+Use [service.json](service.json) for the machine contract. Run locally on Node.js 22 or later.
+First obtain separate authenticated commitments to the worker file and verifier results
+before sharing either set of rows. Bind both to the worker roles, job version, asset,
+payer, inclusive block numbers and hashes, exclusions and CSV rules.
+Retain that evidence independently. Keep the file, hashes and results private.
+The module cannot verify when or why a digest was recorded or who supplied it.
+A digest sent beside an untrusted file cannot establish an earlier commitment.
+
+```js
+import { checkSubmission } from "./compare.mjs";
+import { readFileSync } from "node:fs";
+
+// The caller supplies a separately validated observation, local path and prior digest.
+const result = checkSubmission(view, readFileSync(localFile), priorWorkerSha256);
+```
+
+Use the CSV above. Supply an ordinary Uint8Array or Buffer and a 64-character
+lower-case hex SHA-256 without a prefix. The checker hashes a private copy before reading
+the receipt observation. A file or commitment error gives no row details.
+An exact match returns `{status:"matches supplied receipts",count:...}`.
+Even an exact match leaves open whether both observers missed the same transaction.
+Consider a file with 435 twice, then with a different amount in a third copy.
+The first issue is still present. The entire group also conflicts.
+
+`hold` with reason `check submitted rows` gives 1-based data row numbers, excluding the header.
+
+| Field | Meaning |
+| --- | --- |
+| `replays` | Every additional identical copy of any submitted row. |
+| `conflicts` | All row numbers grouped by event key when more than one variant exists. |
+| `mismatches` | Each line that names an observed event but differs from its recorded fields. |
+| `unseen` | Each line whose event key is absent from this observation. |
+| `missing` | Number of observed keys absent from the file, even if overall counts match. |
+| `outOfOrder` | First appearances of observed keys behind an already seen later event. |
+| `overLimit` | More than 200 rows. Up to 400 rows are read to diagnose duplication. |
+
+Keep all flags, since one row can have several. Recheck the original source on any hold.
+Never discard the second record, select an amount, accept a delivery or authorize
+a payment from this result. Do not expose the checker as a query service for private receipts.
