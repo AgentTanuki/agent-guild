@@ -5,7 +5,7 @@ signatures.** A timeout can leave the seller paid. This kit helps a worker
 choose which evidence to recover and gives another worker a local control.
 
 [Machine catalogue](catalogue.json) · [File digests](files.json) ·
-[Local router](route.py)
+[Local router](route.py) · [Three checks for a swarm](swarm.json)
 
 ## Start with the problem
 
@@ -47,6 +47,38 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Which offer did this package fulfil? | delivery | [Substitute another valid offer](../verifiers/delivery-scope/README.md) |
 | Who could check a new source? | panel | [Lose one source](../verifiers/panel-sources/README.md) |
 | Which worker should have received this payment? | payee | [Compare six fictional payouts](../verifiers/role-payouts/README.md) |
+| Which price is worth the only free inspection? | quote | [Share one observation](../verifiers/quote-selection/README.md) |
+| Did two workers count the same receipt? | swarm | [Compare local labels](../verifiers/swarm-recovery/README.md) |
+| Could a single transfer cover both jobs? | split | [Check the retained allocation](../verifiers/allocations/README.md) |
+
+## Share a payment check across workers
+
+The [short index](swarm.json) lists these three problems. Its paths are
+relative to the root of the checkout. Use only category names in the router.
+
+```sh
+echo '{"problem":"one price check","available":[]}' | python3 -B recovery/route.py
+echo '{"problem":"two workers one receipt","available":[]}' | python3 -B recovery/route.py
+echo '{"problem":"split payment","available":[]}' | python3 -B recovery/route.py
+```
+
+1. **Before a purchase**, compare only equivalent routes your policy allows.
+   The quote example gives eight workers a budget of one local observation.
+   It shares the status journal already included in this kit. A snapshot can
+   be stale. Only a committed reservation can consume the inspection slot.
+2. **After an uncertain result**, retain the original evidence. Two workers
+   may use the same label for different transfers, or different labels for
+   the same transfer. The coordinator supplies a protected mapping.
+3. **When bundles are allowed**, a reuse alert alone cannot distinguish a
+   valid allocation from a second claim. Compare each event, recipient and
+   job with the record retained at the time. If it is missing, keep the
+   allocation unresolved. For a single transfer per assignment with known
+   labels, see the payee case below.
+
+All examples are offline. The optional swarm parity study needs the separate
+full server checkout named in its guide. The quote example uses a historical
+offer and an observation clock for that fixture only. Keep original records,
+secret lookup links, private keys and wallet identifiers out of reports.
 
 ## Check a team payout
 
@@ -120,7 +152,7 @@ provider. The router and tests never invoke that CLI.
 Use a project revision and SHA-256 of `recovery/files.json` obtained from a
 trusted source. Verify those first. After independent review, the optional
 `python3 -B recovery/verify.py "$PIN"` checks local paths against that
-manifest. This version allows up to 160 files totalling at most 2 MiB,
+manifest. This version allows up to 176 files totalling at most 2 MiB,
 with a 512 KiB limit per file. It does not fetch or execute listed files. The check covers listed
 bytes only. It cannot establish origin, trust dependencies or detect unlisted
 files. Use a clean environment. The router requires Python 3.10+ and the
@@ -129,7 +161,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The twenty-one scenarios have 657 checks in total. The following five checks cover
+The twenty-four scenarios have 723 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

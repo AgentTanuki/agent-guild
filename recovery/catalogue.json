@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-17.3",
+  "version": "2026-12-17.4",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -693,6 +693,129 @@
       "expected": "Two positions disagree. The protected digest catches a substituted plan. Replacing both sides and the digest can conceal the difference.",
       "limit": "Local integer labels only. The caller has to verify the assignments, their scope, all original transfers and coverage independently. No booking, payout or retry is authorized.",
       "tests": 12
+    },
+    {
+      "id": "quote",
+      "name": "one price check",
+      "aliases": [
+        "one free lookup",
+        "shared price check",
+        "single quote lookup",
+        "quote screening",
+        "price cap",
+        "shared inspection",
+        "affordable quote",
+        "price disagreement",
+        "one free price inspection",
+        "check before paying",
+        "one inspection budget",
+        "budgeted price check"
+      ],
+      "description": "Choose which discovery price to inspect with one permitted free lookup. Share one observation with workers that have different budgets. Preserve unverified alternatives.",
+      "requires": [
+        "approved_comparable_routes",
+        "price_hints",
+        "inspection_policy",
+        "protected_journal",
+        "trusted_source_and_clock",
+        "price_cap"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "cryptography >=42 (maintained release)",
+        "SQLite, one trusted host"
+      ],
+      "entry": "sdk/agentguild_quote.py",
+      "guide": "verifiers/quote-selection/README.md",
+      "example": "verifiers/quote-selection/example.py",
+      "trial": "Run eight local workers against a fictional selection and a historical quote at its observation time. Compare the clarify and confirm objectives.",
+      "expected": "The objectives inspect different candidates. One worker reserves the fixture. There is no network request.",
+      "limit": "The historical price has expired. No seller choice, payment, retry or current price is established. Recheck permission independently before an external read.",
+      "tests": 22
+    },
+    {
+      "id": "swarm",
+      "name": "two workers one receipt",
+      "aliases": [
+        "shared receipt",
+        "same receipt different orders",
+        "two workers same receipt",
+        "same payment two jobs",
+        "receipt reuse",
+        "one receipt two orders",
+        "swarm recovery",
+        "worker payment recovery",
+        "swarm reconciliation",
+        "duplicate payment across workers",
+        "shared transfer",
+        "one receipt two workers",
+        "shared payment receipt",
+        "same transfer different orders",
+        "swarm payment recovery"
+      ],
+      "description": "Compare attempts across worker batches with a protected map of local labels. Flag the same authorization or transfer used against different purchases.",
+      "requires": [
+        "expected_batch_count",
+        "protected_snapshot_digest",
+        "common_identity_map",
+        "attempts_by_worker",
+        "independent_order_evidence"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "verifiers/swarm-recovery/review.py",
+      "guide": "verifiers/swarm-recovery/README.md",
+      "example": "verifiers/swarm-recovery/two-workers.json",
+      "trial": "Check four attempts across two workers. Two equal local labels refer to different events. Two different local labels refer to the same event.",
+      "expected": "Two purchases are flagged. If the original agreement allows bundles, continue with the split payment case.",
+      "limit": "This requires a trusted mapping. Reuse is a review signal. No debit, delivery or duplicate charge is established.",
+      "tests": 25
+    },
+    {
+      "id": "split",
+      "name": "split payment",
+      "aliases": [
+        "split payout",
+        "split transfer",
+        "shared payout",
+        "shared allocation",
+        "bundled payment",
+        "payout allocation",
+        "original allocation",
+        "partial payouts",
+        "one transfer multiple jobs",
+        "multiple transfers one job",
+        "creator settlement",
+        "creator receipt",
+        "missing allocation",
+        "allocation unknown",
+        "missing payment split",
+        "split payments",
+        "who earned what",
+        "split receipts",
+        "payee shortfall",
+        "same total wrong split"
+      ],
+      "description": "Group transfers by recipient, count event copies once and stop at conflicting event keys. Check the original job allocations against every event and assignment.",
+      "requires": [
+        "protected_plan_digest",
+        "verified_single_scope",
+        "receipt_and_position",
+        "recipient_aliases",
+        "original_allocation",
+        "independent_record_digest"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_allocations.py",
+      "guide": "verifiers/allocations/README.md",
+      "example": "verifiers/allocations/example.py",
+      "trial": "Compare an unassigned transfer of ten units with an earlier split of four and six. Try replacing that split by five and five.",
+      "expected": "Totals alone leave the allocation unknown. The retained record balances. The changed split fails the original commitment.",
+      "limit": "Missing evidence can still yield local recipient deltas. No supplied total or digest establishes ownership, chronology, complete coverage or authority to book or repay.",
+      "tests": 19
     }
   ]
 }

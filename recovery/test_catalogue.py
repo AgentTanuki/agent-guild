@@ -24,8 +24,20 @@ class Catalogue(unittest.TestCase):
         return d
 
     def test_exact_problems_and_paths(self):
-        self.assertEqual(len(self.cases), 21)
-        self.assertEqual(sum(c["tests"] for c in self.cases), 657)
+        self.assertEqual(len(self.cases), 24)
+        self.assertEqual(sum(c["tests"] for c in self.cases), 723)
+        entry = verify.content(verify.ROOT, "recovery/swarm.json")
+        self.assertLessEqual(len(entry), 1536)
+        short = json.loads(entry)
+        self.assertEqual(short["authorized_actions"], [])
+        self.assertFalse(short["network"])
+        self.assertEqual(short["decision"], "hold")
+        self.assertEqual([v["case"] for v in short["checks"]], ["quote", "swarm", "split"])
+        for item in short["checks"]:
+            decision = self.response(item["problem"])
+            self.assertEqual(decision["case"], item["case"])
+            self.assertEqual(Path(decision["guide"]).parent, Path(item["service"]).parent)
+            self.assertTrue(json.loads(verify.content(verify.ROOT, item["service"])))
         controls = next(c for c in self.cases if c["id"] == "billing")["coverage"]
         for k in ("guide", "experiment", "plan", "local", "comparison"):
             self.assertTrue(verify.content(verify.ROOT, controls[k]))
@@ -93,15 +105,15 @@ class Catalogue(unittest.TestCase):
             for bad in ("recovery/../recovery/verify.py", "./route.py", "/verify.py", "recovery//verify.py"):
                 self.assertRaises(ValueError, verify.content, root, bad)
             (dest/"route.py").write_bytes(b"route.py")
-            for i in range(158):
+            for i in range(174):
                 name = "recovery/t"+str(i)
                 (root/name).write_bytes(b"x")
                 rows.append(dict(path=name, bytes=1, sha256=sha256(b"x").hexdigest()))
-            for count in (160, 161):
+            for count in (176, 177):
                 data = json.dumps({"schema": "agent-guild/recovery-files/v1", "files": rows[:count]}).encode()
                 (dest/"files.json").write_bytes(data)
                 pin = sha256(data).hexdigest()
-                if count == 160:
+                if count == 176:
                     self.assertEqual(verify.verify(root, pin)["count"], count)
                 else:
                     self.assertRaises(ValueError, verify.verify, root, pin)

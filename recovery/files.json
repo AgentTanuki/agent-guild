@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 8752,
-      "sha256": "c2d3136d99a191a1cdede605fd9a22b9fe66122b2a826f769a2dec7782001118"
+      "bytes": 10778,
+      "sha256": "6f11bb33af004f1b6bae2ea347c87ff749e7721b5b35c3f6466993c81236cb5b"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 26742,
-      "sha256": "fb665d3a76118a0535fa083f2a6a605f9cf71c1a1d275053765d66d1a5f8d148"
+      "bytes": 31778,
+      "sha256": "aa11428d85dee8cc60553614ce08b99219503a39c5f53e877ea2974e25351362"
     },
     {
       "path": "recovery/route.py",
@@ -20,16 +20,30 @@
       "sha256": "70cdc0ca312a3c752ed59e84250b16a8217cc462c841bdb00ddd5ac177f9e3b0"
     },
     {
+      "path": "recovery/swarm.json",
+      "case": "catalogue",
+      "bytes": 1439,
+      "sha256": "0294f2155b2020432e0863e622dacb01de76625342f91f50884d571507307d19",
+      "source_commit": "9e251a8ea2fbef3ef77b84ddd70e8b49390fb8fc"
+    },
+    {
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
-      "bytes": 5901,
-      "sha256": "421fc897e7835d857a1ca897755eb58222beb6ffd9bdf0534f9a57db1252336c"
+      "bytes": 6623,
+      "sha256": "7291ed0db9d9d79b1b3fd6440711df27589ded630058085dcc1cce0fda56a9c8"
     },
     {
       "path": "recovery/verify.py",
       "case": "catalogue",
       "bytes": 2069,
-      "sha256": "300c9290db99755824186c85b3eee729d3d1531ce38095a346c3cb8f887782c2"
+      "sha256": "d99199facb8d3d0b371cb68d274779cd441566c3ba410e03a11d70d696f0bfff"
+    },
+    {
+      "path": "sdk/agentguild_allocations.py",
+      "case": "split",
+      "bytes": 8320,
+      "sha256": "3bc5c10a731a9f42dff813e8cc715997490c108c59001d284085ca5020b0220a",
+      "source_commit": "9db0f1d350e656ae1b600c047c08cec41781d3c9"
     },
     {
       "path": "sdk/agentguild_assignments.py",
@@ -150,6 +164,13 @@
       "sha256": "5d47ef25b73329ada14162b91c6b25b225209b418f7bf06cea2df2effc164dc6"
     },
     {
+      "path": "sdk/agentguild_quote.py",
+      "case": "quote",
+      "bytes": 8458,
+      "sha256": "e10ed18101055bd032d3f23273eb508c93bdc3d481f1d8b606f38c02acc80ec9",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
       "path": "sdk/agentguild_recovery.py",
       "case": "block",
       "bytes": 13778,
@@ -225,6 +246,34 @@
       "bytes": 9626,
       "sha256": "f276c5cf22de8c527cab3ed65fb8711f49b57e828d9a1a5e912ddad6cdd1ffe1",
       "source_commit": "06b1a576ab0860395207008ca00eaa6a5aaee454"
+    },
+    {
+      "path": "verifiers/allocations/README.md",
+      "case": "split",
+      "bytes": 5729,
+      "sha256": "30c5b6fe421a92c9508388ca9dac6238ca6947db9a02fb67f2b2b49dc7cd51ec",
+      "source_commit": "9db0f1d350e656ae1b600c047c08cec41781d3c9"
+    },
+    {
+      "path": "verifiers/allocations/example.py",
+      "case": "split",
+      "bytes": 1367,
+      "sha256": "3ae160af61c75900a583edfc2a4b267992c6565c46b7eda8e606e0bf33b3b023",
+      "source_commit": "9db0f1d350e656ae1b600c047c08cec41781d3c9"
+    },
+    {
+      "path": "verifiers/allocations/service.json",
+      "case": "split",
+      "bytes": 2229,
+      "sha256": "6ea85e361641f52e77953efb78119a2e396d895f6bf3946e916cd40de89067ca",
+      "source_commit": "9db0f1d350e656ae1b600c047c08cec41781d3c9"
+    },
+    {
+      "path": "verifiers/allocations/test_allocations.py",
+      "case": "split",
+      "bytes": 10553,
+      "sha256": "9a43718ae199696f79c58ea8c664084cd58e2a4ea031b250e9a1106a2c03d981",
+      "source_commit": "9db0f1d350e656ae1b600c047c08cec41781d3c9"
     },
     {
       "path": "verifiers/assignment-receipts/README.md",
@@ -623,6 +672,41 @@
       "sha256": "a1e962168dad2b5d16c81b5ef69ad23bb1184be729def2b69e6faa40a7e71f39"
     },
     {
+      "path": "verifiers/quote-selection/README.md",
+      "case": "quote",
+      "bytes": 4612,
+      "sha256": "9b243714d04c1f1d769fbcf0964744e52190a5b19904889c4b38f614e3704314",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
+      "path": "verifiers/quote-selection/example.py",
+      "case": "quote",
+      "bytes": 2842,
+      "sha256": "3f420d80c5755ec0576fb557aa7b007a7a8cee9e2ae7267264fdb7c862ad43cc",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
+      "path": "verifiers/quote-selection/historical.json",
+      "case": "quote",
+      "bytes": 1993,
+      "sha256": "46d431f34f6c633dc37bdf5d7fd45312da5d228323035c7afe195d5b830e1e77",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
+      "path": "verifiers/quote-selection/service.json",
+      "case": "quote",
+      "bytes": 2359,
+      "sha256": "186ddb9037a7e9f8fda94ebb15981e23dd53aa75380dd9cf0cf3d30423c57c62",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
+      "path": "verifiers/quote-selection/test_quote.py",
+      "case": "quote",
+      "bytes": 11138,
+      "sha256": "64cdae32941db0c7b19e6963151dbb3a36b1e8c5f2cdce6792ab0cb0cd15b692",
+      "source_commit": "a636f138dc14d1740307b9c02bf94486d7cc2dd8"
+    },
+    {
       "path": "verifiers/refund-splits/README.md",
       "case": "refund",
       "bytes": 16009,
@@ -970,6 +1054,48 @@
       "bytes": 2424,
       "sha256": "7fd53ababd8822ce5a1a200062fb210a1ce26fd1d1af9088fac227a9622ca4a1",
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
+    },
+    {
+      "path": "verifiers/swarm-recovery/README.md",
+      "case": "swarm",
+      "bytes": 5631,
+      "sha256": "5d48d4d3d70d8045f6ed2f9295f01ea917b8a9b7ac4553bfac2c1b9bc3ac2bbc",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
+    },
+    {
+      "path": "verifiers/swarm-recovery/parity.py",
+      "case": "swarm",
+      "bytes": 4245,
+      "sha256": "2cfa053ae9d27d0c5e86d4ae4aa14433dbb73ff3d4c4654fe9c6ccbc3ea1c34e",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
+    },
+    {
+      "path": "verifiers/swarm-recovery/review.py",
+      "case": "swarm",
+      "bytes": 12803,
+      "sha256": "8bab46d295a926d80eb5c356521319d7ad84a0b4f43448bcfd63391760781c9b",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
+    },
+    {
+      "path": "verifiers/swarm-recovery/service.json",
+      "case": "swarm",
+      "bytes": 3018,
+      "sha256": "ccb0296b7d4f88bbfe7176856f1005eb551f1f4ecab905dccb70ef84f2f891a4",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
+    },
+    {
+      "path": "verifiers/swarm-recovery/test_review.py",
+      "case": "swarm",
+      "bytes": 11552,
+      "sha256": "ee57d9c52129fa17b3d70cde99b48a41aba2c8d099543b9f13c34267233df83f",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
+    },
+    {
+      "path": "verifiers/swarm-recovery/two-workers.json",
+      "case": "swarm",
+      "bytes": 1796,
+      "sha256": "aaab441e7b6f04e9bea5ea876bd7720dc5f15f80406fccb197042257505183f2",
+      "source_commit": "00cb1a7561a5b6f06869a49dc6fbc74ebe94b0a3"
     },
     {
       "path": "verifiers/upto-reconciliation/README.md",
