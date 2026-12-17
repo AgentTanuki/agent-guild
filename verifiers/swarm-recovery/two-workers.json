@@ -1,0 +1,89 @@
+{
+  "schema": "agent-guild/swarm-observations/v1",
+  "expected_batches": 2,
+  "batches": [
+    {
+      "slot": 1,
+      "links": {
+        "purchase": {
+          "1": 101,
+          "2": 102
+        },
+        "terms": {
+          "1": 201,
+          "2": 202
+        },
+        "authorization": {
+          "1": 301,
+          "2": 302
+        },
+        "transfer": {
+          "1": 401,
+          "2": 402
+        }
+      },
+      "attempts": [
+        {
+          "purchase": 1,
+          "terms": 1,
+          "authorization": 1,
+          "transfer": 1,
+          "settlement": "confirmed",
+          "delivered": true
+        },
+        {
+          "purchase": 2,
+          "terms": 2,
+          "authorization": 2,
+          "transfer": 2,
+          "settlement": "confirmed",
+          "delivered": false,
+          "response_state": "accepted_pending",
+          "job_lookup": "inconclusive",
+          "status_fee": "may_charge"
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "links": {
+        "purchase": {
+          "1": 102,
+          "2": 103
+        },
+        "terms": {
+          "1": 202,
+          "2": 203
+        },
+        "authorization": {
+          "1": 302,
+          "2": 303
+        },
+        "transfer": {
+          "1": 402,
+          "2": 401
+        }
+      },
+      "attempts": [
+        {
+          "purchase": 1,
+          "terms": 1,
+          "authorization": 1,
+          "transfer": 1,
+          "settlement": "confirmed",
+          "delivered": false,
+          "job_lookup": "task_id",
+          "status_fee": "verified_free"
+        },
+        {
+          "purchase": 2,
+          "terms": 2,
+          "authorization": 2,
+          "transfer": 2,
+          "settlement": "confirmed",
+          "delivered": true
+        }
+      ]
+    }
+  ]
+}
