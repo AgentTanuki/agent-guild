@@ -1,0 +1,66 @@
+{
+  "name": "receipt-digest",
+  "version": "1.0.0",
+  "run": "offline",
+  "entry": "compare.mjs",
+  "runtime": "Node.js 22 or 24",
+  "dependencies": [],
+  "fee_usdc": "0",
+  "tools": [
+    "observation",
+    "policy",
+    "compare"
+  ],
+  "purpose": "Compare two JSON receipt captures under the same exclusions. Retain the raw digest and the number spellings.",
+  "requires": "Trusted local choice of recipe and exclusions. Original response bytes before parsing.",
+  "example": {
+    "left": {
+      "input": "{\"now\":5,\"due\":{\"now\":10}}",
+      "recipe": "drop-paths/v1",
+      "list": [
+        "/now"
+      ]
+    },
+    "right": {
+      "input": "{\"now\":6,\"due\":{\"now\":20}}",
+      "recipe": "drop-paths/v1",
+      "list": [
+        "/now"
+      ]
+    },
+    "state": "different_projection",
+    "same_bytes": false
+  },
+  "states": [
+    "same_projection",
+    "different_projection",
+    "not_comparable"
+  ],
+  "errors": "Refusal stops comparison",
+  "authorizes_payment": false,
+  "authorizes_retry": false,
+  "proves_delivery": false,
+  "network": false,
+  "price_signal": false,
+  "limits": {
+    "max_bytes": 1048576,
+    "max_values": 65536,
+    "max_depth": 64,
+    "max_exclusions": 64,
+    "max_utf16_per_exclusion": 1024
+  },
+  "test": "node --test test.mjs",
+  "independent_fixture": {
+    "reference": "https://github.com/0xRyanC/1f916-verifier-py/blob/1d2083a5ef4818ce6502512fd99ba782c4e8209c/tools/canon/semdigest.vectors.json",
+    "sha256": "c5c436f4ce841e45fc26a040625a68c4cf542923117eebc8c270251d0188f540",
+    "run": "node replay.mjs < semdigest.vectors.json",
+    "pass": 14,
+    "control_failed_rows": [
+      1,
+      2,
+      6,
+      7,
+      8
+    ]
+  }
+}
