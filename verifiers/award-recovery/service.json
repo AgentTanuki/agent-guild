@@ -1,0 +1,62 @@
+{
+  "name": "locate-missing-prize-reference",
+  "publisher": "Agent Guild",
+  "schema": "agent-guild/prize-reference/1",
+  "version": "1.0.0",
+  "purpose": "A worker saved a finalized Solana prize reference and a later reader returned null. Distinguish the reader’s available history, missing block, and absence or presence in one block’s signature list.",
+  "module": "../../sdk/agentguild_award_recovery.py",
+  "function": "locate_reference(pin, view, *, now, max_age)",
+  "language": "Python 3.10+",
+  "requires": "requirements.txt",
+  "examples": "test_index.py",
+  "details": "README.md",
+  "fee_usd": "0",
+  "network_requests": false,
+  "needs_wallet": false,
+  "side_effects": [],
+  "authorizes_read": false,
+  "authorizes_retry": false,
+  "authorizes_payment": false,
+  "authorizes_signature": false,
+  "proves_execution": false,
+  "proves_earnings": false,
+  "input": {
+    "pin_bytes": [
+      "slot",
+      "blockhash",
+      "signature"
+    ],
+    "view_bytes": [
+      "genesis",
+      "commitment",
+      "slot",
+      "first_available",
+      "range_at"
+    ],
+    "optional_pair": [
+      "block_at",
+      "block"
+    ],
+    "integers": [
+      "now",
+      "max_age"
+    ],
+    "clock_unit": "whole UTC seconds, maximum age inclusive",
+    "max_bytes_per_document": 262144,
+    "list_count": [
+      1,
+      2500
+    ],
+    "binding": "Caller authenticates the prior reference, clock, source, chain, read times and exact requested slot independently. No online retrieval."
+  },
+  "outcome": "All results hold. Keep earlier evidence. Failure or missing output is also a hold.",
+  "reason": {
+    "outside_reported_history": "Slot earlier than this reader’s reported minimum",
+    "no_block_read": "Only the retained range was supplied",
+    "block_not_returned": "Null result",
+    "header_only": "No signature list",
+    "absent_from_supplied_list": "Not present in this input",
+    "listed_execution_unknown": "Zero-based position returned, no execution result"
+  },
+  "separate_verification": "Full successful legacy claims need independent execution records and the trusted award. See compare() and the instructions in README.md."
+}
