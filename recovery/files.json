@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 5649,
-      "sha256": "12c0b0ab25d7ea97b1059a85e41f2ad0325ac99ada0e5119158fe2d54a2ad5f3"
+      "bytes": 7303,
+      "sha256": "73ebd19a02c3157a1072ad178fc84751a2e0d568c1d244d50b8807d0f60eb4ce"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 20923,
-      "sha256": "c8e17162de4ddf6e220e44a3790b941112ebfe42a076b9338393a1e306b3dd5a"
+      "bytes": 23993,
+      "sha256": "71c9bbf200f450e73f1b1b97dc576089812bfbced5609675ce9f44022191cfbe"
     },
     {
       "path": "recovery/route.py",
@@ -23,13 +23,13 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 5901,
-      "sha256": "7655e64914b61453e9834298bb46a65a1d7bbb50833e834ddd660dc5b375b803"
+      "sha256": "23c01b12da4c104dcf37ffa96ae1daa4c6a684648748819949f7d2098fadeb51"
     },
     {
       "path": "recovery/verify.py",
       "case": "catalogue",
       "bytes": 2069,
-      "sha256": "ad156ca57171f0058cc4a64463b37605ff10b2341993e08864db233f627e9878"
+      "sha256": "be4d6cd0e521c19313577d408a8bea4d324a97b095a1faf12bc3eca5807a8f0d"
     },
     {
       "path": "sdk/agentguild_assignments.py",
@@ -88,6 +88,13 @@
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
     },
     {
+      "path": "sdk/agentguild_delivery_scope.py",
+      "case": "delivery",
+      "bytes": 5857,
+      "sha256": "cb690a74da153a4e3d15b2f34dba9266382a54d8044732c4fafa225836bd5cfb",
+      "source_commit": "82d14afade09b1c6b85d4ae4dcbb85f0f38d3554"
+    },
+    {
       "path": "sdk/agentguild_event_review.py",
       "case": "events",
       "bytes": 6576,
@@ -116,6 +123,13 @@
       "source_commit": "9fa7cd60d907cca9cda3f3c60ff2ad67258beb30"
     },
     {
+      "path": "sdk/agentguild_public_window.py",
+      "case": "block",
+      "bytes": 14493,
+      "sha256": "1d225eaf399a383041ea5cd71e2db1b84b34fefe72a3d4da6e8a5a7fd445d80f",
+      "source_commit": "1b64b56e973a5acad6c7a9b377ccfc10c620894e"
+    },
+    {
       "path": "sdk/agentguild_purchase.py",
       "case": "purchase",
       "bytes": 4921,
@@ -127,6 +141,13 @@
       "case": "purchase",
       "bytes": 4128,
       "sha256": "5d47ef25b73329ada14162b91c6b25b225209b418f7bf06cea2df2effc164dc6"
+    },
+    {
+      "path": "sdk/agentguild_recovery.py",
+      "case": "block",
+      "bytes": 13778,
+      "sha256": "03b41204eb2afe4bd71d6df5bcabbb83bf961dc644261123dae9c158f9e39cd0",
+      "source_commit": "10e7e59d04754df8b81ae0ab4314a619ea0fee48"
     },
     {
       "path": "sdk/agentguild_refund_sequence.py",
@@ -381,6 +402,34 @@
       "source_commit": "41bec01a708f923b39bbf52b83617b73e4ad72d3"
     },
     {
+      "path": "verifiers/delivery-scope/README.md",
+      "case": "delivery",
+      "bytes": 5948,
+      "sha256": "d0c1b8742b16638bef9e63fdaa4fda3f53f73e6510096f8a7deb6a57f2e22575",
+      "source_commit": "82d14afade09b1c6b85d4ae4dcbb85f0f38d3554"
+    },
+    {
+      "path": "verifiers/delivery-scope/cases.json",
+      "case": "delivery",
+      "bytes": 3764,
+      "sha256": "0528135082290252e324df0c7eb8e84c90bae495715143d27f71763a5b88fb08",
+      "source_commit": "82d14afade09b1c6b85d4ae4dcbb85f0f38d3554"
+    },
+    {
+      "path": "verifiers/delivery-scope/demo.py",
+      "case": "delivery",
+      "bytes": 3345,
+      "sha256": "5cda9673c265f4c109391dd3e1df89a7169d2e5de5ee19e56cd67b6d5b429625",
+      "source_commit": "82d14afade09b1c6b85d4ae4dcbb85f0f38d3554"
+    },
+    {
+      "path": "verifiers/delivery-scope/test_scope.py",
+      "case": "delivery",
+      "bytes": 9940,
+      "sha256": "919be15e65a4e48340e81af8467d7150269a7b92f6bc55db26967fd6ddbd3209",
+      "source_commit": "82d14afade09b1c6b85d4ae4dcbb85f0f38d3554"
+    },
+    {
       "path": "verifiers/event-review/README.md",
       "case": "events",
       "bytes": 4227,
@@ -484,6 +533,34 @@
       "bytes": 5602,
       "sha256": "f135415a7e69ad3accccc23a4d6e7b05493a4568a1be335d03ee6adbc0e8690f",
       "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
+    },
+    {
+      "path": "verifiers/public-second/README.md",
+      "case": "block",
+      "bytes": 7643,
+      "sha256": "82f0518f4e6a9010b220b66793a589bb513524caa5cf51b5c100f69e088b2add",
+      "source_commit": "1b64b56e973a5acad6c7a9b377ccfc10c620894e"
+    },
+    {
+      "path": "verifiers/public-second/demo.py",
+      "case": "block",
+      "bytes": 4402,
+      "sha256": "6cb371709c58a3631f66c11dbc67574c03357158ced090dafceaebbd1870703a",
+      "source_commit": "1b64b56e973a5acad6c7a9b377ccfc10c620894e"
+    },
+    {
+      "path": "verifiers/public-second/result.json",
+      "case": "block",
+      "bytes": 692,
+      "sha256": "da8d7274bd94455f6c2cdf8413d431645642bb4e07e46396b0c2d92384498d62",
+      "source_commit": "1b64b56e973a5acad6c7a9b377ccfc10c620894e"
+    },
+    {
+      "path": "verifiers/public-second/test_second.py",
+      "case": "block",
+      "bytes": 14426,
+      "sha256": "5a0630f6ec38d9a776bbf16cedbeb9085db26c9bf45c238cceacf9975b737d16",
+      "source_commit": "1b64b56e973a5acad6c7a9b377ccfc10c620894e"
     },
     {
       "path": "verifiers/purchase-slots/README.md",

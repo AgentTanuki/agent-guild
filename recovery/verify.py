@@ -33,7 +33,7 @@ def verify(root, pin):
     info = json.loads(data.decode("utf-8"))
     validate(info["schema"] == "agent-guild/recovery-files/v1")
     rows = info["files"]
-    validate(type(rows) is list and 1 <= len(rows) <= 128)
+    validate(type(rows) is list and 1 <= len(rows) <= 144)
     validate(all(type(item["bytes"]) is int and 0 <= item["bytes"] <= 524288 for item in rows))
     validate(sum(item["bytes"] for item in rows) <= 2 * 1024 * 1024)
     seen = set()

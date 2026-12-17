@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-16.10",
+  "version": "2026-12-17.1",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -560,6 +560,75 @@
       "expected": "The GET conflict clears in all six orders. The POST retains variable terms and HEAD remains unresolved.",
       "limit": "Uses local aliases and supplied claims. Neither a successful response nor matching entries establish the price of a future call.",
       "tests": 10
+    },
+    {
+      "id": "block",
+      "name": "shared receipt window",
+      "aliases": [
+        "lost transaction hash",
+        "missing transaction hash",
+        "receipt root",
+        "receipt completeness",
+        "silent receipt",
+        "same second",
+        "missing receipt in block",
+        "recover by timestamp"
+      ],
+      "description": "Check a whole Base chain second against independent headers and ordered transaction hashes. Let multiple reviewers reuse public receipts without sending order details to a collector.",
+      "requires": [
+        "verified_base_second",
+        "five_trusted_headers",
+        "ordered_transaction_hashes",
+        "complete_receipt_sets",
+        "original_private_authorization",
+        "expected_transfer_terms"
+      ],
+      "runtime": [
+        "Python 3.10+",
+        "rlp",
+        "eth-hash with a Keccak backend"
+      ],
+      "entry": "sdk/agentguild_public_window.py",
+      "guide": "verifiers/public-second/README.md",
+      "example": "verifiers/public-second/result.json",
+      "trial": "Remove a log-free receipt from the fictional middle block. Separately change its success flag. Compare the CSV, position and receipt commitment in each case.",
+      "expected": "The payment rows stay the same twice. The position changes only on removal. Both receipt commitments change and both checks stop.",
+      "limit": "Use offline objects only. The buyer must authenticate and retain the headers, chain and transaction order independently. Never derive them from the supplied receipt bundle. One chain second cannot certify that no payment occurred elsewhere.",
+      "tests": 26
+    },
+    {
+      "id": "delivery",
+      "name": "wrong offer",
+      "aliases": [
+        "wrong revision",
+        "offer swap",
+        "manifest mismatch",
+        "preview only",
+        "duplicate preview",
+        "missing item",
+        "wrong delivery",
+        "incomplete package",
+        "wrong order",
+        "delivery coverage"
+      ],
+      "description": "Compare a delivery with an independently protected order before grading the preview and full package separately. Keep camera freshness unknown.",
+      "requires": [
+        "trusted_buyer_order",
+        "agreed_manifest_digest",
+        "presented_manifest",
+        "ordered_items",
+        "preview_scope"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_delivery_scope.py",
+      "guide": "verifiers/delivery-scope/README.md",
+      "example": "verifiers/delivery-scope/cases.json",
+      "trial": "Keep both deliveries byte-identical. Give the reviewer the valid manifest of the other offer. Then replace the reviewer's saved order as well.",
+      "expected": "The offer swap stops before file comparison. Replacing the trusted record too makes the substitute match. The buyer needs independent storage.",
+      "limit": "Synthetic files. Matching a digest establishes no approval, truth, identity, license, observation time, device state or delivery to a customer.",
+      "tests": 20
     }
   ]
 }

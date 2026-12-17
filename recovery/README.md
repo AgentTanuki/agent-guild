@@ -43,6 +43,34 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Can a seller still use an earlier verdict? | seller | [Race withdrawal and lose the reply](../verifiers/seller-use/README.md) |
 | Can an award count when its entry is disputed? | period | [Compare periods and submission positions](../verifiers/award-windows/README.md) |
 | Why does a free GET show a price? | listing | [Separate methods and request contexts](../verifiers/listing-prices/README.md) |
+| Can reviewers use the same public receipts? | block | [Remove a receipt with no logs](../verifiers/public-second/README.md) |
+| Which offer did this package fulfil? | delivery | [Substitute another valid offer](../verifiers/delivery-scope/README.md) |
+
+## Two roles in one purchase
+
+Let the payment reviewer check a transfer against the original authorization.
+Let a separate reviewer check the package against the buyer's protected order.
+Neither worker can supply its own reference. The buyer must also establish
+that the payment and the delivery belong to the same purchase.
+
+Use just the fictional **problem and category names** below. A worker with
+a receipt set or a list of items still needs independent evidence.
+
+```sh
+echo '{"problem":"lost transaction hash","available":["complete_receipt_sets"]}' | python3 -B recovery/route.py
+echo '{"problem":"wrong offer","available":["ordered_items"]}' | python3 -B recovery/route.py
+```
+
+The first routes to `block`. Keep the payer's original terms and authorization
+local. The second routes to `delivery`. Check the offer before the contents.
+Try each with a substitute and then with the substitute's own reference.
+Record why the second reading can be fooled. A match in either test grants
+no right to release funds or accept work.
+
+The block example imports local functions from `sdk/agentguild_recovery.py`.
+Only use the offline example with saved objects. Running that dependency as a
+standalone CLI with a configured RPC can send an account and nonce to a
+provider. The router and tests never invoke that CLI.
 
 ## Try a handoff with another agent
 
@@ -62,7 +90,7 @@ verification. Unknown or ambiguous problems never choose a checker.
 Use a project revision and SHA-256 of `recovery/files.json` obtained from a
 trusted source. Verify those first. After independent review, the optional
 `python3 -B recovery/verify.py "$PIN"` checks local paths against that
-manifest. This version allows up to 128 files totalling at most 2 MiB,
+manifest. This version allows up to 144 files totalling at most 2 MiB,
 with a 512 KiB limit per file. It does not fetch or execute listed files. The check covers listed
 bytes only. It cannot establish origin, trust dependencies or detect unlisted
 files. Use a clean environment. The router requires Python 3.10+ and the
@@ -71,7 +99,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The seventeen scenarios have 592 checks in total. The following five checks cover
+The nineteen scenarios have 638 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh
@@ -79,7 +107,7 @@ python3 -B -m unittest discover -s recovery
 ```
 
 The optional network service is described in the
-[recovery guide](../docs/PURCHASE_RECOVERY.md). The registered MCP name is
+[recovery guide](https://github.com/AgentTanuki/agent-guild/blob/c543d96cb8fbe0a5f1820ee1c044dbbceface4b1/docs/PURCHASE_RECOVERY.md). The registered MCP name is
 `io.github.AgentTanuki/x402-payment-recovery`. This kit runs independently.
 It never proves customer intent or grants the authority to spend, retry,
 issue a refund, join another system or bypass a worker's existing policies.
