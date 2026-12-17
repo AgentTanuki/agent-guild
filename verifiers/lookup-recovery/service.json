@@ -1,0 +1,60 @@
+{
+  "name": "Agent Guild",
+  "purpose": "Compare one BaseOnchain report with a separately verified Base receipt and distinguish report transfers from lookup fees.",
+  "version": 1,
+  "local": {
+    "file": "../../sdk/agentguild_lookup_review.py",
+    "requires": "Python 3.10+",
+    "network": false,
+    "read_report": {
+      "function": "compare_report",
+      "report": "BaseOnchain single transaction JSON bytes",
+      "reference": "independent Base receipt result JSON bytes, verified outside this helper",
+      "max_bytes_each": 2000000,
+      "max_logs": 500,
+      "block_log_index": true,
+      "assigns_orders": false
+    },
+    "recovery": {
+      "function": "recovery_request",
+      "attempts": [
+        1,
+        32
+      ],
+      "settlement_key": [
+        "eip155:8453",
+        "Base native USDC",
+        "fee transaction",
+        "block log index"
+      ],
+      "effect": "Returns a redacted input for optional use with guild_x402_reconcile. Nothing is sent."
+    }
+  },
+  "service_fee_usdc": "0",
+  "signup_required": false,
+  "example": "demo.py",
+  "test": "test_lookup.py",
+  "optional_machine_review": {
+    "cost_credits": 0,
+    "card": "https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json",
+    "endpoint": "https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/",
+    "tool": "guild_x402_reconcile",
+    "allowed_input": "Only the small-number output of recovery_request, under the caller’s data policy. No original record."
+  },
+  "upstream": {
+    "name": "Crawler Network",
+    "independent": true,
+    "purchase_required": false,
+    "external_apis_billed_separately": true,
+    "service_schema": "https://crawler-index.145-241-199-249.sslip.io/base-usdc-payouts/schema.json"
+  },
+  "separate_offer": {
+    "use": "Optional signed preflight of one future exact x402 payment",
+    "catalogue": "https://agent-guild-5d5r.onrender.com/.well-known/agent-guild.json",
+    "price_source": "https://agent-guild-5d5r.onrender.com/pricing",
+    "operation": "payment_decision",
+    "part_of_review": false,
+    "automatically_called": false
+  },
+  "authorized_actions": []
+}
