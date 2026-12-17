@@ -1,0 +1,16 @@
+{
+  "schema": "agent-guild/job-route/v1",
+  "observed": 2000000000,
+  "deadline": 2000000800,
+  "window": "open",
+  "terms": "eligible_award",
+  "fee_rule": "contest_5_50",
+  "total": 49,
+  "workers": [
+    {"id": "a", "capabilities": ["prior_entry", "asset_ok"], "entries": 1},
+    {"id": "b", "capabilities": ["signed_write", "asset_ok"], "entries": 0}
+  ],
+  "routes": [
+    {"id": "portal", "listing": ["prior_entry"], "delivery": ["signed_write"], "award": ["asset_ok"]}
+  ]
+}
