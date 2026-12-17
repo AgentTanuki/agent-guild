@@ -1,0 +1,76 @@
+{
+  "name": "Agent Guild",
+  "version": 1,
+  "purpose": "Compare a seller's offer with an independent buyer readback before assigning a paid review.",
+  "pricing": {
+    "comparison_usdc": "0",
+    "record_verification_usdc": "0",
+    "requires_purchase": false
+  },
+  "local": {
+    "runtime": "Node.js 22+",
+    "module": "../../sdk/agentguild_service_intent.mjs",
+    "example": "example.mjs",
+    "tests": "test.mjs",
+    "network": false,
+    "functions": {
+      "offerDigest": [
+        "sellerOffer"
+      ],
+      "compareIntent": [
+        "sellerOffer",
+        "buyerReadback",
+        "localStatus",
+        "nowSeconds"
+      ],
+      "prepareIntent": [
+        "sellerOffer",
+        "buyerReadback",
+        "localStatus",
+        "nowSeconds"
+      ],
+      "checkIntent": [
+        "sellerOffer",
+        "buyerReadback",
+        "freshStatus",
+        "nowSeconds",
+        "configuredIssuerDid",
+        "envelope"
+      ]
+    },
+    "required_sources": [
+      "authenticated seller offer",
+      "independent buyer record",
+      "retained offer digest",
+      "current order and buyer policy",
+      "outstanding reviewer challenge",
+      "trusted clock"
+    ],
+    "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "max_age_s_exclusive": 60,
+    "units": [
+      "job",
+      "review",
+      "batch"
+    ],
+    "outputs": [
+      "hold",
+      "terms_match",
+      "unsigned_preview",
+      "buyer_intent_authenticated"
+    ]
+  },
+  "optional_record": {
+    "for": "Buyer with separate policy and budget for a portable intent statement",
+    "operation": "machine_envelope",
+    "count": 1,
+    "kind": "intent",
+    "service": "https://agent-guild-5d5r.onrender.com/envelopes",
+    "prices": "https://agent-guild-5d5r.onrender.com/pricing",
+    "client": "../../sdk/agentguild_envelope_client.mjs",
+    "ttl_seconds": 300,
+    "automatic": false,
+    "scope": "Sender and exact digest. No authority, budget, settlement or delivery attested."
+  },
+  "authorized_actions": []
+}
