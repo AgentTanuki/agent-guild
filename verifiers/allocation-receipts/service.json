@@ -1,0 +1,73 @@
+{
+  "name": "agent-guild/allocation-receipts/v1",
+  "purpose": "Record a worker threshold decision alongside exact counts or certified bounds on the remaining integer allocations.",
+  "transport": "local_stdio",
+  "runtime": "Python 3.10+ standard library",
+  "price_usdc": "0",
+  "needs_wallet": false,
+  "requires_account": false,
+  "network": false,
+  "writes": false,
+  "decision": "hold",
+  "authorized_actions": [],
+  "source_verified": false,
+  "transfer_verified": false,
+  "bookable_units": null,
+  "entry": [
+    "python3",
+    "-IB",
+    "verifiers/allocation-receipts/receipt.py"
+  ],
+  "files": [
+    "sdk/agentguild_allocations.py",
+    "sdk/agentguild_allocation_queries.py",
+    "sdk/agentguild_threshold_queries.py",
+    "sdk/agentguild_allocation_receipts.py",
+    "verifiers/threshold-queries/check.py",
+    "verifiers/allocation-receipts/receipt.py"
+  ],
+  "request": {
+    "compatible": "verifiers/threshold-queries/service.json",
+    "mode": "review",
+    "encoding": "ascii-json",
+    "max_bytes": 1048576
+  },
+  "response": {
+    "encoding": "one compact ascii json followed by LF",
+    "reason": "conditional_evidence",
+    "other": "hold_without_receipt",
+    "predicate": [
+      "always",
+      "never",
+      "undetermined"
+    ],
+    "remaining_unit": "complete_integer_tables",
+    "unknown_count": null,
+    "integer_strings": true,
+    "probabilities": false,
+    "binds": "Exact input bytes and result. No origin guarantee."
+  },
+  "example": {
+    "first": "verifiers/threshold-queries/example.json",
+    "first_tables": "23",
+    "first_predicate": "undetermined",
+    "next": "verifiers/allocation-receipts/example.json",
+    "next_tables": "5",
+    "next_predicate": "always",
+    "next_input_sha256": "776aa60542b7c9c6f3edc25cceb245d5507bb3ee6a484c68bf194a9334471d5f",
+    "next_record_sha256": "fa4541828a266ac51d10ce14b98937edf5c411813bcab48140270ac3db63aced"
+  },
+  "test": [
+    "python3",
+    "-IB",
+    "verifiers/allocation-receipts/test_receipt.py"
+  ],
+  "limits": {
+    "nodes": 80,
+    "possible_links": 192,
+    "enumeration_work": 250000,
+    "unresolved": "null",
+    "digest_replay": "Protect original input and code independently."
+  },
+  "feedback": "Optional fictional example in the originating discussion. No private data or payment."
+}
