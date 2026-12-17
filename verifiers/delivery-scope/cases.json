@@ -1,0 +1,171 @@
+{
+  "example": true,
+  "live_product": false,
+  "encoding": "Canonical sorted-key compact ASCII JSON",
+  "rows": "One file per i, one ASCII row per f, no header. i and f each run from 0 to 63.",
+  "formula": "i,f,(17*i+f) mod 101 in decimal, commas, no spaces, LF after every row",
+  "order_A": {
+    "issuer": "synthetic-lab",
+    "manifest_sha256": "61934a827f42e2bc5ce9c14a599863c2fee1c1b13097a5042dfffcc1c0e3d42b",
+    "offer": "motion-A",
+    "order": "sample-request-17",
+    "revision": "rev-1",
+    "schema": "agent-guild/local-order/1"
+  },
+  "order_B": {
+    "issuer": "synthetic-lab",
+    "manifest_sha256": "cc1d25007d759a55f670faa7f5a2876a319d9b86c5110ce9e71c0e49fca1c095",
+    "offer": "motion-B",
+    "order": "sample-request-17",
+    "revision": "rev-1",
+    "schema": "agent-guild/local-order/1"
+  },
+  "changed_slot": 37,
+  "expected_sha256": "f763e3de731b94f18bc9d8f80672eafecc8f9618397ef5697bb2547698eb9c99",
+  "relabeled_sha256": "84b9b25961a62e1a7ae1c763c2a06b9ed8cbbd78656d240c3e5f71b1102c8a0c",
+  "camera_freshness": "unknown",
+  "decision": "hold",
+  "authorized_actions": [],
+  "cases": {
+    "ordered": {
+      "reason": "package_matches",
+      "preview": "matches",
+      "package": "matches"
+    },
+    "only_preview": {
+      "reason": "package_differs",
+      "preview": "matches",
+      "package": "hold",
+      "missing": [
+        "0",
+        "1",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "2",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "3",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "4",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "5",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "6",
+        "60",
+        "61",
+        "62",
+        "63",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    "duplicate_id": {
+      "reason": "package_differs",
+      "preview": "matches",
+      "package": "hold",
+      "missing": [
+        "37"
+      ],
+      "repeated": [
+        "0"
+      ]
+    },
+    "relabeled": {
+      "reason": "package_differs",
+      "preview": "matches",
+      "package": "hold",
+      "changed": [
+        "37"
+      ]
+    },
+    "new_self_manifest": {
+      "reason": "manifest_changed",
+      "preview": "not_checked",
+      "package": "not_checked"
+    },
+    "same_change_pre_agreed": {
+      "reason": "package_matches",
+      "preview": "matches",
+      "package": "matches"
+    },
+    "different_offer": {
+      "reason": "wrong_offer",
+      "preview": "not_checked",
+      "package": "not_checked"
+    },
+    "offer_B_correct_order": {
+      "reason": "package_matches",
+      "preview": "matches",
+      "package": "matches"
+    },
+    "different_revision": {
+      "reason": "wrong_revision",
+      "preview": "not_checked",
+      "package": "not_checked"
+    },
+    "same_offer_other_order": {
+      "reason": "wrong_order",
+      "preview": "not_checked",
+      "package": "not_checked"
+    },
+    "different_publisher": {
+      "reason": "wrong_issuer",
+      "preview": "not_checked",
+      "package": "not_checked"
+    },
+    "reordered": {
+      "reason": "package_differs",
+      "preview": "matches",
+      "package": "hold"
+    },
+    "incorrect_preview": {
+      "reason": "package_matches",
+      "preview": "changed",
+      "package": "matches"
+    }
+  }
+}
