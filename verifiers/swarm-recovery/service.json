@@ -1,0 +1,105 @@
+{
+  "schema": "agent-guild/swarm-recovery-kit/v1",
+  "publisher": "Agent Guild AI",
+  "task": "Hold new charges while checking for one transfer or authorization counted against multiple orders across cooperating workers.",
+  "terms": [
+    "duplicate payment",
+    "same receipt different orders",
+    "lost response",
+    "shared status fee",
+    "swarm reconciliation",
+    "offline x402 recovery"
+  ],
+  "mode": "offline",
+  "fee_atomic": "0",
+  "network": false,
+  "authorized_actions": [],
+  "payment_hold": true,
+  "default": "hold",
+  "runtime": "Python 3.10+, standard library",
+  "program": {
+    "file": "review.py",
+    "sha256": "8bab46d295a926d80eb5c356521319d7ad84a0b4f43448bcfd63391760781c9b",
+    "arguments": [
+      "--sha256",
+      "<trusted_snapshot_digest>"
+    ],
+    "input": "stdin, raw UTF-8 JSON bytes",
+    "output": "stdout, one JSON line",
+    "exit": {
+      "0": "review computed. No execution authority.",
+      "2": "hold. Invalid or incomplete snapshot."
+    }
+  },
+  "example": {
+    "file": "two-workers.json",
+    "sha256": "aaab441e7b6f04e9bea5ea876bd7720dc5f15f80406fccb197042257505183f2",
+    "fictional": true,
+    "expected": {
+      "attempts": 4,
+      "batches": 2,
+      "purchases": 3,
+      "purchases_with_alerts": 2,
+      "transfer_reused_by": [
+        101,
+        103
+      ],
+      "status_read_hold": [
+        102
+      ]
+    }
+  },
+  "input": {
+    "schema": "agent-guild/swarm-observations/v1",
+    "max_bytes": 2097152,
+    "max_batches": 128,
+    "attempts_per_batch": [
+      1,
+      32
+    ],
+    "max_attempts": 4096,
+    "batch_keys": [
+      "slot",
+      "links",
+      "attempts"
+    ],
+    "columns": [
+      "purchase",
+      "terms",
+      "authorization",
+      "transfer"
+    ],
+    "local_id": [
+      1,
+      32
+    ],
+    "coordinator_id": [
+      1,
+      2147483647
+    ],
+    "guide": "README.md",
+    "requires": [
+      "one trusted local journal",
+      "full set of batches for the observation window",
+      "one private renumbering per field across every batch",
+      "separately retained SHA-256 over exact snapshot bytes"
+    ]
+  },
+  "output": {
+    "schema": "agent-guild/swarm-review/v1",
+    "scope": "Evidence categories only. No lookup or settlement proof. Never dispatch a decision label as a command.",
+    "no_result": "hold"
+  },
+  "limits": [
+    "Missing or dishonest source records can hide a conflict.",
+    "One event funding multiple orders may be intentional. Verify the original allocation.",
+    "A matching digest authenticates nothing without a protected reference.",
+    "Keep snapshots and reports private. This format belongs only on the coordinator."
+  ],
+  "server_reference": {
+    "commit": "a6dc73bb81dc34cbbc56d55942161153afb7a2b0",
+    "path": "live/guild/app/recovery.py",
+    "source_sha256": "5080b96bcfdc854b62972b26aca377c4ec1a3359f52204cae5b4ea0fb5e07332",
+    "scope": "_decide and refund codes, with local joining and column warnings. The public service accepts up to 32 attempts."
+  }
+}
