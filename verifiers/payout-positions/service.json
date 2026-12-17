@@ -1,0 +1,160 @@
+{
+  "name": "compare-reviewed-payout-row",
+  "publisher": "Agent Guild",
+  "version": "1.0.0",
+  "purpose": "Find where the original receipt event moved when a new export keeps its total. Check whether a reviewed worker row still names the same transfer.",
+  "schema": "agent-guild/reviewed-payout-row/1",
+  "entrypoints": {
+    "python": "../../sdk/agentguild_payout_positions.py",
+    "cli": "review.py",
+    "examples": "example.py",
+    "documentation": "README.md",
+    "tests": [
+      "test_review.py",
+      "test_positions.py"
+    ]
+  },
+  "requirements": [
+    "Python >=3.10, standard library",
+    "Trusted final receipt snapshot with order assignments",
+    "Trusted clock, decision state, scope and independent original record at comparison"
+  ],
+  "price_usd": "0",
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "side_effects": [],
+  "carries_approval": false,
+  "authorizes_payment": false,
+  "authorizes_refund": false,
+  "authorizes_replay": false,
+  "authorizes_release": false,
+  "cli": {
+    "media_type": "application/json",
+    "encoding": "UTF-8",
+    "stdin_limit_bytes": 4000000,
+    "unknown_fields": "hold",
+    "duplicate_keys": "hold",
+    "no_arguments": "fictional examples only",
+    "actions": {
+      "--record": [
+        "snapshot",
+        "original_text",
+        "review"
+      ],
+      "--compare": [
+        "snapshot",
+        "original_text",
+        "review",
+        "current_text",
+        "retained_sha256",
+        "as_of",
+        "active"
+      ]
+    },
+    "exit_codes": {
+      "0": "observation only",
+      "2": "hold"
+    },
+    "other_exit_or_missing_output": "hold"
+  },
+  "labels": "[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}",
+  "csv_header": "row,order,tx,index_kind,i,status,atomic",
+  "index_kind": {
+    "block": "log index within the exact block",
+    "receipt": "zero-based index in the complete receipt including unrelated events"
+  },
+  "time": "integer UTC epoch seconds, not_before <= as_of < expires",
+  "amounts": "positive atomic integers. Parse JSON without loss of precision or hold.",
+  "record": "Authenticate the issuer and original record independently. Never derive a retained hash from a new untrusted submission.",
+  "states": {
+    "record": "Review evidence constructed. No issuer authentication.",
+    "unchanged": "Same source text and assignments.",
+    "encoding_changed": "Source text changed. Same row to event assignments.",
+    "reviewed_row_changed": "Reviewed ID refers to a different event.",
+    "reviewed_row_missing": "Reviewed ID absent.",
+    "other_rows_changed": "Reviewed ID and event pair intact. Other assignments differ.",
+    "hold": "No comparison. Inspect reason."
+  },
+  "fallback": "No decision transfer. Route changes or missing evidence to the caller's policy.",
+  "synthetic": {
+    "record": {
+      "snapshot": {
+        "chain": "demo",
+        "asset": "ticket",
+        "unit": "cent",
+        "due": {
+          "R": 750
+        },
+        "receipts": [
+          {
+            "chain": "demo",
+            "asset": "ticket",
+            "unit": "cent",
+            "block": "blue",
+            "tx": "s",
+            "final": true,
+            "complete": true,
+            "success": true,
+            "logs": [
+              {
+                "block_index": 12,
+                "unrelated": true
+              },
+              {
+                "block_index": 13,
+                "order": "R",
+                "atomic": 375
+              },
+              {
+                "block_index": 14,
+                "order": "R",
+                "atomic": 375
+              }
+            ]
+          }
+        ]
+      },
+      "original_text": "row,order,tx,index_kind,i,status,atomic\nx,R,s,block,13,ok,375\ny,R,s,receipt,2,ok,375\n",
+      "review": {
+        "issuer": "issuer1",
+        "decision": "d1",
+        "row": "x",
+        "not_before": 100,
+        "expires": 140,
+        "scope_sha256": "09191f5566596d70b60a02ec610900cd7fd90629720ea604c8c1fe2a878cabbd"
+      }
+    },
+    "compare_fields": {
+      "retained_sha256": "50fedbc7d4e1b8522cc66fb9ffcb34f7c9bfd96830f2f2fe23d423dddb97f872",
+      "as_of": 102,
+      "active": true,
+      "current_text": "row,order,tx,index_kind,i,status,atomic\nx,R,s,receipt,2,ok,375\ny,R,s,block,13,ok,375\n"
+    },
+    "expected": {
+      "state": "reviewed_row_changed",
+      "record_sha256": "50fedbc7d4e1b8522cc66fb9ffcb34f7c9bfd96830f2f2fe23d423dddb97f872",
+      "original": {
+        "row": "x",
+        "order": "R",
+        "atomic": "375",
+        "tx": "s",
+        "block": "blue",
+        "block_index": 13,
+        "receipt_index": 1
+      },
+      "current": {
+        "tx": "s",
+        "block_index": 14
+      },
+      "prior_event_now_at": "y",
+      "changed_row_ids": 2,
+      "current_export_sha256": "c7815757fdd4b60096bab7853bc02c33937af3adc41f3c615ae3cba5efaec40a",
+      "current_links_sha256": "7bdce4a29f2d16a26c8abb0e49fa7fa7b7e5887cb47ca61d1de896e240a26a3b",
+      "authorizes_payment": false,
+      "authorizes_refund": false,
+      "authorizes_replay": false,
+      "carries_approval": false,
+      "authorizes_release": false
+    }
+  }
+}
