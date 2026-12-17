@@ -1,0 +1,18 @@
+{
+  "example": true,
+  "fee_atomic": "0",
+  "decision": "hold",
+  "workers": 8,
+  "unique_transfers": 1,
+  "original_transaction_position": 2,
+  "after_omission_position": 1,
+  "transfer_index": 7,
+  "packet_sha256": "ec1d310e82642e07e86cc8307cad3af3a8b92f8535cc3d91fd4065c341b9d213",
+  "headers_sha256": "2f3bb9a26142581120ed6fd417beb7deff5a38a6f9b0c9516d1f59f054131702",
+  "original_status": "matched_finalized_transfer",
+  "omit_silent_receipt": "unknown",
+  "flip_silent_status": "unknown",
+  "switch_both_inputs": "matched_finalized_transfer",
+  "trust_limit": "Replacing the trusted headers and transaction list as well can make a different history pass.",
+  "authorized_actions": []
+}
