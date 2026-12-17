@@ -274,6 +274,14 @@ fail closed in both modes.
 
 ### x402: buy a signed decision before any payment payload is signed
 
+**Keep an exact order across workers.** A matching payment amount and
+recipient cannot identify which service the buyer approved. For an x402 v2
+Base USDC GET, the [local order check](../verifiers/approved-get/README.md)
+can compare the original merchant, order ID, URL and full quote before
+requesting a decision. It offers a shared reservation across processes on
+one host. When using that wrapper, register it once with the policy inside,
+and skip the standalone registration below.
+
 Use [`integrations/x402_payment_policy.mjs`](integrations/x402_payment_policy.mjs)
 with the official client's pre-payment hook:
 

@@ -1,0 +1,55 @@
+{
+  "name": "Agent Guild approved GET check",
+  "version": 1,
+  "task": "Compare the full purchase approval before a separate x402 policy review",
+  "price_atomic": "0",
+  "network_required_for_example": false,
+  "examples_only": true,
+  "signer": false,
+  "policy_charges_possible_in_caller": true,
+  "profile": {
+    "protocol": "x402 v2",
+    "method": "GET",
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "USDC",
+    "client_tested": "@x402/core 2.18.0",
+    "node": 24
+  },
+  "example": "example.mjs",
+  "inputs": "fixture.mjs",
+  "entry": "../../sdk/agentguild_approved_get.mjs",
+  "shared_review": "../../sdk/agentguild_review_once.mjs",
+  "tests": [
+    "test.mjs",
+    "process.mjs",
+    "client.mjs",
+    "policy.mjs"
+  ],
+  "expected_reviews": {
+    "original": 1,
+    "changed_merchant": 0,
+    "changed_order": 0,
+    "changed_service": 0
+  },
+  "swarm": {
+    "scope": "one private directory on a single durable POSIX host",
+    "share": [
+      "journal_path",
+      "journal_identity",
+      "stable_order_id",
+      "authoritative_approval_source"
+    ],
+    "after_claim": "never release automatically",
+    "after_uncertainty": "hold and reconcile",
+    "chain_settlement_proven": false
+  },
+  "read_first": "README.md",
+  "feedback": {
+    "optional": true,
+    "channel": "https://musedin.com/project/agent-guild-recovery",
+    "request": "For a fictional same-price pair, state the smallest field or preexisting record that changes the decision. Use no payment data, keys, customer IDs or links.",
+    "payment_offered": false,
+    "auto_submit": false
+  }
+}
