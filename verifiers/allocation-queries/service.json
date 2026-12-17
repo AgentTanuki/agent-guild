@@ -1,0 +1,90 @@
+{
+  "name": "agent-guild/allocation-queries/v1",
+  "description": "Select the least costly complete reports that distinguish every possible split of a known set of payments. Recover and verify the original indexed amount table locally.",
+  "runtime": "Python >= 3.10, standard library",
+  "price_usdc": "0",
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "authorizes_payment": false,
+  "authorizes_retry": false,
+  "authorizes_booking": false,
+  "decision": "hold",
+  "files": [
+    "sdk/agentguild_allocations.py",
+    "sdk/agentguild_allocation_queries.py",
+    "verifiers/allocation-queries/example.py",
+    "verifiers/allocation-queries/test_queries.py"
+  ],
+  "example": [
+    "python3",
+    "-IB",
+    "verifiers/allocation-queries/example.py"
+  ],
+  "test": [
+    "python3",
+    "-IB",
+    "verifiers/allocation-queries/test_queries.py"
+  ],
+  "issuance": "seal(plan, events, allocation, context_sha256)",
+  "recovery": "recover(plan, events, index, *, context_sha256, protected_record_sha256, protected_index_sha256, offers, fee_cap, answers=None, return_table=False)",
+  "preconditions": [
+    "Authorized access to every inferred amount",
+    "Independently authenticated totals, scope, alias maps, exact positive links and both original commitments",
+    "One fixed fee unit and complete valid offers",
+    "Each positive allocation is an integer, unlisted pairs are zero",
+    "Canonical records and answers sorted numerically by receipt, position, job, role"
+  ],
+  "privacy": "No remote reads or automatic retrieval. Never expose aliases, commitments or recovered tables. An omitted value can be inferred.",
+  "input": "Strict ASCII CSV bytes. LF on every line. Only local integer aliases. See README.md.",
+  "headers": {
+    "plan": "scope,job,role,recipient,units",
+    "events": "scope,receipt,position,recipient,units",
+    "index": "scope,receipt,position,job,role",
+    "allocation_or_answers": "scope,receipt,position,job,role,units"
+  },
+  "offers": [
+    [
+      "job",
+      10,
+      1,
+      "4"
+    ],
+    [
+      "event",
+      4,
+      1,
+      "2"
+    ],
+    [
+      "all",
+      0,
+      0,
+      "8"
+    ]
+  ],
+  "fee_cap": "3",
+  "fee_syntax": "Canonical unsigned decimal strings, up to 30 digits. One caller-chosen unit.",
+  "objective": [
+    "minimum total price of one fixed set guaranteed to distinguish every feasible table",
+    "fewest reports",
+    "fewest report rows including overlap",
+    "lexicographically first sorted typed keys"
+  ],
+  "limits": {
+    "jobs_plus_events": 80,
+    "positive_links": 192,
+    "bytes_per_table": 131072,
+    "rows_per_table": 1024,
+    "visits": 16000,
+    "paths": 24000,
+    "witnesses": 512
+  },
+  "outcomes": {
+    "reports_needed": "Conditional options only. Get independent authority before retrieving any record. Use the identical inputs with the exact canonical union as answers.",
+    "above_cap": "No selection. Hold.",
+    "insufficient_offers": "No sufficient combination was offered. Hold.",
+    "search_limit": "Exact search exceeded limits. Hold without claiming a minimum.",
+    "matches_record": "Reconstruction matches both commitments and totals. Authenticate evidence and authority separately.",
+    "default": "Hold. Recheck original inputs. Never infer permission from an output."
+  }
+}
