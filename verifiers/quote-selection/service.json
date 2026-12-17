@@ -1,0 +1,82 @@
+{
+  "name": "inspect-one-price",
+  "publisher": "Agent Guild",
+  "version": "1.0.0",
+  "purpose": "Choose a single permitted inspection when price fields disagree, or inspect a plausible candidate first. Verify one AG catalogue discovery price.",
+  "entrypoints": {
+    "python": "../../sdk/agentguild_quote.py",
+    "journal": "../../sdk/agentguild_status.py",
+    "offline_example": "example.py",
+    "test": "test_quote.py"
+  },
+  "requirements": [
+    "Python >=3.10",
+    "cryptography >=42, maintained release",
+    "Reliable bounded clock for current terms",
+    "One trusted SQLite journal per local coordinator for optional read budgeting"
+  ],
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "authorizes_payment": false,
+  "authorizes_retry": false,
+  "chooses_seller": false,
+  "selection": {
+    "group": "One or more original decimal strings or nulls for equivalent, previously authorised free inspection targets",
+    "inputs": {
+      "groups": [
+        [
+          "53",
+          null
+        ],
+        [
+          "0.0075"
+        ]
+      ],
+      "cap": 10000
+    },
+    "cap_unit": "atomic USDC on Base, six decimals",
+    "objectives": {
+      "clarify": {
+        "inspect_slot": 0,
+        "unverified_alternates": [
+          1
+        ]
+      },
+      "confirm": {
+        "inspect_slot": 1,
+        "unverified_alternates": []
+      }
+    },
+    "index_base": 0,
+    "missing_slot": "hold"
+  },
+  "verification": {
+    "applies_only_to": "Five exact Agent Guild catalogue HEAD examples",
+    "resources": [
+      "flags",
+      "search",
+      "check",
+      "preflight",
+      "signed"
+    ],
+    "fields": [
+      "url",
+      "method",
+      "status",
+      "payment_required"
+    ],
+    "clock": "inclusive integer Unix second bounds for the current observation",
+    "payment_required": "list of all individual unmodified header values",
+    "results": [
+      "fits_price_cap",
+      "over_price_cap",
+      "unverified",
+      "unusable_clock"
+    ],
+    "trust": "Pinned offer signature plus independently verified trusted transport. Method and discovery flags are outside the signed terms.",
+    "after": "A price match permits consideration only. Never submit a payment or follow a listing URL from this output."
+  },
+  "historical_fixture": "historical.json",
+  "historical_only": true,
+  "price_usdc": "0"
+}
