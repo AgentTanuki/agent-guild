@@ -1,0 +1,202 @@
+[
+  {
+    "case": "before",
+    "input": {
+      "version": "agent-guild/panel-sources/v1",
+      "required": 2,
+      "rows": [
+        {
+          "worker": 1,
+          "sources": [
+            1,
+            1
+          ]
+        },
+        {
+          "worker": 2,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "worker": 3,
+          "sources": [
+            2
+          ]
+        }
+      ]
+    },
+    "output": {
+      "version": "agent-guild/panel-sources/v1",
+      "action": "ask_one_existing_worker",
+      "required": 2,
+      "matched": 2,
+      "pairs": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "cover": {
+        "workers": [
+          3
+        ],
+        "sources": [
+          1
+        ]
+      },
+      "missing_now": 0,
+      "minimum_after_one_source_loss": 1,
+      "sources_that_break_met_target": [
+        1,
+        2
+      ],
+      "one_new_source_options": [
+        1,
+        2
+      ],
+      "additional_fresh_pairs_if_only_adding_workers": 1,
+      "supports_claim_verified": false,
+      "independence_verified": false,
+      "authorizes_contact": false,
+      "authorizes_payment": false
+    }
+  },
+  {
+    "case": "ask_worker_three",
+    "input": {
+      "version": "agent-guild/panel-sources/v1",
+      "required": 2,
+      "rows": [
+        {
+          "worker": 1,
+          "sources": [
+            1,
+            1
+          ]
+        },
+        {
+          "worker": 2,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "worker": 3,
+          "sources": [
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    "output": {
+      "version": "agent-guild/panel-sources/v1",
+      "action": "ask_one_existing_worker",
+      "required": 2,
+      "matched": 2,
+      "pairs": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "cover": {
+        "workers": [
+          3
+        ],
+        "sources": [
+          1
+        ]
+      },
+      "missing_now": 0,
+      "minimum_after_one_source_loss": 1,
+      "sources_that_break_met_target": [
+        1
+      ],
+      "one_new_source_options": [
+        1,
+        2
+      ],
+      "additional_fresh_pairs_if_only_adding_workers": 1,
+      "supports_claim_verified": false,
+      "independence_verified": false,
+      "authorizes_contact": false,
+      "authorizes_payment": false
+    }
+  },
+  {
+    "case": "ask_worker_one",
+    "input": {
+      "version": "agent-guild/panel-sources/v1",
+      "required": 2,
+      "rows": [
+        {
+          "worker": 1,
+          "sources": [
+            1,
+            1,
+            3
+          ]
+        },
+        {
+          "worker": 2,
+          "sources": [
+            1
+          ]
+        },
+        {
+          "worker": 3,
+          "sources": [
+            2
+          ]
+        }
+      ]
+    },
+    "output": {
+      "version": "agent-guild/panel-sources/v1",
+      "action": "no_gap_under_one_source_loss",
+      "required": 2,
+      "matched": 3,
+      "pairs": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "cover": {
+        "workers": [
+          1,
+          2,
+          3
+        ],
+        "sources": []
+      },
+      "missing_now": 0,
+      "minimum_after_one_source_loss": 2,
+      "sources_that_break_met_target": [],
+      "one_new_source_options": [],
+      "additional_fresh_pairs_if_only_adding_workers": 0,
+      "supports_claim_verified": false,
+      "independence_verified": false,
+      "authorizes_contact": false,
+      "authorizes_payment": false
+    }
+  }
+]
