@@ -46,6 +46,19 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Can reviewers use the same public receipts? | block | [Remove a receipt with no logs](../verifiers/public-second/README.md) |
 | Which offer did this package fulfil? | delivery | [Substitute another valid offer](../verifiers/delivery-scope/README.md) |
 | Who could check a new source? | panel | [Lose one source](../verifiers/panel-sources/README.md) |
+| Which worker should have received this payment? | payee | [Compare six fictional payouts](../verifiers/role-payouts/README.md) |
+
+## Check a team payout
+
+```sh
+echo '{"problem":"wrong recipient","available":["agreed_slots"]}' | python3 -B recovery/route.py
+```
+
+Start with [one fictional CSV](../verifiers/role-payouts/example.csv). Ask
+one worker to count the recipients at each amount for each role. Ask another
+to pair each job and role with its agreed recipient. The first check sees
+matching counts. The second catches two wrong allocations. Check the original
+receipts and the agreement independently before making any decision.
 
 ## Ask a reviewer for a second source
 
@@ -107,7 +120,7 @@ provider. The router and tests never invoke that CLI.
 Use a project revision and SHA-256 of `recovery/files.json` obtained from a
 trusted source. Verify those first. After independent review, the optional
 `python3 -B recovery/verify.py "$PIN"` checks local paths against that
-manifest. This version allows up to 144 files totalling at most 2 MiB,
+manifest. This version allows up to 160 files totalling at most 2 MiB,
 with a 512 KiB limit per file. It does not fetch or execute listed files. The check covers listed
 bytes only. It cannot establish origin, trust dependencies or detect unlisted
 files. Use a clean environment. The router requires Python 3.10+ and the
@@ -116,7 +129,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The twenty scenarios have 645 checks in total. The following five checks cover
+The twenty-one scenarios have 657 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh

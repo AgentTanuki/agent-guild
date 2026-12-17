@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-17.2",
+  "version": "2026-12-17.3",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -660,6 +660,39 @@
       "expected": "The first panel retains one pair. The second retains two. Asking either worker who cited A could repair every single source loss.",
       "limit": "Labels are supplied locally. The check cannot establish identity, independent origins, factual support, availability or cost. No work or payment is authorized.",
       "tests": 7
+    },
+    {
+      "id": "payee",
+      "name": "wrong recipient",
+      "aliases": [
+        "wrong worker",
+        "payee swap",
+        "same totals",
+        "wrong payee",
+        "swapped recipients",
+        "role payout",
+        "payout assignment",
+        "payout csv",
+        "allocation mismatch"
+      ],
+      "description": "Compare the job, role, payee and units for each payout slot. Identify swapped recipients even when both sets of totals agree.",
+      "requires": [
+        "protected_plan_digest",
+        "common_scope",
+        "agreed_slots",
+        "authenticated_events",
+        "job_to_event_mapping"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_role_payouts.py",
+      "guide": "verifiers/role-payouts/README.md",
+      "example": "verifiers/role-payouts/example.csv",
+      "trial": "Match each of six fictional assignments to the observed payee. Compare the counts by job and by recipient. Replace the plan. Then replace its protected digest as well.",
+      "expected": "Two positions disagree. The protected digest catches a substituted plan. Replacing both sides and the digest can conceal the difference.",
+      "limit": "Local integer labels only. The caller has to verify the assignments, their scope, all original transfers and coverage independently. No booking, payout or retry is authorized.",
+      "tests": 12
     }
   ]
 }

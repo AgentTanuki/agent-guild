@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 8111,
-      "sha256": "0beaf61e51852185aae17d8ce1b3510f5b2750dc45b9a16e26e5c1e40331bb4d"
+      "bytes": 8752,
+      "sha256": "c2d3136d99a191a1cdede605fd9a22b9fe66122b2a826f769a2dec7782001118"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 25336,
-      "sha256": "4d6f66bb1266631c264149bb9c50f6ca3a3cde94333f3faf20a0dd3974d0b786"
+      "bytes": 26742,
+      "sha256": "fb665d3a76118a0535fa083f2a6a605f9cf71c1a1d275053765d66d1a5f8d148"
     },
     {
       "path": "recovery/route.py",
@@ -23,13 +23,13 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 5901,
-      "sha256": "bac63e328bed7139dec4b23189d633c63b74f21f62c7ffdbc5888bada312cdf0"
+      "sha256": "421fc897e7835d857a1ca897755eb58222beb6ffd9bdf0534f9a57db1252336c"
     },
     {
       "path": "recovery/verify.py",
       "case": "catalogue",
       "bytes": 2069,
-      "sha256": "be4d6cd0e521c19313577d408a8bea4d324a97b095a1faf12bc3eca5807a8f0d"
+      "sha256": "300c9290db99755824186c85b3eee729d3d1531ce38095a346c3cb8f887782c2"
     },
     {
       "path": "sdk/agentguild_assignments.py",
@@ -176,6 +176,13 @@
       "bytes": 8590,
       "sha256": "0a4a42f58278c8edc2f2e00134ccf666a9dcd1fef971d6ff5afd164d63818543",
       "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "sdk/agentguild_role_payouts.py",
+      "case": "payee",
+      "bytes": 3714,
+      "sha256": "b04e1dd14b23c8b8c484b96027477d6cbe56dc71d0ced75d00929b9edabc8b86",
+      "source_commit": "91dc2b85bf9f7169493bd5bba3ae0fbdda0355e8"
     },
     {
       "path": "sdk/agentguild_seller_use.py",
@@ -649,6 +656,34 @@
       "bytes": 11277,
       "sha256": "9746f90bfe342c00cd1eb71e92897579ea3237482469c9b384c12318ee6ce613",
       "source_commit": "92764a702b437de3a8494ceb2764fdb0d5566911"
+    },
+    {
+      "path": "verifiers/role-payouts/README.md",
+      "case": "payee",
+      "bytes": 3481,
+      "sha256": "0a46ec18feb00adf5a7e4005faa19e55497aa8cf172247c0c25dcf055940b9b3",
+      "source_commit": "91dc2b85bf9f7169493bd5bba3ae0fbdda0355e8"
+    },
+    {
+      "path": "verifiers/role-payouts/demo.py",
+      "case": "payee",
+      "bytes": 1591,
+      "sha256": "84be17b5fa4d72445dbbd05e61affac17648b966f9e884343f3652ba9e53b1bf",
+      "source_commit": "91dc2b85bf9f7169493bd5bba3ae0fbdda0355e8"
+    },
+    {
+      "path": "verifiers/role-payouts/example.csv",
+      "case": "payee",
+      "bytes": 109,
+      "sha256": "b3ee0fa5338c6676a99548126086b765b8133ff4488ba75fdcd998a86347e78a",
+      "source_commit": "91dc2b85bf9f7169493bd5bba3ae0fbdda0355e8"
+    },
+    {
+      "path": "verifiers/role-payouts/test_payouts.py",
+      "case": "payee",
+      "bytes": 5288,
+      "sha256": "5621c2b3bef52c0d2c7da75e9bab2130cc81827c794b8d630d0bc6e1633b6eb3",
+      "source_commit": "91dc2b85bf9f7169493bd5bba3ae0fbdda0355e8"
     },
     {
       "path": "verifiers/seller-use/README.md",
