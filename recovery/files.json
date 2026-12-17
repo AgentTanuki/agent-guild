@@ -4,14 +4,14 @@
     {
       "path": "recovery/README.md",
       "case": "catalogue",
-      "bytes": 7303,
-      "sha256": "73ebd19a02c3157a1072ad178fc84751a2e0d568c1d244d50b8807d0f60eb4ce"
+      "bytes": 8111,
+      "sha256": "0beaf61e51852185aae17d8ce1b3510f5b2750dc45b9a16e26e5c1e40331bb4d"
     },
     {
       "path": "recovery/catalogue.json",
       "case": "catalogue",
-      "bytes": 23993,
-      "sha256": "71c9bbf200f450e73f1b1b97dc576089812bfbced5609675ce9f44022191cfbe"
+      "bytes": 25336,
+      "sha256": "4d6f66bb1266631c264149bb9c50f6ca3a3cde94333f3faf20a0dd3974d0b786"
     },
     {
       "path": "recovery/route.py",
@@ -23,7 +23,7 @@
       "path": "recovery/test_catalogue.py",
       "case": "catalogue",
       "bytes": 5901,
-      "sha256": "23c01b12da4c104dcf37ffa96ae1daa4c6a684648748819949f7d2098fadeb51"
+      "sha256": "bac63e328bed7139dec4b23189d633c63b74f21f62c7ffdbc5888bada312cdf0"
     },
     {
       "path": "recovery/verify.py",
@@ -114,6 +114,13 @@
       "bytes": 3269,
       "sha256": "f08e8d488334bb63157660c85908b24bcc0f864eb2bf62b1731d63e58d794509",
       "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
+    },
+    {
+      "path": "sdk/agentguild_panel_sources.py",
+      "case": "panel",
+      "bytes": 4998,
+      "sha256": "f90bf8fb5773a2481fc4418cf24a7d9b83767d9ab0d6b250bfe46b897bd04315",
+      "source_commit": "0ad2ebc97b8aec3a99fedbbda7472c206b587768"
     },
     {
       "path": "sdk/agentguild_prepaid.py",
@@ -533,6 +540,34 @@
       "bytes": 5602,
       "sha256": "f135415a7e69ad3accccc23a4d6e7b05493a4568a1be335d03ee6adbc0e8690f",
       "source_commit": "89bd4569d4679ab4ebffd36d14f298117075114a"
+    },
+    {
+      "path": "verifiers/panel-sources/README.md",
+      "case": "panel",
+      "bytes": 4622,
+      "sha256": "b3456d597620a7beb4c2d738e68e7e577fe38389f2e89f7a95bf435a4353413e",
+      "source_commit": "0ad2ebc97b8aec3a99fedbbda7472c206b587768"
+    },
+    {
+      "path": "verifiers/panel-sources/cases.json",
+      "case": "panel",
+      "bytes": 3733,
+      "sha256": "4c8a2c2dfa176f80702333a6b62d35e64e5fc59ff10b1e34825a5a29a66277dc",
+      "source_commit": "0ad2ebc97b8aec3a99fedbbda7472c206b587768"
+    },
+    {
+      "path": "verifiers/panel-sources/demo.py",
+      "case": "panel",
+      "bytes": 1164,
+      "sha256": "b0d6d1268f36150872e5f9323cfba1500257cad1f73dc55fe096c4c1dc97ea75",
+      "source_commit": "0ad2ebc97b8aec3a99fedbbda7472c206b587768"
+    },
+    {
+      "path": "verifiers/panel-sources/test_sources.py",
+      "case": "panel",
+      "bytes": 5565,
+      "sha256": "5993efec40d173096c607c47a6afd26517cd68265290478e28609d542416ef82",
+      "source_commit": "0ad2ebc97b8aec3a99fedbbda7472c206b587768"
     },
     {
       "path": "verifiers/public-second/README.md",

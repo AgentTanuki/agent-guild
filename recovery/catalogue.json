@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-17.1",
+  "version": "2026-12-17.2",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -629,6 +629,37 @@
       "expected": "The offer swap stops before file comparison. Replacing the trusted record too makes the substitute match. The buyer needs independent storage.",
       "limit": "Synthetic files. Matching a digest establishes no approval, truth, identity, license, observation time, device state or delivery to a customer.",
       "tests": 20
+    },
+    {
+      "id": "panel",
+      "name": "shared source",
+      "aliases": [
+        "same citation",
+        "source diversity",
+        "missing source",
+        "panel quorum",
+        "which reviewer",
+        "repeated citations",
+        "source overlap",
+        "research panel"
+      ],
+      "description": "Find which existing reviewer could add one new source so the requested number of worker and source pairs remains available if any one source disappears.",
+      "requires": [
+        "worker_labels",
+        "source_grouping_rule",
+        "sources_per_worker",
+        "required_pair_count"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_panel_sources.py",
+      "guide": "verifiers/panel-sources/README.md",
+      "example": "verifiers/panel-sources/cases.json",
+      "trial": "Three workers cite A, A and B. Require two pairs. Add C to the last worker, then start again and give C to the first. Remove A from both panels.",
+      "expected": "The first panel retains one pair. The second retains two. Asking either worker who cited A could repair every single source loss.",
+      "limit": "Labels are supplied locally. The check cannot establish identity, independent origins, factual support, availability or cost. No work or payment is authorized.",
+      "tests": 7
     }
   ]
 }

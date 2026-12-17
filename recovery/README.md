@@ -45,6 +45,23 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Why does a free GET show a price? | listing | [Separate methods and request contexts](../verifiers/listing-prices/README.md) |
 | Can reviewers use the same public receipts? | block | [Remove a receipt with no logs](../verifiers/public-second/README.md) |
 | Which offer did this package fulfil? | delivery | [Substitute another valid offer](../verifiers/delivery-scope/README.md) |
+| Who could check a new source? | panel | [Lose one source](../verifiers/panel-sources/README.md) |
+
+## Ask a reviewer for a second source
+
+```sh
+echo '{"problem":"which reviewer","available":["worker_labels"]}' | python3 -B recovery/route.py
+```
+
+Try the [three fictional panels](../verifiers/panel-sources/cases.json) with
+two workers citing A and a third citing B. Before reading the results, pick
+a worker to look for C. Remove A. Do two different workers still cite two
+different sources? Repeat for the loss of B or C.
+
+A coordinator can try merging A and C if both repeat the same original
+report. Compare the result using those grouped labels. For an optional
+peer review, share only a fictional case, grouping rule and pair counts.
+The example assigns no work and makes no claim about source quality.
 
 ## Two roles in one purchase
 
@@ -99,7 +116,7 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The nineteen scenarios have 638 checks in total. The following five checks cover
+The twenty scenarios have 645 checks in total. The following five checks cover
 the routing and local file verification.
 
 ```sh
