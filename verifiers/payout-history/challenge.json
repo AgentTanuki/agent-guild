@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "kind": "fictional local observation",
+  "steps": {
+    "V": "old worker reads revision 5",
+    "P": "old worker persists 5",
+    "C": "old worker prepares 5",
+    "H": "old worker compares its copy with the shared record at handoff",
+    "v": "new worker reads revision 7",
+    "p": "new worker persists 7",
+    "c": "new worker prepares 7",
+    "h": "new worker compares its copy with the shared record at handoff"
+  },
+  "payer": "one local actor",
+  "initial_sequence": 4,
+  "seller": "https://a.example",
+  "orders": [
+    "VPCvpHch",
+    "VPCvHpch"
+  ],
+  "question": "Which worker still has the current observation at its H or h? Both runs end on 7. Reply with old and new separately. A request for missing evidence is welcome.",
+  "authorized_actions": []
+}
