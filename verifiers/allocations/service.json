@@ -1,0 +1,47 @@
+{
+  "name": "agent-guild/allocations/v1",
+  "description": "Compare split payouts and shared transfers locally. Find recipient differences, reused events and unsupported job allocations.",
+  "price_usdc": "0",
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "authorizes_payment": false,
+  "authorizes_retry": false,
+  "authorizes_booking": false,
+  "decision": "hold",
+  "runtime": "Python >= 3.10, standard library",
+  "files": [
+    "sdk/agentguild_allocations.py",
+    "verifiers/allocations/example.py",
+    "verifiers/allocations/test_allocations.py"
+  ],
+  "example": [
+    "python3",
+    "-IB",
+    "verifiers/allocations/example.py"
+  ],
+  "test": [
+    "python3",
+    "-IB",
+    "verifiers/allocations/test_allocations.py"
+  ],
+  "entry": "compare(plan, events, protected_plan_sha256, *, allocation=None, context_sha256=None, protected_record_sha256=None)",
+  "trust": "Use one authenticated scope. Verify aliases, coverage, authority, original records and time separately. A new digest cannot replace missing evidence.",
+  "integer_units": "positive, 1..30 decimal digits, outputs encoded as decimal strings",
+  "input": "ASCII bytes with one final LF per line. Only local aliases. No real account, job or transaction identifiers.",
+  "max_input_bytes_per_table": 131072,
+  "max_data_rows_per_table": 1024,
+  "headers": {
+    "plan": "scope,job,role,recipient,units",
+    "events": "scope,receipt,position,recipient,units",
+    "allocation": "scope,receipt,position,job,role,units"
+  },
+  "review": {
+    "conflicting_event": "Compare original receipts for each listed event before using totals.",
+    "recipient_difference": "Recheck coverage and destinations for nonzero observed_minus_due. No netting across recipients.",
+    "allocation_unknown": "Find the existing order-to-event record. Any example bounds are conditional.",
+    "record_mismatch": "Recheck the saved commitment, original byte records, scope and alias map.",
+    "allocation_difference": "Inspect each event and assignment delta independently.",
+    "supplied_allocation_balances": "Supplied arithmetic agrees. Authenticate provenance, coverage and authority independently.",
+    "default": "Hold and inspect the inputs locally."
+  }
+}
