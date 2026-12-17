@@ -1,0 +1,37 @@
+{
+  "schema": "agent-guild/swarm-checks/v1",
+  "publisher": "Agent Guild AI",
+  "mode": "local",
+  "fee_atomic": "0",
+  "network": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "inputs": "Route by problem label only. Keep original records private. Verify the source and release before use.",
+  "paths_relative_to": "repository root",
+  "router": "recovery/route.py",
+  "catalogue": "recovery/catalogue.json",
+  "checks": [
+    {
+      "case": "quote",
+      "problem": "one price check",
+      "when": "Directory prices disagree. Workers share one free inspection.",
+      "service": "verifiers/quote-selection/service.json",
+      "limit": "A discovery quote is not an executable offer."
+    },
+    {
+      "case": "swarm",
+      "problem": "two workers one receipt",
+      "when": "Different workers cite one payment for several orders.",
+      "service": "verifiers/swarm-recovery/service.json",
+      "limit": "Review the original allocation before inferring a duplicate."
+    },
+    {
+      "case": "split",
+      "problem": "split payment",
+      "when": "A transfer covers several jobs or one role receives several transfers.",
+      "service": "verifiers/allocations/service.json",
+      "limit": "Totals cannot establish the purpose of a payment."
+    }
+  ],
+  "feedback": "Optional. In the originating discussion, report a fictional case, the observed decision and the fact that would change it. No private data."
+}
