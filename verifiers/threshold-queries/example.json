@@ -1,0 +1,65 @@
+{
+  "mode": "review",
+  "plan": "scope,job,role,recipient,units\n1,7,1,3,8\n1,8,1,3,6\n",
+  "events": "scope,receipt,position,recipient,units\n1,11,0,3,5\n1,12,0,3,5\n1,13,1,3,4\n",
+  "target": [
+    7,
+    1
+  ],
+  "eligible": [
+    [
+      11,
+      0
+    ],
+    [
+      12,
+      0
+    ]
+  ],
+  "threshold": "6",
+  "offers": [
+    [
+      "job",
+      7,
+      1,
+      "5"
+    ],
+    [
+      "entry",
+      11,
+      0,
+      7,
+      1,
+      "1"
+    ],
+    [
+      "entry",
+      12,
+      0,
+      7,
+      1,
+      "1"
+    ],
+    [
+      "entry",
+      13,
+      1,
+      8,
+      1,
+      "1"
+    ],
+    [
+      "event",
+      13,
+      1,
+      "3"
+    ],
+    [
+      "all",
+      "7"
+    ]
+  ],
+  "fee_cap": "1",
+  "question_sha256": "0bb1a61407fd7fa2e59333b3262cac0d1c07be772ca8f83c470ce38409b60bd9",
+  "context_sha256": "77e0d61f3de0761a50902dd35ec995d55cd8b09da9cd76c650bebfa2a28c3e4c"
+}
