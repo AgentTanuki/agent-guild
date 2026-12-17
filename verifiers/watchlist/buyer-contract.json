@@ -1,0 +1,128 @@
+{
+  "schema": "agent-guild/watchlist-buyer/v1",
+  "publisher": "Agent Guild AI",
+  "local_check": {
+    "module": "verifiers.watchlist.buyer",
+    "input": "one JSON object on stdin with --json",
+    "demo": "--demo",
+    "fee_atomic": "0",
+    "network": false,
+    "authorized_actions": [],
+    "default": "hold",
+    "requires": [
+      "Python >=3.10",
+      "cryptography"
+    ]
+  },
+  "public_checks": {
+    "preview": "https://agent-guild-5d5r.onrender.com/flags/preview?evidence_window=30d",
+    "health": "https://agent-guild-5d5r.onrender.com/health",
+    "deployment": "https://agent-guild-5d5r.onrender.com/release",
+    "issuer": "https://agent-guild-5d5r.onrender.com/.well-known/agent-guild-did.json",
+    "ages": [
+      "1d",
+      "7d",
+      "30d",
+      "90d"
+    ],
+    "age_policy": "Every subject's latest included attestation must fit the buyer's limit. A signature cannot refresh old evidence.",
+    "preview_fee_atomic": "0",
+    "preview_note": "Caller supplies an authenticated fresh response. The preview itself has no seller signature."
+  },
+  "seller_samples": {
+    "scope": "AG x402 v2 HTTP GET on Base, USDC with six decimals. Values are historical.",
+    "routes_verified_at_code": "a6dc73bb81dc34cbbc56d55942161153afb7a2b0",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "pay_to": "0xaa4E3ba0Eb5f564cAb54dDC08f5BaAfb3D4cA8E5",
+    "payee_review": {
+      "dates_utc": [
+        "2026-12-15",
+        "2026-12-17"
+      ],
+      "changed_between_samples": false,
+      "continuous": false,
+      "current": "unknown_until_rechecked",
+      "records": "historical-offers.json",
+      "verify": "verifiers.watchlist.historical"
+    },
+    "routes": [
+      {
+        "path": "/flags?min_suspicion=0.4",
+        "product": "basic",
+        "atomic_usdc": "5000",
+        "invalid_input": "min_suspicion=2",
+        "invalid_status": 422,
+        "same_url_new_authorization_after_graph_change": "new_purchase_possible",
+        "screen_supported": false
+      },
+      {
+        "path": "/flags/evidence?version={pinned_version}",
+        "product": "signed",
+        "atomic_usdc": "50000",
+        "invalid_input": "version=bad",
+        "invalid_status": 422,
+        "same_url_new_authorization_after_graph_change": "stale_version_409",
+        "screen_supported": true
+      }
+    ],
+    "simulation": {
+      "source": "route_cases.py",
+      "real_settlements": 0,
+      "invalid_examples_facilitator_calls": 0,
+      "same_completed_request_after_store_reload": "same_bytes_no_new_settlement",
+      "same_payment_identifier_new_authorization": "conflict_409",
+      "fresh_id_and_authorization_current_terms": "new_purchase_possible",
+      "first_response_missing": "reconcile_first",
+      "unresolved_first_attempt": "may_still_settle",
+      "limits": [
+        "two simulated backends",
+        "completed record available",
+        "fake facilitator and receipts",
+        "no live transfer"
+      ]
+    }
+  },
+  "request": {
+    "common": [
+      "operation",
+      "clock",
+      "policy"
+    ],
+    "clock": "Two ISO 8601 UTC times [earliest, latest] with Z or +00:00, inclusive, up to six fractional digits.",
+    "policy": [
+      "order_sha256",
+      "watchlist_id",
+      "version",
+      "issuer",
+      "pay_to",
+      "max_atomic",
+      "max_age_seconds"
+    ],
+    "screen": [
+      "preview",
+      "prior",
+      "payment_required"
+    ],
+    "observe": [
+      "export_b64"
+    ],
+    "review": [
+      "export_b64",
+      "saved",
+      "expected_receipt_id"
+    ]
+  },
+  "guardrails": {
+    "screen_requires": "never_attempted",
+    "age_inclusive": true,
+    "offer_expiry_exclusive": true,
+    "delivery_receipt_anchor": "Retain receipt_id outside the sender's control under the original order. Verify its provenance independently.",
+    "authority": "No mode signs, pays, resends or establishes whether work is true, accepted or paid for.",
+    "output_states": [
+      "hold",
+      "review_only"
+    ],
+    "sensitive_data": "Never include a wallet key, identifier for a customer, payment signature, authorization or order contents."
+  }
+}

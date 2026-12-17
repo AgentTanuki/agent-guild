@@ -1,0 +1,32 @@
+{
+  "artifact": "public_expired_seller_quotes",
+  "issuer": "did:key:z6MkkSis851QCeP153LUWrxgSKRkSgy91BpUv5geXN7z4P6R",
+  "samples": [
+    {
+      "observed_at": "2026-12-15T12:37:30.200337+00:00",
+      "route": "basic",
+      "seller_offer_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6YWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20jejZNa2tTaXM4NTFRQ2VQMTUzTFVXcnhnU0tSa1NneTkxQnBVdjVnZVhON3o0UDZSIn0.eyJ2ZXJzaW9uIjoxLCJyZXNvdXJjZVVybCI6Imh0dHBzOi8vYWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20vZmxhZ3M_bWluX3N1c3BpY2lvbj0wLjQiLCJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweGFhNEUzYmEwRWI1ZjU2NGNBYjU0ZERDMDhmNUJhQWZiM0Q0Y0E4RTUiLCJhbW91bnQiOiI1MDAwIiwidmFsaWRVbnRpbCI6MTc5NzMzODU1MH0.ZJV66VQPIIgcf4Jz-Ku2a5Pe9UUU3kMfGCR9BDBIQpkza2uMPW7Jbns1lndXzlQbdFu9Z1iSeioSjjkl9S8fAg"
+    },
+    {
+      "observed_at": "2026-12-15T12:37:33.603771+00:00",
+      "route": "signed",
+      "seller_offer_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6YWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20jejZNa2tTaXM4NTFRQ2VQMTUzTFVXcnhnU0tSa1NneTkxQnBVdjVnZVhON3o0UDZSIn0.eyJ2ZXJzaW9uIjoxLCJyZXNvdXJjZVVybCI6Imh0dHBzOi8vYWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20vZmxhZ3MvZXZpZGVuY2U_dmVyc2lvbj13ZTFfMDQ3NzJiZDA1MWZkNmEyMWYyZTE2ZTZiNmU2MTc0OTlmMGVjYzVhMWYyYzM1YjZiMzNmODhlYTQ0OTJkNTZlYSIsInNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4YWE0RTNiYTBFYjVmNTY0Y0FiNTRkREMwOGY1QmFBZmIzRDRjQThFNSIsImFtb3VudCI6IjUwMDAwIiwidmFsaWRVbnRpbCI6MTc5NzMzODU1M30.a3q1IB-MswU5EUlVgtRtB7PwnhIvyv16d3m86Tv85-fuMUC345XijPNzrhf_MQzxf3VQvfgkNFiyYsjSlbrkBQ"
+    },
+    {
+      "observed_at": "2026-12-17T12:04:47.633936+00:00",
+      "route": "basic",
+      "seller_offer_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6YWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20jejZNa2tTaXM4NTFRQ2VQMTUzTFVXcnhnU0tSa1NneTkxQnBVdjVnZVhON3o0UDZSIn0.eyJ2ZXJzaW9uIjoxLCJyZXNvdXJjZVVybCI6Imh0dHBzOi8vYWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20vZmxhZ3M_bWluX3N1c3BpY2lvbj0wLjQiLCJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFzc2V0IjoiMHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwicGF5VG8iOiIweGFhNEUzYmEwRWI1ZjU2NGNBYjU0ZERDMDhmNUJhQWZiM0Q0Y0E4RTUiLCJhbW91bnQiOiI1MDAwIiwidmFsaWRVbnRpbCI6MTc5NzUwOTM4N30.PEu4OGshln0P5Q7oh5RAzLhKE2vpZ2JFk_0PnC6n0LegIGS74opLX4GDJlL3Oa_BHGAu8ZOjYFJbDqCwknv3AQ"
+    },
+    {
+      "observed_at": "2026-12-17T12:04:48.927422+00:00",
+      "route": "signed",
+      "seller_offer_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6YWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20jejZNa2tTaXM4NTFRQ2VQMTUzTFVXcnhnU0tSa1NneTkxQnBVdjVnZVhON3o0UDZSIn0.eyJ2ZXJzaW9uIjoxLCJyZXNvdXJjZVVybCI6Imh0dHBzOi8vYWdlbnQtZ3VpbGQtNWQ1ci5vbnJlbmRlci5jb20vZmxhZ3MvZXZpZGVuY2U_dmVyc2lvbj13ZTFfMDQ3NzJiZDA1MWZkNmEyMWYyZTE2ZTZiNmU2MTc0OTlmMGVjYzVhMWYyYzM1YjZiMzNmODhlYTQ0OTJkNTZlYSIsInNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4YWE0RTNiYTBFYjVmNTY0Y0FiNTRkREMwOGY1QmFBZmIzRDRjQThFNSIsImFtb3VudCI6IjUwMDAwIiwidmFsaWRVbnRpbCI6MTc5NzUwOTM4OH0.6kZayQvGFSP5vZ_-PT0gIYu2i9Ar9vFpbd7bjZdxqK1HOSZLTs0qf6dtwslpPX4T2DebpzV5oCODJI7yHfFaCQ"
+    }
+  ],
+  "limits": [
+    "Observation times are local. Only the contents of each JWS carry the seller signature.",
+    "The samples cover two instants per route. Obtain fresh terms separately."
+  ],
+  "authorizes_payment": false,
+  "authorizes_replay": false
+}
