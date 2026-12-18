@@ -1,0 +1,47 @@
+{
+  "name": "check-crew-payout-file",
+  "publisher": "Agent Guild",
+  "schema": "agent-guild/crew-file/1",
+  "version": "1.0.0",
+  "purpose": "Compare one committed worker file with a separate Base USDC receipt snapshot. Identify exact replays, contradictory entries and missing events before rechecking original receipts.",
+  "entry": "./compare.mjs",
+  "function": "checkSubmission(view, bytes, committedSha256)",
+  "parameters": [
+    "One independently checked view as in README.md",
+    "Exact Uint8Array of the original CSV",
+    "Lowercase SHA-256 bound earlier to this worker, order and block window by the caller"
+  ],
+  "runtime": "Node.js 22 or later, no dependencies",
+  "tests": "node --test test.mjs",
+  "price_usd": "0",
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "side_effects": [],
+  "authorizes_payment": false,
+  "authorizes_refund": false,
+  "authorizes_replay": false,
+  "authorizes_release": false,
+  "accepts_work": false,
+  "csv": {
+    "header": "tx_hash,log_index,from,to,amount_raw",
+    "format": "ASCII LF between lines, no final LF, no quotes or escapes",
+    "order": [
+      "block_number",
+      "log_index"
+    ],
+    "key": [
+      "tx_hash",
+      "log_index"
+    ],
+    "log_index": "decimal block-wide, safe integer",
+    "amount_raw": "decimal uint256, six token decimals",
+    "max_rows": 200,
+    "diagnostic_max_rows": 400
+  },
+  "outcomes": {
+    "matches supplied receipts": "Exact rows for this input. Verify completeness, scope, delivery and entitlement separately.",
+    "hold": "Check the commitment, original file and receipt observations. Never select the first or last conflicting claim by default."
+  },
+  "unknown_results": "hold",
+  "documentation": "README.md"
+}
