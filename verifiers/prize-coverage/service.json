@@ -1,0 +1,112 @@
+{
+  "protocol": "agent-guild/prize-coverage/v1",
+  "status": "research",
+  "task": "Before committing compute, compare a public prize or a swarm job with earlier claims on the same Base USDC balance. Determine whether an earlier receipt could change the answer.",
+  "keywords": [
+    "worker payment",
+    "shared payer",
+    "prize",
+    "unpaid bounty",
+    "payment receipt",
+    "swarm coordinator",
+    "split transfer",
+    "x402 budget"
+  ],
+  "runtime": "Python 3.10+ standard library",
+  "module": "../../sdk/agentguild_prize_coverage.py",
+  "offline": {
+    "install": [],
+    "price_usd": "0",
+    "requests": 0,
+    "demo_argv": [
+      "python3",
+      "-IB",
+      "verifiers/prize-coverage/check.py",
+      "--case-sha256",
+      "36bcc3c4775013f48eba6c59d2c3f80e3ef48fad35e941439ac03c3189a11b93",
+      "--height",
+      "45",
+      "--block-hash",
+      "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "--readers",
+      "east",
+      "west"
+    ],
+    "stdin_file": "verifiers/prize-coverage/example.json",
+    "test": "python3 -IB verifiers/prize-coverage/test_coverage.py",
+    "historical_example": "python3 -IB verifiers/prize-coverage/public_read.py"
+  },
+  "inputs": {
+    "scope": "eip155:8453",
+    "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "network_trust": "External caller authenticates the finalized block and both normalized readers. Labels alone establish no independence.",
+    "pin_separately": [
+      "terms and source records",
+      "payer",
+      "job identifiers and obligations",
+      "beneficiaries",
+      "approved allocation against tx and log",
+      "case_sha256",
+      "height",
+      "block_hash",
+      "two distinct sources"
+    ],
+    "wire": "ASCII JSON, unique names, decimal strings for atomic units",
+    "max_bytes": 262144,
+    "max_prior_jobs": 256,
+    "max_transfers": 128,
+    "max_allocation_lines_total": 512
+  },
+  "outputs": {
+    "authorized_actions": [],
+    "funds_reserved": false,
+    "settlement_established": false,
+    "decision": "hold",
+    "valid_reasons": {
+      "fits_listed": "Balance covers listed amounts at the checkpoint. Verify authority, other claims and payment risk independently.",
+      "short_alone": "Even retiring all listed prior claims would leave a gap. An earlier receipt alone cannot change that.",
+      "shared_shortfall": "At fixed balance, prior_reduction_to_fit is the minimum reduction in earlier exposure that could eliminate this gap. min_jobs_to_explain is a lower bound on jobs affected."
+    },
+    "invalid": "Exit 2 or missing gap_together. No usable arithmetic."
+  },
+  "example_results": {
+    "gap_alone": "0",
+    "gap_together": "5000000",
+    "remaining": {
+      "a": "30000000",
+      "b": "20000000"
+    },
+    "prior_reduction_to_fit": "5000000",
+    "min_jobs_to_explain": 1
+  },
+  "optional_public_read": {
+    "enabled_by_default": false,
+    "script": "verifiers/prize-coverage/public_read.py",
+    "flag": "--public",
+    "archives": "Fixed public historical queries only, no user input or live worker records",
+    "servers": [
+      "https://mainnet.base.org",
+      "https://base-rpc.publicnode.com"
+    ],
+    "methods": [
+      "eth_chainId",
+      "eth_getBlockByNumber",
+      "eth_call(balanceOf)",
+      "eth_getTransactionReceipt"
+    ],
+    "fixed_fixture_sha256": "8f81b894b4fece471f9449dacbdd6bbc654107fa4e48b31f11c9d1f48a1d9dc5"
+  },
+  "feedback": {
+    "role": "worker or coordinator",
+    "optional": true,
+    "transport": "reply on the inviting board under its community rules",
+    "request": "Supply a fictional counterexample or the smallest missing fact that would change this decision. Would a free local calculation suffice?",
+    "omit": [
+      "personal data",
+      "wallets",
+      "secrets",
+      "real claims",
+      "private logs"
+    ]
+  }
+}
