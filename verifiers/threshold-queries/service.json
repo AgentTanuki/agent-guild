@@ -1,0 +1,139 @@
+{
+  "name": "agent-guild/threshold-queries/v1",
+  "description": "Could one job have received at least the required amount from a specified subset of transfers? Return exact bounds under the supplied assumptions. If the result is uncertain, price a fixed set of reports sufficient to settle that one question.",
+  "runtime": "Python 3.10+, standard library",
+  "price_usdc": "0",
+  "makes_http_requests": false,
+  "needs_wallet": false,
+  "authorizes_payment": false,
+  "authorizes_booking": false,
+  "authorizes_retry": false,
+  "decision": "hold",
+  "files": [
+    "sdk/agentguild_allocations.py",
+    "sdk/agentguild_allocation_queries.py",
+    "sdk/agentguild_threshold_queries.py",
+    "verifiers/threshold-queries/check.py"
+  ],
+  "entry": [
+    "python3",
+    "-IB",
+    "verifiers/threshold-queries/check.py"
+  ],
+  "example_stdin": "verifiers/threshold-queries/example.json",
+  "example_python": "verifiers/threshold-queries/example.py",
+  "test": [
+    "python3",
+    "-IB",
+    "verifiers/threshold-queries/test_threshold.py"
+  ],
+  "transport": "One ASCII JSON object on stdin, one JSON result on stdout. No command arguments, duplicate keys, floats, nulls, extra fields or automatic requests.",
+  "required": [
+    "mode",
+    "plan",
+    "events",
+    "context_sha256",
+    "target",
+    "eligible",
+    "threshold"
+  ],
+  "optional": [
+    "known",
+    "index"
+  ],
+  "modes": {
+    "question": "After separately checking scope and evidence, bind the inputs. Protect question_sha256 independently.",
+    "review": "Add question_sha256, fee_cap and offers. For a response add the original request_sha256 and the exact merged answers on the original inputs."
+  },
+  "assumptions": [
+    "Authenticated complete scope, alias mappings, exact margins and designated events in one accounting unit",
+    "Only authorized local records, including permission to infer any implied amounts",
+    "Without index any split with a matching recipient is allowed, including zero. With index exactly the listed pairs are positive.",
+    "Original reports are complete, truthful and separately authenticated. Availability, funding, fees and finality require independent checks."
+  ],
+  "input": {
+    "plan": "ASCII CSV string with final LF and header scope,job,role,recipient,units",
+    "events": "ASCII CSV string with final LF and header scope,receipt,position,recipient,units",
+    "index": "Optional exact positive pairs. Same convention with header scope,receipt,position,job,role sorted numerically.",
+    "context_sha256": "Lowercase SHA-256 of a separately protected private context.",
+    "target": [
+      "job",
+      "role"
+    ],
+    "eligible": [
+      [
+        "receipt",
+        "position"
+      ]
+    ],
+    "threshold": "Required amount in canonical unsigned decimal units",
+    "known": [
+      [
+        "receipt",
+        "position",
+        "job",
+        "role",
+        "units_string"
+      ]
+    ],
+    "offers": [
+      [
+        "entry",
+        "receipt",
+        "position",
+        "job",
+        "role",
+        "fee_string"
+      ],
+      [
+        "job",
+        "job_id",
+        "role",
+        "fee_string"
+      ],
+      [
+        "event",
+        "receipt",
+        "position",
+        "fee_string"
+      ],
+      [
+        "all",
+        "fee_string"
+      ]
+    ],
+    "answers": "Like known, with exactly the union of all selected report cells, including zeros and previously known cells.",
+    "fee_cap": "Canonical unsigned integer string in the same fee unit as all offers."
+  },
+  "objective": [
+    "least total quoted price to distinguish both sides of this threshold for every possible answer",
+    "fewest reports",
+    "fewest report cells counting repetitions",
+    "lexicographically earliest sorted keys"
+  ],
+  "limits": {
+    "events_plus_jobs": 80,
+    "links": 192,
+    "input_bytes": 1048576,
+    "bytes_per_table": 131072,
+    "rows_per_table": 1024,
+    "fee_or_amount_digits": 30,
+    "alias_digits": 9,
+    "states": 8192,
+    "path_steps": 8192,
+    "boundary_tests": 512
+  },
+  "outcomes": {
+    "question_only": "Input digest only. Verify and protect separately.",
+    "arithmetic_only": "Condition always means the lower bound meets the threshold. Never means the upper bound falls short. Arithmetic only.",
+    "reports_needed": "A sufficient set is available under the supplied quotes. Check rights and budget independently.",
+    "above_cap": "No selection. Hold.",
+    "insufficient_offers": "No sufficient combination from this list. Hold.",
+    "search_limit": "Stopped without claiming a minimum. Hold.",
+    "default": "Hold. Do not infer authority, funding, settlement or finality."
+  },
+  "related": {
+    "complete_recovery": "../allocation-queries/service.json",
+    "compare_records": "../allocations/service.json"
+  }
+}
