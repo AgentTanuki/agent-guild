@@ -1,0 +1,106 @@
+{
+  "format": "agent-guild/order-reference/1",
+  "implementation": "../../sdk/agentguild_order.py",
+  "dependency": "../../sdk/agentguild_handoff.py",
+  "hosted_by_agent_guild": false,
+  "example": "timeout.json",
+  "requires": [
+    "trusted_router",
+    "authorized_principal",
+    "persist_before_signing",
+    "one_authoritative_local_sqlite_journal"
+  ],
+  "before_payment": {
+    "operation": "reserve",
+    "recover_read_only": "find",
+    "pin": "pin",
+    "card": [
+      "format",
+      "issuer",
+      "order_reference",
+      "binding"
+    ],
+    "authorizes_purchase": false
+  },
+  "status": {
+    "route": "/order-status",
+    "method": "POST",
+    "fee_atomic": 0,
+    "transport": "authenticated seller only",
+    "content_type": "application/json",
+    "content_length_required": true,
+    "max_request_bytes": 256,
+    "max_response_bytes": 1024,
+    "request": [
+      "order_reference",
+      "challenge"
+    ],
+    "success": [
+      "format",
+      "issuer",
+      "order_reference",
+      "binding",
+      "challenge",
+      "phase",
+      "revision",
+      "result_sha256"
+    ],
+    "checks": [
+      "expected_issuer",
+      "unchanged_order_reference",
+      "pinned_binding",
+      "new_challenge",
+      "monotone_revision",
+      "unchanged_stored_digest"
+    ],
+    "redirects": false,
+    "payment_headers": false,
+    "automatic_payment": false,
+    "non_200": "unknown",
+    "on_missing": "hold",
+    "authorizes_resubmission": false
+  },
+  "revisions": [
+    "reserved",
+    "claim_outcome_unknown",
+    "authorization_recorded",
+    "admitted",
+    "work_outcome_unknown",
+    "result_stored"
+  ],
+  "review": [
+    "file_agreement",
+    "inclusion",
+    "order_entitlement"
+  ],
+  "authorized_actions": [],
+  "tests": {
+    "commands": [
+      [
+        "python3",
+        "-IB",
+        "test_order.py"
+      ],
+      [
+        "python3",
+        "-IB",
+        "demo.py"
+      ],
+      [
+        "python3",
+        "-IB",
+        "process_check.py"
+      ],
+      [
+        "node",
+        "check_fixture.mjs"
+      ]
+    ],
+    "example_workers": 8,
+    "expected_distinct_references": 1,
+    "expected_local_claims": 1,
+    "expected_work_claims": 1,
+    "signatures_created": 0,
+    "payments_sent": 0
+  }
+}

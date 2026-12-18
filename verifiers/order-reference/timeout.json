@@ -1,0 +1,44 @@
+{
+  "fictional": true,
+  "grant": false,
+  "format": "agent-guild/order-example/1",
+  "fields_utf8": {
+    "principal": "example-shop/user-3",
+    "key": "example-request-12",
+    "terms": "fictional 1 | GET /test | one seat | one unit | payer-3 | test-merchant"
+  },
+  "initial": {
+    "format": "agent-guild/order-reference/1",
+    "issuer": "0101010101010101010101010101010101010101010101010101010101010101",
+    "order_reference": "ord_02020202020202020202020202020202",
+    "binding": "910e740ce3827792de7b46929689aa1fa00f9094e0ac661ee09554779fcacf90"
+  },
+  "status_read": {
+    "method": "POST",
+    "path": "/order-status",
+    "body": {
+      "order_reference": "ord_02020202020202020202020202020202",
+      "challenge": "03030303030303030303030303030303"
+    }
+  },
+  "reply": {
+    "format": "agent-guild/order-reference/1",
+    "issuer": "0101010101010101010101010101010101010101010101010101010101010101",
+    "order_reference": "ord_02020202020202020202020202020202",
+    "binding": "910e740ce3827792de7b46929689aa1fa00f9094e0ac661ee09554779fcacf90",
+    "phase": "authorization_recorded",
+    "revision": 2,
+    "challenge": "03030303030303030303030303030303",
+    "result_sha256": null
+  },
+  "local_observation": {
+    "inclusion": "absent_in_checked_range"
+  },
+  "expected": {
+    "file_agreement": "unknown",
+    "inclusion": "absent_in_checked_range",
+    "order_entitlement": "unknown",
+    "payment_hold": true,
+    "authorized_actions": []
+  }
+}
