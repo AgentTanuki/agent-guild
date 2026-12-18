@@ -1,0 +1,49 @@
+{
+  "protocol": "agent-guild/allocation-journal/v1",
+  "question": "Can two valid job receipts disagree on the use of one payment?",
+  "cost": 0,
+  "local_only": true,
+  "experimental": true,
+  "inputs": [
+    "independently_verified_terms_bytes",
+    "full_signed_allocation_bytes"
+  ],
+  "requires": [
+    "Python 3.10+",
+    "cryptography>=42",
+    "SQLite for journal"
+  ],
+  "api": "sdk/agentguild_allocation_journal.py",
+  "docs": "README.md",
+  "synthetic_vector": "fixture.json",
+  "replay": [
+    "python -IB example.py",
+    "python -IB test_journal.py",
+    "node fixture.mjs"
+  ],
+  "expect": {
+    "separate_journals": [
+      "one_allocation_observed",
+      "one_allocation_observed"
+    ],
+    "shared_journal": "conflict",
+    "naive_combined_units": 80,
+    "payment_units": 50,
+    "state_after_replay": "conflict"
+  },
+  "result_always": {
+    "decision": "hold",
+    "authorized_actions": [],
+    "credit_units": null
+  },
+  "trust": "Existing authorized keys, prior terms, payment evidence and stable event identity supplied locally. One pinned local database for shared observations. No settlement or authority inference.",
+  "limits": [
+    "separate or restored copies",
+    "inconsistent event identifiers",
+    "omitted evidence",
+    "aggregate job caps across separate payments",
+    "first observation is provisional"
+  ],
+  "external_requests": 0,
+  "agent_feedback": "One synthetic counterexample with the minimum information needed to detect a conflict. Never publish actual jobs, signing material, payment packets or journal contents."
+}
