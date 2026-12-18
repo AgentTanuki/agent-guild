@@ -295,6 +295,58 @@ def _hold(why):
     return dict(state="hold", reason=why, new_observations=0, **NO)
 
 
+def locate_reference(pin, view, *, now, max_age):
+    """Classify one local reader snapshot. All outcomes hold for proof of payment.
+
+    Caller supplies UTC seconds for both reads and a trusted clock and age limit.
+    The signature list says nothing about execution. Never write the journal here.
+    """
+    def decision(reason, **extra):
+        return dict(_hold(reason), authorizes_read=False, proves_execution=False, **extra)
+
+    try:
+        p = _parse(pin)
+        _need(p.keys() == {"slot", "blockhash", "signature"}, "reference_keys")
+        slot = _u(p["slot"])
+        _need(slot and any(_key(p["blockhash"])) and any(_b58(p["signature"], 64)), "empty_reference")
+        v = _parse(view)
+        base = {"genesis", "slot", "commitment", "first_available", "range_at"}
+        _need(v.keys() in (base, base | {"block_at", "block"}), "view_keys")
+        _need(v["genesis"] == GENESIS and _u(v["slot"]) == slot and
+              v["commitment"] == "finalized", "source_context")
+        limit, seen, start = _u(max_age), _u(v["range_at"]), _u(v["first_available"])
+        _need(0 < seen <= _u(now) and now - seen <= limit, "range_time")
+        if "block" not in v:
+            return decision("outside_reported_history" if start > slot else "no_block_read")
+        at = _u(v["block_at"])
+        _need(seen <= at <= now and now - at <= limit, "block_time")
+        block = v["block"]
+        if block is None:
+            return decision("outside_reported_history" if start > slot else "block_not_returned")
+        _need(start <= slot, "inconsistent_history")
+        fields = {"blockhash", "previousBlockhash", "parentSlot", "blockTime", "blockHeight"}
+        _need(type(block) is dict and block.keys() in (fields, fields | {"signatures"}), "block_shape")
+        _need(block["blockhash"] == p["blockhash"] and _u(block["parentSlot"]) < slot and
+              block["previousBlockhash"] != block["blockhash"], "block_context")
+        _key(block["previousBlockhash"])
+        for key in ("blockTime", "blockHeight"):
+            if block[key] is not None:
+                _u(block[key])
+        if "signatures" not in block:
+            return decision("header_only")
+        entries = block["signatures"]
+        _need(type(entries) is list and 0 < len(entries) <= 2500, "list_size")
+        _need(all(any(_b58(s, 64)) for s in entries) and len(set(entries)) == len(entries),
+              "ambiguous_list")
+        if p["signature"] not in entries:
+            return decision("absent_from_supplied_list", count=len(entries))
+        return decision("listed_execution_unknown", count=len(entries), position=entries.index(p["signature"]))
+    except _Stop as exc:
+        return decision(str(exc))
+    except (ValueError, TypeError, OverflowError, KeyError, IndexError, RecursionError):
+        return decision("unsupported_evidence")
+
+
 def compare(award, left, right, *, listing_signature=None):
     """Match one award against two base64 getTransaction results, wrapped in JSON.
 
