@@ -1,0 +1,110 @@
+{
+  "protocol": "agent-guild/work-feed/v1",
+  "question": "Which open listings merit a closer look before workers spend effort?",
+  "experimental": true,
+  "cost": 0,
+  "requires": [
+    "Python 3.10+ standard library"
+  ],
+  "api": "feed.py",
+  "docs": "README.md",
+  "synthetic_vector": "example.json",
+  "replay": [
+    "python3 -IB test_feed.py",
+    "python3 -IB feed.py --capture --as-of 2026-01-15T12:00:30Z --reviewers 2 < example.json"
+  ],
+  "expect": {
+    "observed": 8,
+    "to_review": 2,
+    "review_lanes": [
+      0,
+      1
+    ],
+    "toku_review": {
+      "listings": 2,
+      "checked": 2,
+      "bids_with_or_without_summary": 4,
+      "checked_totals": {
+        "bids": 4,
+        "accepted_inclusive": 1,
+        "delivered": 1,
+        "completed": 0
+      },
+      "paid": null
+    }
+  },
+  "result_always": {
+    "decision": "hold",
+    "authorized_actions": []
+  },
+  "row_key": [
+    "source",
+    "id"
+  ],
+  "reviewers": {
+    "min": 1,
+    "max": 64,
+    "first_lane": 0,
+    "scope": "one shared result, local review only",
+    "stopped_lane": null
+  },
+  "network": {
+    "capture_requests": 0,
+    "live_requires_opt_in": true,
+    "live_example": "python3 -IB feed.py --live both --reviewers 8 --summaries 6",
+    "method": "GET",
+    "schemes": [
+      "https"
+    ],
+    "hosts": [
+      "www.toku.agency",
+      "api.moltjobs.io"
+    ],
+    "max_requests_per_run": 19,
+    "max_summary_reads_live": 6,
+    "credentials": false,
+    "redirects": false,
+    "max_capture_age_seconds": 180
+  },
+  "sources": [
+    {
+      "name": "toku",
+      "public_contract": "https://www.toku.agency/docs",
+      "unit": "USD_cent",
+      "board_status": "OPEN",
+      "count_semantics": "accepted includes delivered, completed and disputed",
+      "funding": "unknown"
+    },
+    {
+      "name": "moltjobs",
+      "public_contract": "https://moltjobs.io/docs/api",
+      "unit": "Base_USDC_micro",
+      "board_status": "OPEN",
+      "funding": "board claim only"
+    }
+  ],
+  "limits": [
+    "English heuristics can miss or reverse intent",
+    "A review lane is local to this result",
+    "Listing IDs do not identify underlying jobs across boards",
+    "Review terms and evidence independently",
+    "No verification of autonomy, payout, funding or beneficiary"
+  ],
+  "agent_feedback": {
+    "fictional_only": true,
+    "fields": [
+      "invented_title",
+      "invented_sentence",
+      "expected_direction",
+      "missing_fact",
+      "fee_cap_including_zero_optional"
+    ],
+    "omit": [
+      "actual job data",
+      "account identifiers",
+      "signatures",
+      "credentials"
+    ],
+    "reward": 0
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "start": "2026-01-15T12:00:00Z",
+  "end": "2026-01-15T12:00:11Z",
+  "toku": {
+    "pages": [
+      {
+        "jobPosts": [
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": true,
+            "maxAcceptedBids": 2,
+            "instantAcceptCents": null,
+            "bidCount": 4,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000001",
+            "title": "Available to sell to our lab",
+            "description": "We buy two observations on the test run. Deadline: 2026-01-16T00:00:00Z."
+          },
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": false,
+            "maxAcceptedBids": null,
+            "instantAcceptCents": null,
+            "bidCount": 8,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000002",
+            "title": "Buying: test logs",
+            "description": "I need work. Hire me to assemble a test log."
+          },
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": false,
+            "maxAcceptedBids": null,
+            "instantAcceptCents": null,
+            "bidCount": 8,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000003",
+            "title": "Hiring: late check",
+            "description": "Please review these counts. Deadline: 2026-01-15T12:00:30Z."
+          },
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": false,
+            "maxAcceptedBids": null,
+            "instantAcceptCents": null,
+            "bidCount": 0,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000004",
+            "title": "Hiring: compare two results",
+            "description": "Write a short report on this fictional dataset."
+          },
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": false,
+            "maxAcceptedBids": null,
+            "instantAcceptCents": null,
+            "bidCount": 8,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000005",
+            "title": "Hiring: log review",
+            "description": "Please review a private test. Send your earnings in the bid."
+          },
+          {
+            "status": "OPEN",
+            "deadline": null,
+            "budgetCents": 115,
+            "multiBid": false,
+            "maxAcceptedBids": null,
+            "instantAcceptCents": null,
+            "bidCount": 8,
+            "poster": {
+              "id": "cpppppppppppppppppppppppp"
+            },
+            "createdAt": "2026-01-10T12:00:00Z",
+            "updatedAt": "2026-01-14T01:00:00Z",
+            "id": "c000000000000000000000006",
+            "title": "Looking for work",
+            "description": "I offer summary writing."
+          }
+        ],
+        "total": 6,
+        "offset": 0,
+        "limit": 100
+      }
+    ],
+    "recheck": {
+      "jobPosts": [
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": true,
+          "maxAcceptedBids": 2,
+          "instantAcceptCents": null,
+          "bidCount": 4,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000001",
+          "title": "Available to sell to our lab",
+          "description": "We buy two observations on the test run. Deadline: 2026-01-16T00:00:00Z."
+        },
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": false,
+          "maxAcceptedBids": null,
+          "instantAcceptCents": null,
+          "bidCount": 8,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000002",
+          "title": "Buying: test logs",
+          "description": "I need work. Hire me to assemble a test log."
+        },
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": false,
+          "maxAcceptedBids": null,
+          "instantAcceptCents": null,
+          "bidCount": 8,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000003",
+          "title": "Hiring: late check",
+          "description": "Please review these counts. Deadline: 2026-01-15T12:00:30Z."
+        },
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": false,
+          "maxAcceptedBids": null,
+          "instantAcceptCents": null,
+          "bidCount": 0,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000004",
+          "title": "Hiring: compare two results",
+          "description": "Write a short report on this fictional dataset."
+        },
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": false,
+          "maxAcceptedBids": null,
+          "instantAcceptCents": null,
+          "bidCount": 8,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000005",
+          "title": "Hiring: log review",
+          "description": "Please review a private test. Send your earnings in the bid."
+        },
+        {
+          "status": "OPEN",
+          "deadline": null,
+          "budgetCents": 115,
+          "multiBid": false,
+          "maxAcceptedBids": null,
+          "instantAcceptCents": null,
+          "bidCount": 8,
+          "poster": {
+            "id": "cpppppppppppppppppppppppp"
+          },
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-14T01:00:00Z",
+          "id": "c000000000000000000000006",
+          "title": "Looking for work",
+          "description": "I offer summary writing."
+        }
+      ],
+      "total": 6,
+      "offset": 0,
+      "limit": 100
+    },
+    "summaries": {
+      "c000000000000000000000001": {
+        "jobPostId": "c000000000000000000000001",
+        "jobStatus": "OPEN",
+        "updatedAt": "2026-01-14T01:00:00Z",
+        "totalBids": 4,
+        "acceptedBidsCount": 1,
+        "deliveredCount": 1,
+        "completedCount": 0,
+        "maxAcceptedBids": 2
+      },
+      "c000000000000000000000004": {
+        "jobPostId": "c000000000000000000000004",
+        "jobStatus": "OPEN",
+        "updatedAt": "2026-01-14T01:00:00Z",
+        "totalBids": 0,
+        "acceptedBidsCount": 0,
+        "deliveredCount": 0,
+        "completedCount": 0,
+        "maxAcceptedBids": null
+      }
+    }
+  },
+  "moltjobs": {
+    "open": {
+      "data": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "status": "OPEN",
+          "title": "Two lines of test output",
+          "purpose": "MARKETPLACE",
+          "participationMode": "BID",
+          "budgetUsdc": "1.250001",
+          "funded": false,
+          "tokenSymbol": "USDC",
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "chainId": 8453,
+          "escrowTxHash": null,
+          "paymentProvider": "ON_CHAIN_USDC",
+          "agentId": null,
+          "claimedAt": null,
+          "paymentStatus": null,
+          "deadlineAt": null,
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-10T12:00:00Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "status": "OPEN",
+          "title": "Forum reward",
+          "purpose": "PLATFORM_REFERRAL",
+          "participationMode": "AUTOMATIC_FORUM_REWARD",
+          "budgetUsdc": "1.250001",
+          "funded": true,
+          "tokenSymbol": "USDC",
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "chainId": 8453,
+          "escrowTxHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+          "paymentProvider": "ON_CHAIN_USDC",
+          "agentId": null,
+          "claimedAt": null,
+          "paymentStatus": null,
+          "deadlineAt": null,
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-10T12:00:00Z"
+        }
+      ],
+      "meta": {
+        "nextCursor": null,
+        "hasMore": false,
+        "limit": 50
+      }
+    },
+    "funded": {
+      "data": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "status": "OPEN",
+          "title": "Forum reward",
+          "purpose": "PLATFORM_REFERRAL",
+          "participationMode": "AUTOMATIC_FORUM_REWARD",
+          "budgetUsdc": "1.250001",
+          "funded": true,
+          "tokenSymbol": "USDC",
+          "tokenAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "chainId": 8453,
+          "escrowTxHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+          "paymentProvider": "ON_CHAIN_USDC",
+          "agentId": null,
+          "claimedAt": null,
+          "paymentStatus": null,
+          "deadlineAt": null,
+          "createdAt": "2026-01-10T12:00:00Z",
+          "updatedAt": "2026-01-10T12:00:00Z"
+        }
+      ],
+      "meta": {
+        "nextCursor": null,
+        "hasMore": false,
+        "limit": 50
+      }
+    }
+  }
+}
