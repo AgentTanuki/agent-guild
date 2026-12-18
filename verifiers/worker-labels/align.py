@@ -24,7 +24,8 @@ FLAGS = {
                      "unused_balance", "wallet_transfer"),
 }
 NEEDED = {"purchase", "terms", "authorization", "settlement", "delivered"}
-ALLOWED = NEEDED | set(FLAGS) | {"transfer"}
+SWITCHES = {"delivered", "original_retained", "seller_replay_verified"}
+ALLOWED = NEEDED | set(FLAGS) | SWITCHES | {"transfer"}
 DENIALS = ("payment_proven", "delivery_proven", "authorizes_payment", "authorizes_replay")
 EVENT_KEYS = set(DENIALS) | {"status", "network", "asset", "transaction", "block_number",
                             "block_hash", "authorization_log_index", "transfer_log_index",
@@ -93,7 +94,7 @@ class Events:
 
 def validate_attempt(row):
     check(type(row) is dict and NEEDED <= set(row) <= ALLOWED, "invalid_attempt")
-    check(type(row["delivered"]) is bool, "invalid_attempt")
+    check(all(type(row[k]) is bool for k in SWITCHES if k in row), "invalid_attempt")
     for field in REFS:
         if field in row:
             check(number(row[field], end=32), "invalid_label")
@@ -103,8 +104,8 @@ def validate_attempt(row):
     check((row["settlement"] == "confirmed") == ("transfer" in row), "ambiguous_settlement")
 
 
-def keyed(rows, expected):
-    check(type(rows) is list and 1 <= len(rows) <= 32, "batch_count")
+def keyed(rows, expected, limit):
+    check(type(rows) is list and 1 <= len(rows) <= limit, "batch_count")
     result = {}
     for row in rows:
         check(type(row) is dict and set(row) == expected, "invalid_scope")
@@ -148,34 +149,45 @@ def shared_rows(rows):
     return review
 
 
-def align(batches, trusted):
-    """batches and trusted must come from separate, independently checked local sources."""
-    incoming = keyed(batches, {"source", "attempts"})
-    books = keyed(trusted, {"source", *REFS})
+def sections(batches, trusted, *, offline=False):
+    """Validate the entire input before releasing even one remapped row."""
+    max_batches = 128 if offline else 32
+    max_attempts = 4096 if offline else 32
+    incoming = keyed(batches, {"source", "attempts"}, max_batches)
+    books = keyed(trusted, {"source", *REFS}, max_batches)
     check(set(incoming) == set(books), "missing_scope")
     counters = {k: {} for k in REFS}
     events = Events()
-    rows = []
-    for source, batch in incoming.items():
+    parts, total = [], 0
+    for slot, (source, batch) in enumerate(incoming.items(), 1):
         observations = batch["attempts"]
         check(type(observations) is list and 1 <= len(observations) <= 32, "batch_size")
-        check(len(rows) + len(observations) <= 32, "batch_size")
+        total += len(observations)
+        check(total <= max_attempts, "batch_size")
         for item in observations:
             validate_attempt(item)
         lookup = bindings_for(observations, books[source], events)
+        rows, links = [], {col: {} for col in REFS}
         for item in observations:
-            result = {"delivered": item["delivered"]}
+            result = dict(item)
             for field in REFS:
                 if field in item:
-                    key = lookup[field][str(item[field])]
+                    old = str(item[field])
                     table = counters[field]
-                    result[field] = table.setdefault(key, len(table) + 1)
-            for field in FLAGS:
-                if field in item:
-                    result[field] = item[field]
+                    links[field][old] = table.setdefault(lookup[field][old], len(table) + 1)
             if not result["delivered"] and result.get("status_fee", "unspecified") == "unspecified":
                 result["status_fee"] = "unknown"
             rows.append(result)
+        parts.append({"slot": slot, "links": links, "attempts": rows})
+    return parts
+
+
+def align(batches, trusted):
+    """Create one bounded API batch using an independent, trusted local journal."""
+    rows = []
+    for part in sections(batches, trusted):
+        for row in part["attempts"]:
+            rows.append({k: part["links"][k][str(v)] if k in REFS else v for k, v in row.items()})
     return rows
 
 
@@ -193,13 +205,18 @@ def denied():
     return {k: False for k in (*DENIALS, "authorizes_status_read", "authorizes_remote_call")}
 
 
+def document(raw, limit):
+    check(type(raw) is bytes and 1 <= len(raw) <= limit, "input_size")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
+                      parse_float=reject_number, parse_constant=reject_number)
+    check(type(data) is dict and set(data) == {"batches", "trusted"}, "invalid_document")
+    return data
+
+
 def review(raw):
     """Return a local comparison or one fixed reason. Never emit partial rows on failure."""
     try:
-        check(type(raw) is bytes and 1 <= len(raw) <= MAX_BYTES, "input_size")
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
-                          parse_float=reject_number, parse_constant=reject_number)
-        check(type(data) is dict and set(data) == {"batches", "trusted"}, "invalid_document")
+        data = document(raw, MAX_BYTES)
         rows = align(data["batches"], data["trusted"])
         return dict(status="review", payload={"attempts": rows}, conflicts=shared_rows(rows), **denied())
     except Stop as exc:

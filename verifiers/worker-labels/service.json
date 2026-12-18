@@ -1,5 +1,5 @@
 {
-  "format": "agent-guild.worker-labels.v1",
+  "format": "agent-guild.worker-labels.v1.1",
   "mode": "local_only",
   "tool": "align.py",
   "input": "one UTF-8 JSON object on standard input, assembled by the trusted coordinator",
@@ -47,5 +47,47 @@
   "authorizes_payment": false,
   "authorizes_replay": false,
   "authorizes_remote_call": false,
-  "warning": "Keep private labels, binding books and locator records local. Check the binding between each observation and its underlying event independently."
+  "warning": "Keep private labels, binding books and locator records local. Check the binding between each observation and its underlying event independently.",
+  "example_sha256": "cb396aac7cf5ecacdaa6ef6ffcb7bd5486148d7b46f7a1090964847cb1c4774b",
+  "tool_sha256": "44e30e2f724ac29230a6a7f41ddc05d9abea567897b034c40c7de99d6dc83e12",
+  "offline": {
+    "tool": "offline.py",
+    "tool_sha256": "f80e7d040fd9228b85e18d7a06be25791202032c976412663de4b79d068386bb",
+    "test": "test_offline.py",
+    "requires": [
+      "align.py",
+      "../swarm-recovery/review.py"
+    ],
+    "engine_commit": "ae64b34e00f822a4d7240273e9eadc208e65784f",
+    "engine_sha256": "8bab46d295a926d80eb5c356521319d7ad84a0b4f43448bcfd63391760781c9b",
+    "example_args": [
+      "--sha256",
+      "cb396aac7cf5ecacdaa6ef6ffcb7bd5486148d7b46f7a1090964847cb1c4774b",
+      "--expected-batches",
+      "2"
+    ],
+    "max_bytes": 6291456,
+    "max_mapped_bytes": 2097152,
+    "max_batches": 128,
+    "max_rows_per_batch": 32,
+    "max_attempts": 4096,
+    "expected": {
+      "status": "review_locally",
+      "purchases": 8,
+      "attempts": 8,
+      "batches": 2,
+      "purchases_with_alerts": 4,
+      "alerts": [
+        2,
+        3,
+        6,
+        7
+      ]
+    },
+    "requires_independent_snapshot_digest": true,
+    "authorized_actions": [],
+    "payment_hold": true,
+    "no_network": true,
+    "remote_payload": false
+  }
 }
