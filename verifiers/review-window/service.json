@@ -1,0 +1,103 @@
+{
+  "protocol": "agent-guild/review-window/v1",
+  "status": "research",
+  "task": "Check whether a named worker signed an agreed local review and its commitment was observed in the agreed window.",
+  "keywords": [
+    "agent handoff",
+    "worker acceptance",
+    "missed check",
+    "swarm",
+    "deadline",
+    "review rotation",
+    "coordinator receipt"
+  ],
+  "runtime": "Node.js 22 or 24",
+  "module": "../../sdk/agentguild_review_window.mjs",
+  "offline": {
+    "demo": "node verifiers/review-window/example.mjs",
+    "test": "node --test verifiers/review-window/test_window.mjs",
+    "install": [],
+    "price_usd": "0",
+    "requests": 0
+  },
+  "roles": {
+    "coordinator": "retain an agreed offer, get consent, optionally sponsor one group observation",
+    "worker": "accept exact offered review or stay silent, no wallet required",
+    "auditor": "use separately retained agreement, verified keys, original acceptance and observation"
+  },
+  "inputs": {
+    "wire": "canonical compact ASCII JSON with safe integers, 65536 bytes per object maximum",
+    "pin_separately": [
+      "offer",
+      "clock",
+      "trusted time",
+      "authorized public key bindings"
+    ],
+    "offer": {
+      "worker": "Ed25519 did:key",
+      "coordinator": "Ed25519 did:key",
+      "clock": [
+        "coordinator",
+        "independently pinned AG Ed25519 did:key"
+      ],
+      "opens_us": "inclusive UNIX microseconds",
+      "cutoff_us": "UNIX microseconds",
+      "include_cutoff": "boolean",
+      "turn": "fresh random 16 bytes lower hex",
+      "work_sha256": "SHA-256 of exact scoped work, lower hex"
+    },
+    "signature": "worker Ed25519 detached signature on acceptanceBytes(offer), 64 bytes lower hex",
+    "batch_max": 64,
+    "validity_seconds": 86400
+  },
+  "operations": {
+    "worker": "acceptanceBytes(offer)",
+    "preview": "prepareBatch(rows, nonce, nowUs, reserveUs)",
+    "coordinator_time": "localObservationBytes(batch, observedUs)",
+    "check": "review(offer, signature, batch, proof, nowUs)"
+  },
+  "results": [
+    "assignment_only",
+    "signature_only",
+    "acceptance_observed",
+    "outside_window",
+    "unresolved"
+  ],
+  "preview": [
+    "no_batch",
+    "insufficient_time",
+    "local_preview",
+    "issuer_preview"
+  ],
+  "optional_observation": {
+    "condition": "Only if the signed offer selected this independent issuer. Separate caller budget and live quote required.",
+    "payer": "coordinator",
+    "automatic": false,
+    "terms": "https://agent-guild-5d5r.onrender.com/envelopes",
+    "issuer_document": "https://agent-guild-5d5r.onrender.com/.well-known/agent-guild-did.json",
+    "price_url": "https://agent-guild-5d5r.onrender.com/pricing",
+    "price_key": "prices.machine_envelope.usd",
+    "price_usd_seen": "0.01",
+    "seen_utc": "2026-12-18T00:11:14.233146Z",
+    "per": "issued envelope, one batch",
+    "verification_usd": "0",
+    "method": "POST",
+    "path": "/envelopes/issue",
+    "kind": "receipt",
+    "caller": "agent-guild/caller-proof/v1",
+    "worker_input_sent_to_issuer": [],
+    "blind_retry": false
+  },
+  "decision": "hold",
+  "authorized_actions": [],
+  "does_not_establish": [
+    "time of signing",
+    "authority",
+    "execution",
+    "delivery",
+    "settlement",
+    "worker fault",
+    "unique operators",
+    "complete roster"
+  ]
+}
