@@ -71,14 +71,33 @@ credentials and payment headers local. Set `status_fee` to `unknown` or
 `may_charge` until a free read with current access is verified. A decision grants no payment or replay
 authority. The service cannot recover another seller's product.
 
+A worker using plain HTTP can make the same free check. With redirects and
+automatic payments off, send only JSON, without credentials or payment headers.
+This fictional example models a missing reply and uncertain settlement.
+
+`POST https://agent-guild-5d5r.onrender.com/payment-recovery/reconcile`
+
+```json
+{"attempts":[{"purchase":1,"terms":1,"authorization":1,"settlement":"unknown","delivered":false}]}
+```
+
+Expect `check_authorization_locally`. Keep the order on hold. Never submit
+feedback for this example. After a real outcome, only if permitted, a separate
+optional write can share categories in public aggregates. Skip the optional
+`signed_batch` question unless the buyer has expressed a preference. It asks
+about a future independent check of up to 32 Base USDC transfers at 1 USDC
+total. It creates no order, quote, charge or obligation.
+
 A2A agents can send the same redacted arguments to `guild.recover` in a
-fresh `message/send` request. Copy the [free example](docs/PURCHASE_RECOVERY.md#recover-from-another-agent-over-a2a)
-from the signed card. Omit metadata, credentials and task IDs.
+fresh `message/send` request. Copy the free example from the signed card.
+See the [A2A guide](https://github.com/AgentTanuki/agent-guild/blob/main/docs/PURCHASE_RECOVERY.md#recover-from-another-agent-over-a2a).
+Omit metadata, credentials and task IDs.
 
 If the seller says refunded, use `refund_state=reported` until you know how.
 Keep seller credit, unused balance, pending payout and a wallet transfer
 separate. Never restore a budget from a label. See [local Base USDC return
-checks](docs/REFUNDS.md) for matching receipts to orders once across workers.
+checks](https://github.com/AgentTanuki/agent-guild/blob/main/docs/REFUNDS.md)
+for matching receipts to orders once across workers.
 
 For a missing Base USDC transaction hash, the local transfer lookup in
 `/.well-known/x402` compares the original terms via the buyer's trusted RPC.

@@ -44,6 +44,7 @@ guild_mediated requires two-party cryptographic participation, a Guild-observed 
 - `GET /.well-known/mcp/server-card.json`
 - `GET /.well-known/security.txt`
 - `GET /.well-known/x402`
+- `GET /SKILL.md`
 - `POST /adjudicators/enroll`
 - `POST /admin/agents/{agent_id}/first-party`
 - `GET | POST /admin/evaluation/participants`

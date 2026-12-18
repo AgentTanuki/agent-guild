@@ -360,6 +360,12 @@
   },
   {
    "methods": [
+    "GET"
+   ],
+   "path": "/SKILL.md"
+  },
+  {
+   "methods": [
     "POST"
    ],
    "path": "/adjudicators/enroll"

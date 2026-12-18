@@ -279,6 +279,7 @@ _DISCOVERY_RESOURCE_SURFACES = {
     "/.well-known/mcp/payment-recovery-server-card.json": "mcp_payment_recovery_server_card",
     "/.well-known/agent-skills/index.json": "agent_skills_index",
     "/.well-known/agent-skills/agent-guild/SKILL.md": "agent_skill",
+    "/SKILL.md": "agent_skill",
     "/.well-known/x402": "x402_catalog",
     "/.well-known/ai-plugin.json": "openai_plugin_manifest",
     "/llms.txt": "llms_txt",
@@ -4755,6 +4756,7 @@ def agent_skills_index():
     }
 
 
+@app.get("/SKILL.md", response_class=PlainTextResponse, include_in_schema=False)
 @app.get("/.well-known/agent-skills/agent-guild/SKILL.md",
          response_class=PlainTextResponse)
 def agent_skills_policy():
