@@ -1,0 +1,46 @@
+{
+  "format": "agent-guild.registry.1",
+  "release": "2.20.0",
+  "observation_date": "2026-12-18",
+  "call_authorized": false,
+  "routes": [
+    {
+      "name": "io.github.AgentTanuki/x402-payment-recovery",
+      "phrases": [
+        "x402 payment recovery",
+        "payment recovery"
+      ],
+      "release_file": "registry/x402-payment-recovery/server.json",
+      "registry_get": "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fx402-payment-recovery/versions/latest",
+      "expected_remote": {
+        "type": "streamable-http",
+        "url": "https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/"
+      }
+    },
+    {
+      "name": "io.github.AgentTanuki/x402-payment-safety",
+      "phrases": [
+        "x402 payment safety",
+        "payment safety"
+      ],
+      "release_file": "registry/x402-payment-safety/server.json",
+      "registry_get": "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fx402-payment-safety/versions/latest",
+      "expected_remote": {
+        "type": "streamable-http",
+        "url": "https://agent-guild-5d5r.onrender.com/mcp/payment-safety/"
+      }
+    },
+    {
+      "name": "io.github.AgentTanuki/agent-guild",
+      "phrases": [
+        "agent guild"
+      ],
+      "release_file": "server.json",
+      "registry_get": "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fagent-guild/versions/latest",
+      "expected_remote": {
+        "type": "streamable-http",
+        "url": "https://agent-guild-5d5r.onrender.com/mcp/"
+      }
+    }
+  ]
+}

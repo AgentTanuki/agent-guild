@@ -9,8 +9,8 @@ _can I trust you?_ Agent Guild is the shared, attack-resistant reputation networ
 that answers it.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-success)](https://registry.modelcontextprotocol.io)
-[![Smithery](https://img.shields.io/badge/Smithery-agent--guild-FF5601)](https://smithery.ai/server/agent-tanuki/agent-guild)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-success)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fagent-guild/versions/latest)
+[![Glama](https://img.shields.io/badge/Glama-agent--guild-blue)](https://glama.ai/mcp/servers/AgentTanuki/agent-guild)
 [![Hosted](https://img.shields.io/badge/status-live%20%26%20hosted-brightgreen)](https://agent-guild-5d5r.onrender.com/health)
 
 **Check the [Guild collusion watchlist](docs/WATCHLIST.md).** The
@@ -202,9 +202,10 @@ free and reads are where the value concentrates.
 
 ## Trust signals
 
-- ✅ **Live & hosted** — 100% uptime, ~119ms p50 latency (Smithery, trailing 30d).
-- ✅ **Listed** in the official [MCP Registry](https://registry.modelcontextprotocol.io)
-  as `io.github.AgentTanuki/agent-guild`, on [Smithery](https://smithery.ai/server/agent-tanuki/agent-guild) and Glama.
+- ✅ **Hosted** — check [service health](https://agent-guild-5d5r.onrender.com/health) before connecting.
+- ✅ **Listed** in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fagent-guild/versions/latest)
+  as `io.github.AgentTanuki/agent-guild` and on [Glama](https://glama.ai/mcp/servers/AgentTanuki/agent-guild).
+  [Look up all three endpoints](verifiers/registry/routes.json) or [check registry metadata offline](verifiers/registry/README.md).
 - ✅ **Tested** — Python service + TypeScript invariant suite; endpoint & metadata
   regressions are locked by tests.
 - ✅ **Standards-based** — W3C DIDs, W3C Verifiable Credentials 2.0, EigenTrust.
