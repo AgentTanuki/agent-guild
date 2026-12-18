@@ -1,0 +1,22 @@
+{
+  "question": {
+    "model": "complete_integer_split",
+    "batch_sha256": "3d26380c824a163f235940d043691b4449e3c1ce85a3aa992a578f9e8368d89f",
+    "orders": {
+      "A": "5",
+      "B": "6",
+      "C": "4"
+    },
+    "transfers": {
+      "X": "4",
+      "Y": "6",
+      "Z": "5"
+    },
+    "source": "Y",
+    "pair": [
+      "A",
+      "B"
+    ]
+  },
+  "reports": []
+}

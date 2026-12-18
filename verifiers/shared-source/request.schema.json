@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Guild shared transfer question v1",
+  "description": "Structural checks only. Reject repeated keys before validation. The reader checks membership, question hashes, equal totals, feasibility and the input byte bound.",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "const": "complete_integer_split"
+        },
+        "batch_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        },
+        "orders": {
+          "type": "object",
+          "minProperties": 2,
+          "maxProperties": 128,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,77})(?![\\s\\S])"
+          }
+        },
+        "transfers": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 128,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,77})(?![\\s\\S])"
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+        },
+        "pair": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "batch_sha256",
+        "orders",
+        "transfers",
+        "source",
+        "pair"
+      ]
+    },
+    "reports": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "question_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+              },
+              "order": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+              },
+              "units": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]{0,77})(?![\\s\\S])"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "question_sha256",
+              "order",
+              "units"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "question_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+              },
+              "order": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9]{0,7}(?![\\s\\S])"
+              },
+              "positive": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "question_sha256",
+              "order",
+              "positive"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "question",
+    "reports"
+  ]
+}

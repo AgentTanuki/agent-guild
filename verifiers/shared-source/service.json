@@ -1,0 +1,76 @@
+{
+  "protocol": "agent-guild/shared-source/v1",
+  "purpose": "Does each of two orders draw positive units from one transfer?",
+  "status": "experimental",
+  "cost": 0,
+  "network": false,
+  "execution": "local",
+  "requires": [
+    "Python 3.10+ standard library"
+  ],
+  "command": [
+    "python3",
+    "-IB",
+    "check.py"
+  ],
+  "input": "one UTF-8 JSON object on stdin",
+  "schema": "request.schema.json",
+  "output": "one UTF-8 JSON object on stdout",
+  "examples": [
+    {
+      "file": "example.json",
+      "decision": "unresolved",
+      "positive_probes": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "file": "after-two.json",
+      "decision": "unresolved",
+      "positive_probes": [
+        "B"
+      ]
+    },
+    {
+      "file": "confirmed.json",
+      "decision": "forced_shared",
+      "positive_probes": []
+    }
+  ],
+  "question_sha256": "7bdaab98b7976a544c5477a1fd8e98b14d3cc2b70f1be5e96166f180c6a14374",
+  "reasons": [
+    "invalid_input",
+    "unbalanced_totals",
+    "inconsistent_reports",
+    "different_question"
+  ],
+  "decisions": [
+    "forced_shared",
+    "cannot_share",
+    "unresolved",
+    "rejected"
+  ],
+  "exit_status": {
+    "0": "valid arithmetic",
+    "2": "rejected"
+  },
+  "preconditions": [
+    "complete same-batch order and transfer totals in a single integer unit",
+    "unrestricted non-negative splits",
+    "trusted reports only for the selected transfer",
+    "caller verifies evidence, authority, identity and freshness"
+  ],
+  "effects": {
+    "action": "hold",
+    "payment_authorized": false,
+    "retry_authorized": false
+  },
+  "maximum_bytes": 131072,
+  "doc": "README.md",
+  "tests": [
+    "python3",
+    "-IB",
+    "test_check.py"
+  ]
+}
