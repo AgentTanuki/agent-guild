@@ -1,0 +1,51 @@
+{
+  "format": "agent-guild.worker-labels.v1",
+  "mode": "local_only",
+  "tool": "align.py",
+  "input": "one UTF-8 JSON object on standard input, assembled by the trusted coordinator",
+  "accepted_locator": "matched_finalized_transfer",
+  "network": "eip155:8453",
+  "max_bytes": 196608,
+  "max_attempts": 32,
+  "external_requests": 0,
+  "price_usdc": "0",
+  "test": "test_align.py",
+  "example": "example.json",
+  "expected": {
+    "status": "review",
+    "rows": 8,
+    "transfer": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      2,
+      3,
+      6
+    ],
+    "conflicts": [
+      {
+        "reason": "shared_transfer",
+        "rows": [
+          2,
+          6
+        ]
+      },
+      {
+        "reason": "shared_transfer",
+        "rows": [
+          3,
+          7
+        ]
+      }
+    ]
+  },
+  "on_invalid": "hold_without_payload",
+  "on_missing_binding": "hold_without_payload",
+  "proof_of_payment": false,
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "authorizes_remote_call": false,
+  "warning": "Keep private labels, binding books and locator records local. Check the binding between each observation and its underlying event independently."
+}

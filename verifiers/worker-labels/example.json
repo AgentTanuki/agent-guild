@@ -1,0 +1,246 @@
+{
+  "batches": [
+    {
+      "source": "000000000000000000000000000003e8",
+      "attempts": [
+        {
+          "purchase": 1,
+          "terms": 1,
+          "authorization": 1,
+          "settlement": "confirmed",
+          "transfer": 1,
+          "delivered": true
+        },
+        {
+          "purchase": 2,
+          "terms": 2,
+          "authorization": 2,
+          "settlement": "confirmed",
+          "transfer": 2,
+          "delivered": true
+        },
+        {
+          "purchase": 3,
+          "terms": 3,
+          "authorization": 3,
+          "settlement": "confirmed",
+          "transfer": 4,
+          "delivered": true
+        },
+        {
+          "purchase": 4,
+          "terms": 4,
+          "authorization": 4,
+          "settlement": "confirmed",
+          "transfer": 5,
+          "delivered": true
+        }
+      ]
+    },
+    {
+      "source": "000000000000000000000000000003e9",
+      "attempts": [
+        {
+          "purchase": 1,
+          "terms": 1,
+          "authorization": 1,
+          "settlement": "confirmed",
+          "transfer": 1,
+          "delivered": true
+        },
+        {
+          "purchase": 2,
+          "terms": 2,
+          "authorization": 2,
+          "settlement": "confirmed",
+          "transfer": 3,
+          "delivered": true
+        },
+        {
+          "purchase": 3,
+          "terms": 3,
+          "authorization": 3,
+          "settlement": "confirmed",
+          "transfer": 4,
+          "delivered": true
+        },
+        {
+          "purchase": 4,
+          "terms": 4,
+          "authorization": 4,
+          "settlement": "confirmed",
+          "transfer": 6,
+          "delivered": true
+        }
+      ]
+    }
+  ],
+  "trusted": [
+    {
+      "source": "000000000000000000000000000003e8",
+      "purchase": {
+        "1": "00000000000000000000000000000032",
+        "2": "00000000000000000000000000000034",
+        "3": "00000000000000000000000000000036",
+        "4": "00000000000000000000000000000038"
+      },
+      "terms": {
+        "1": "00000000000000000000000000000064",
+        "2": "00000000000000000000000000000066",
+        "3": "00000000000000000000000000000068",
+        "4": "0000000000000000000000000000006a"
+      },
+      "authorization": {
+        "1": "00000000000000000000000000000096",
+        "2": "00000000000000000000000000000098",
+        "3": "0000000000000000000000000000009a",
+        "4": "0000000000000000000000000000009c"
+      },
+      "transfer": {
+        "1": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x000000000000000000000000000000000000000000000000000000000000012d",
+          "block_number": 101,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000191",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "2": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x000000000000000000000000000000000000000000000000000000000000012f",
+          "block_number": 103,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000193",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "4": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x0000000000000000000000000000000000000000000000000000000000000130",
+          "block_number": 104,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000194",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "5": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x0000000000000000000000000000000000000000000000000000000000000131",
+          "block_number": 105,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000195",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        }
+      }
+    },
+    {
+      "source": "000000000000000000000000000003e9",
+      "purchase": {
+        "1": "00000000000000000000000000000033",
+        "2": "00000000000000000000000000000035",
+        "3": "00000000000000000000000000000037",
+        "4": "00000000000000000000000000000039"
+      },
+      "terms": {
+        "1": "00000000000000000000000000000065",
+        "2": "00000000000000000000000000000067",
+        "3": "00000000000000000000000000000069",
+        "4": "0000000000000000000000000000006b"
+      },
+      "authorization": {
+        "1": "00000000000000000000000000000097",
+        "2": "00000000000000000000000000000099",
+        "3": "0000000000000000000000000000009b",
+        "4": "0000000000000000000000000000009d"
+      },
+      "transfer": {
+        "1": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x000000000000000000000000000000000000000000000000000000000000012e",
+          "block_number": 102,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000192",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "3": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x000000000000000000000000000000000000000000000000000000000000012f",
+          "block_number": 103,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000193",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "4": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x0000000000000000000000000000000000000000000000000000000000000130",
+          "block_number": 104,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000194",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        },
+        "6": {
+          "status": "matched_finalized_transfer",
+          "payment_proven": false,
+          "delivery_proven": false,
+          "authorizes_payment": false,
+          "authorizes_replay": false,
+          "network": "eip155:8453",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "transaction": "0x0000000000000000000000000000000000000000000000000000000000000132",
+          "block_number": 106,
+          "block_hash": "0x0000000000000000000000000000000000000000000000000000000000000196",
+          "authorization_log_index": 0,
+          "transfer_log_index": 1,
+          "finalized_through": 122
+        }
+      }
+    }
+  ]
+}
