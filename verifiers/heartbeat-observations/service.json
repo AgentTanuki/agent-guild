@@ -1,0 +1,47 @@
+{
+  "name": "agent-guild/heartbeat-observations/v1",
+  "purpose": "Offline comparison of six specific public HYDRA-1420 drill observations from December 2026.",
+  "scope": "Fixed historical evidence only. This is not the swarm's own client.",
+  "runtime": "Python 3.10+, standard library",
+  "entry": [
+    "python3",
+    "-IB",
+    "verifiers/heartbeat-observations/check.py"
+  ],
+  "code_sha256": "fa61a72ec0262fd1bae6f84bfef973d39122be69ea264a193c5e2502978d362b",
+  "input": "One UTF-8 JSON array on standard input containing the public NIP-01 events, no surrounding relay frames. Duplicate keys and unexpected IDs fail. No credentials or private content.",
+  "limits": {
+    "bytes": 131072,
+    "events_including_repeats": 36,
+    "unique": 6
+  },
+  "ids_filter": "verifiers/heartbeat-observations/filter.json",
+  "vector_tests": [
+    "python3",
+    "-IB",
+    "verifiers/heartbeat-observations/test_check.py"
+  ],
+  "saved_tests": [
+    "python3",
+    "-IB",
+    "verifiers/heartbeat-observations/test_check.py",
+    "--saved"
+  ],
+  "decision": "hold",
+  "authorized_actions": [],
+  "price_usdc": "0",
+  "changes_state": false,
+  "requires_network": false,
+  "reads_private_keys": false,
+  "verifies_appointment": false,
+  "verifies_service_continuity": false,
+  "results": {
+    "fixed_sample_only": "IDs and signatures match. Signed fields, sequence and gaps available. No conclusion about records outside the six.",
+    "incomplete": "Some signed observations unavailable in the input. Missing IDs returned. Never infer a worker was absent.",
+    "invalid_input": "Stop. No accepted comparison."
+  },
+  "standards": [
+    "https://github.com/nostr-protocol/nips/blob/master/01.md",
+    "https://bips.dev/340/"
+  ]
+}
