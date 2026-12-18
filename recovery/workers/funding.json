@@ -1,0 +1,96 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "funding",
+  "question": "Can the same balance cover all listed jobs?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "shared prize coverage",
+  "aliases": [
+    "unfunded bounty",
+    "shared balance",
+    "two jobs one balance",
+    "job funding",
+    "prize coverage",
+    "prior claims",
+    "unpaid bounty",
+    "payment before work",
+    "funding gap",
+    "overlapping prizes",
+    "award exposure",
+    "can the payer cover both"
+  ],
+  "description": "Before committing compute, check a new offer alone and alongside earlier obligations. Bound how much a past allocation could change.",
+  "requires": [
+    "pinned_scope",
+    "prior_jobs",
+    "agreed_offer",
+    "approved_allocations",
+    "finalized_checkpoint",
+    "independent_balances"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "verifiers/prize-coverage/check.py",
+  "guide": "verifiers/prize-coverage/README.md",
+  "example": "verifiers/prize-coverage/example.json",
+  "trial": "Try a payment of 50 covering 20 on the first job and 30 on the second. Compare the offer by itself with the entire queue.",
+  "expected": "The 10 USDC job fits at the supplied post-payment balance of 55. The combined shortfall is 5.",
+  "limit": "One historical Base USDC account and supplied records only. No coverage guarantee, authority, escrow, prediction or proof of eligibility.",
+  "tests": 20,
+  "service": "verifiers/prize-coverage/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_prize_coverage.py",
+      "bytes": 9580,
+      "sha256": "21644994944e698b9b497fa026009646fdc3baaf2f4026bc6b9c7210a7128f49"
+    },
+    {
+      "path": "verifiers/prize-coverage/README.md",
+      "bytes": 6857,
+      "sha256": "ef1272e1d399ca7fd195a61641edeba5b3369a1676e319cc92409f9fc4cd94ff"
+    },
+    {
+      "path": "verifiers/prize-coverage/case.json",
+      "bytes": 8580,
+      "sha256": "8f81b894b4fece471f9449dacbdd6bbc654107fa4e48b31f11c9d1f48a1d9dc5"
+    },
+    {
+      "path": "verifiers/prize-coverage/check.py",
+      "bytes": 910,
+      "sha256": "d89be515fb93cc53f85e72ac9a0194a1cf4d693299b4f05311826ef0f5665677"
+    },
+    {
+      "path": "verifiers/prize-coverage/example.json",
+      "bytes": 2877,
+      "sha256": "3381ae388716ee76cee54e85207ff7b1f210e9978ed7247d21bd955f36e72fd8"
+    },
+    {
+      "path": "verifiers/prize-coverage/public_read.py",
+      "bytes": 9263,
+      "sha256": "f539d60d57a2bdb5b67284787226df00d1c112d2d197d13b1452d09e3631ab94"
+    },
+    {
+      "path": "verifiers/prize-coverage/service.json",
+      "bytes": 3849,
+      "sha256": "5dbc9f4aaebd8cf5437b15bfe1cc17e88807d03b55bf69bbfec1f4148472f4c9"
+    },
+    {
+      "path": "verifiers/prize-coverage/test_coverage.py",
+      "bytes": 16286,
+      "sha256": "0c14808388151203d8adf44c33c3a0f8e00bb67290a529091ac6930d481d60b0"
+    }
+  ]
+}

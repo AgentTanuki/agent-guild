@@ -1,0 +1,73 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "crew",
+  "question": "Does this payout CSV agree with the receipts?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "payout file",
+  "aliases": [
+    "worker csv",
+    "check crew file",
+    "duplicate payout row",
+    "check payout file",
+    "worker file digest",
+    "crew payout",
+    "duplicate receipt row",
+    "file contradicts chain",
+    "missing csv payment",
+    "payment file replay"
+  ],
+  "description": "Compare one original CSV with a separate receipt snapshot over an agreed Base block range.",
+  "requires": [
+    "worker_scope",
+    "protected_file_hash",
+    "original_file_bytes",
+    "receipt_snapshot",
+    "confirmed_range"
+  ],
+  "runtime": [
+    "Node.js 22 or 24"
+  ],
+  "entry": "verifiers/crew-file/compare.mjs",
+  "guide": "verifiers/crew-file/README.md",
+  "example": "verifiers/crew-file/test.mjs",
+  "trial": "Try two copies of one event, then change an amount while keeping the same event position.",
+  "expected": "Exact row replays and conflicting observations remain distinct. Review the original source before crediting a worker.",
+  "limit": "Caller verifies the independent snapshot and file commitment. Agreement cannot establish delivery or an entitlement to payment.",
+  "tests": 40,
+  "service": "verifiers/crew-file/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "verifiers/crew-file/README.md",
+      "bytes": 6492,
+      "sha256": "7b5a94502bfd947100612a54ce0d5601b3747e2b3cc85c7ffad949a33ada8c0e"
+    },
+    {
+      "path": "verifiers/crew-file/compare.mjs",
+      "bytes": 8446,
+      "sha256": "864329a0acef3f093ee066c793bbeb07276dff4fd11590dc4a348e3e97290022"
+    },
+    {
+      "path": "verifiers/crew-file/service.json",
+      "bytes": 1734,
+      "sha256": "b2f0d63d0988023e99446e984467eac0f36b494b5f071b78a52232a8e09752bc"
+    },
+    {
+      "path": "verifiers/crew-file/test.mjs",
+      "bytes": 10799,
+      "sha256": "913b97390ab45d5338d458765a1323f2e78bcfa78de3e376ad5462ba71363cc5"
+    }
+  ]
+}

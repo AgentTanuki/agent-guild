@@ -1,0 +1,83 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "rebuild",
+  "question": "Which reports can recover the whole payment table?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "recover payout table",
+  "aliases": [
+    "recover whole split",
+    "missing amount table",
+    "rebuild allocations",
+    "minimum cost reports",
+    "full payout matrix",
+    "recover full allocation",
+    "whole payout file",
+    "payment reports",
+    "cheapest complete reports"
+  ],
+  "description": "Select the least costly set of available reports that can recover the entire missing allocation table.",
+  "requires": [
+    "fixed_recipients",
+    "job_totals",
+    "transfer_totals",
+    "positive_links",
+    "quoted_reports",
+    "original_commitments"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "sdk/agentguild_allocation_queries.py",
+  "guide": "verifiers/allocation-queries/README.md",
+  "example": "verifiers/allocation-queries/example.py",
+  "trial": "Hold every job and payment total fixed, then recover the missing cells from one complete event report.",
+  "expected": "One report costing two fictional units suffices in this example. The recovered table matches the saved record.",
+  "limit": "Fixed positive links and integer amounts. An arithmetic reconstruction cannot certify its sources or order any report.",
+  "tests": 15,
+  "service": "verifiers/allocation-queries/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_allocation_queries.py",
+      "bytes": 14470,
+      "sha256": "7d8a33f3cd8264dcd394eae9bb31d3e63dfe6e43a565d144eb79eda0f2a45926"
+    },
+    {
+      "path": "sdk/agentguild_allocations.py",
+      "bytes": 8320,
+      "sha256": "3bc5c10a731a9f42dff813e8cc715997490c108c59001d284085ca5020b0220a"
+    },
+    {
+      "path": "verifiers/allocation-queries/README.md",
+      "bytes": 6315,
+      "sha256": "c528d84f0af800cecfc5c56095313afbbd9b5976b2856bbcc45187a515afb4f3"
+    },
+    {
+      "path": "verifiers/allocation-queries/example.py",
+      "bytes": 1353,
+      "sha256": "5c0f28b2f3930c863f91c555b92f94d6ed7e1613f1524802d7338dfa438b4932"
+    },
+    {
+      "path": "verifiers/allocation-queries/service.json",
+      "bytes": 3301,
+      "sha256": "24817b1fc93cefb378c301e49ea862d155cb59e9cf11bd4e0700c9183506de05"
+    },
+    {
+      "path": "verifiers/allocation-queries/test_queries.py",
+      "bytes": 13430,
+      "sha256": "98b576d18ae913a601ad681b07c104f235735233dde479d6d3d43baaf083f4e1"
+    }
+  ]
+}

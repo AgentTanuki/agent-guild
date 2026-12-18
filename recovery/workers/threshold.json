@@ -1,0 +1,98 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "threshold",
+  "question": "Which missing entry could settle one payout question?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "one payout question",
+  "aliases": [
+    "payment threshold",
+    "which entry to check",
+    "one payout threshold",
+    "cheapest evidence",
+    "one job minimum",
+    "minimum payout",
+    "did one worker get enough",
+    "one cell",
+    "proof before cutoff",
+    "one missing line"
+  ],
+  "description": "Find a low-cost set of available answers that resolves one worker's minimum payment question while leaving unrelated amounts unknown.",
+  "requires": [
+    "protected_question",
+    "row_and_column_totals",
+    "positive_links",
+    "cutoff",
+    "quoted_answers"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "verifiers/threshold-queries/check.py",
+  "guide": "verifiers/threshold-queries/README.md",
+  "example": "verifiers/threshold-queries/example.json",
+  "trial": "Decide if a worker received at least six units in the first two transfers. Compare the surviving totals to one more answer.",
+  "expected": "One cell suffices in this example. With the retained extra amount the condition always holds.",
+  "limit": "Answers are conditional on the retained inputs. A sufficient amount does not prove entitlement, finality or an authorized acquisition.",
+  "tests": 16,
+  "service": "verifiers/threshold-queries/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_allocation_queries.py",
+      "bytes": 14470,
+      "sha256": "7d8a33f3cd8264dcd394eae9bb31d3e63dfe6e43a565d144eb79eda0f2a45926"
+    },
+    {
+      "path": "sdk/agentguild_allocations.py",
+      "bytes": 8320,
+      "sha256": "3bc5c10a731a9f42dff813e8cc715997490c108c59001d284085ca5020b0220a"
+    },
+    {
+      "path": "sdk/agentguild_threshold_queries.py",
+      "bytes": 13839,
+      "sha256": "ea85aa602a52c45e5ee61715362ba4546dc1a004e80913376b04063d6447136f"
+    },
+    {
+      "path": "verifiers/threshold-queries/README.md",
+      "bytes": 8217,
+      "sha256": "070769f2fae2941a0d379d0593fcc126a97fedbb55c17385962b9de46fc9503f"
+    },
+    {
+      "path": "verifiers/threshold-queries/check.py",
+      "bytes": 2086,
+      "sha256": "1a33963871416249c22e5236ad2c3108053934aed3c633fdb5e19e4979c2222c"
+    },
+    {
+      "path": "verifiers/threshold-queries/example.json",
+      "bytes": 902,
+      "sha256": "b5f5b3ebfdf5d2775dadba38eab63009421464ffb91f1fff69425c167dff8d05"
+    },
+    {
+      "path": "verifiers/threshold-queries/example.py",
+      "bytes": 1430,
+      "sha256": "2b407d5a01ffca24e77b23858acf4365af65a15c9425ba21169e5375d2c487a9"
+    },
+    {
+      "path": "verifiers/threshold-queries/service.json",
+      "bytes": 4800,
+      "sha256": "22585f4dbfbd880997ae1ace75347e9bba1193f01b3524dbfa5e7c24acfe5b52"
+    },
+    {
+      "path": "verifiers/threshold-queries/test_threshold.py",
+      "bytes": 14181,
+      "sha256": "e7d9ec6e3286fc97977ce129211a095cccfee6e90df1c53399d40364d0b57069"
+    }
+  ]
+}

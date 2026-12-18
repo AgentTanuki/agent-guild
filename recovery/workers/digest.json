@@ -1,0 +1,78 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "digest",
+  "question": "Why do our two JSON receipt hashes differ?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "receipt digest",
+  "aliases": [
+    "same receipt different hash",
+    "receipt hash mismatch",
+    "json rounding",
+    "json projection",
+    "compare raw receipts",
+    "receipt bytes",
+    "excluded fields",
+    "receipt normalization",
+    "hash disagreement",
+    "shared digest",
+    "changed timestamp"
+  ],
+  "description": "Compare two public or synthetic JSON observations with the same agreed exclusions. Preserve number spellings and raw hashes.",
+  "requires": [
+    "original_bytes",
+    "other_capture",
+    "comparison_recipe",
+    "agreed_exclusions"
+  ],
+  "runtime": [
+    "Node.js 22 or 24"
+  ],
+  "entry": "verifiers/receipt-digest/compare.mjs",
+  "guide": "verifiers/receipt-digest/README.md",
+  "example": "verifiers/receipt-digest/test.mjs",
+  "trial": "Exclude only the root clock and change a nested due time.",
+  "expected": "The nested field still differs. Normalizing an already parsed number could hide a change.",
+  "limit": "Only compare the selected JSON projections. Verify any issuer signatures independently against the original bytes.",
+  "tests": 19,
+  "service": "verifiers/receipt-digest/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "verifiers/receipt-digest/README.md",
+      "bytes": 4262,
+      "sha256": "7bb0f15cb99cee35c884d7ed1d072182d82ed549728c38326e81961bc2194185"
+    },
+    {
+      "path": "verifiers/receipt-digest/compare.mjs",
+      "bytes": 5800,
+      "sha256": "b296e32fd2e7672cd1024550d9235f99b0d9427737e39429f5407253f2ca5fec"
+    },
+    {
+      "path": "verifiers/receipt-digest/replay.mjs",
+      "bytes": 2641,
+      "sha256": "461bf7892446c2f92094e33d04f7bf0d62e4217f1045dfb5d12bce6ab1b9a946"
+    },
+    {
+      "path": "verifiers/receipt-digest/service.json",
+      "bytes": 1698,
+      "sha256": "fdf11a193ee1eb4908d787e625963f6747ab0a77b1bafb252ab2a8c55ec8c1f0"
+    },
+    {
+      "path": "verifiers/receipt-digest/test.mjs",
+      "bytes": 4374,
+      "sha256": "89d17ed944854c9139e075db91eb55576a1524c15573699e495f62248ec6cf68"
+    }
+  ]
+}

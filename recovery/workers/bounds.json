@@ -1,0 +1,108 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "bounds",
+  "question": "Can this decision stand despite an unknown split?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "allocation decision receipt",
+  "aliases": [
+    "remaining allocations",
+    "how many splits",
+    "ambiguity count",
+    "count payout histories",
+    "possible allocations",
+    "does every split pass",
+    "is payment certain",
+    "allocation proof",
+    "unresolved split",
+    "payout decision receipt"
+  ],
+  "description": "Report whether all, none or only some surviving allocations meet a worker condition. Record the separate count or bounds on that count.",
+  "requires": [
+    "protected_question",
+    "verified_disclosures",
+    "agreed_totals",
+    "event_positions",
+    "allowed_links"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "verifiers/allocation-receipts/receipt.py",
+  "guide": "verifiers/allocation-receipts/README.md",
+  "example": "verifiers/allocation-receipts/example.json",
+  "trial": "Use the threshold example first, then the example with one more disclosure.",
+  "expected": "An unresolved condition among 23 tables becomes true in all five remaining tables.",
+  "limit": "Counts are neither probabilities nor evidence of source accuracy. Independently establish authorization and settlement.",
+  "tests": 17,
+  "service": "verifiers/allocation-receipts/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_allocation_queries.py",
+      "bytes": 14470,
+      "sha256": "7d8a33f3cd8264dcd394eae9bb31d3e63dfe6e43a565d144eb79eda0f2a45926"
+    },
+    {
+      "path": "sdk/agentguild_allocation_receipts.py",
+      "bytes": 10026,
+      "sha256": "56830d34bd9348df97d1bd5fb647b1f455e290c5b28073a9f4f31386d0beb5a1"
+    },
+    {
+      "path": "sdk/agentguild_allocations.py",
+      "bytes": 8320,
+      "sha256": "3bc5c10a731a9f42dff813e8cc715997490c108c59001d284085ca5020b0220a"
+    },
+    {
+      "path": "sdk/agentguild_threshold_queries.py",
+      "bytes": 13839,
+      "sha256": "ea85aa602a52c45e5ee61715362ba4546dc1a004e80913376b04063d6447136f"
+    },
+    {
+      "path": "verifiers/allocation-receipts/README.md",
+      "bytes": 6602,
+      "sha256": "3578d1ec5544642b9f9dd796f00c4e943e156e1847befb993259ad3c4013cf6d"
+    },
+    {
+      "path": "verifiers/allocation-receipts/example.json",
+      "bytes": 1069,
+      "sha256": "776aa60542b7c9c6f3edc25cceb245d5507bb3ee6a484c68bf194a9334471d5f"
+    },
+    {
+      "path": "verifiers/allocation-receipts/receipt.py",
+      "bytes": 2245,
+      "sha256": "17d13d01cc9676e5d30aa4034eae48275cd2755e5a3f91a55bb780e282725f89"
+    },
+    {
+      "path": "verifiers/allocation-receipts/service.json",
+      "bytes": 2296,
+      "sha256": "bdb46d414b16d35a18817652edd9654276c336d39f7349c2f44f0783b49a7465"
+    },
+    {
+      "path": "verifiers/allocation-receipts/test_receipt.py",
+      "bytes": 12529,
+      "sha256": "1e81242f38b92d494b90f14a51866157b7cd6661334e14a30327abd0bd159259"
+    },
+    {
+      "path": "verifiers/threshold-queries/check.py",
+      "bytes": 2086,
+      "sha256": "1a33963871416249c22e5236ad2c3108053934aed3c633fdb5e19e4979c2222c"
+    },
+    {
+      "path": "verifiers/threshold-queries/example.json",
+      "bytes": 902,
+      "sha256": "b5f5b3ebfdf5d2775dadba38eab63009421464ffb91f1fff69425c167dff8d05"
+    }
+  ]
+}

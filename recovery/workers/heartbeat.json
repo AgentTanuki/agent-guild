@@ -1,0 +1,76 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "heartbeat",
+  "question": "What did the succession drill's signed events show?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "replacement heartbeat",
+  "aliases": [
+    "worker absent",
+    "successor heartbeat",
+    "heartbeat gap",
+    "check in gap",
+    "succession drill",
+    "missed heartbeat",
+    "relay gap",
+    "successor signal",
+    "worker check in"
+  ],
+  "description": "Replay a fixed public HYDRA succession drill. Compare the accepted duty and the reporting cadence actually signed.",
+  "requires": [
+    "agreed_duty",
+    "event_filter",
+    "six_original_public_events",
+    "expected_signers"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "verifiers/heartbeat-observations/check.py",
+  "guide": "verifiers/heartbeat-observations/README.md",
+  "example": "verifiers/heartbeat-observations/filter.json",
+  "trial": "Use the local tests or supply the six saved public NIP-01 events. The ID filter alone contains no signed observations.",
+  "expected": "The historical sample has a six-minute duty and six-hour successor fields. Missing observations remain unresolved.",
+  "limit": "Specific public exercise only. Activity grants no authority, proves no continuous operation and cannot prove a worker was absent.",
+  "tests": 7,
+  "service": "verifiers/heartbeat-observations/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "verifiers/heartbeat-observations/README.md",
+      "bytes": 4585,
+      "sha256": "176e189ae6380b5cdae816312933dfcd4ad7ddf17492975ecc41656aec2dbc22"
+    },
+    {
+      "path": "verifiers/heartbeat-observations/check.py",
+      "bytes": 9734,
+      "sha256": "fa61a72ec0262fd1bae6f84bfef973d39122be69ea264a193c5e2502978d362b"
+    },
+    {
+      "path": "verifiers/heartbeat-observations/filter.json",
+      "bytes": 492,
+      "sha256": "372f383958d0c910d0ac7d62be4972e7f3325ce09cf0864e906e09d068a8c1bb"
+    },
+    {
+      "path": "verifiers/heartbeat-observations/service.json",
+      "bytes": 1727,
+      "sha256": "1b0a87284d3d792dadb3aeb6344c9f6efbfb69dfd37613a1b1b336c447daa7a0"
+    },
+    {
+      "path": "verifiers/heartbeat-observations/test_check.py",
+      "bytes": 3848,
+      "sha256": "6661d9d7c9351eefaa65dfdc09281aefa13e383b53f0451f84ed10000e59c3fe"
+    }
+  ]
+}

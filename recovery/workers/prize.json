@@ -1,0 +1,111 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "prize",
+  "question": "Could a saved Solana prize reference still be located?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "award recovery",
+  "aliases": [
+    "prize claim",
+    "missing award",
+    "missing prize",
+    "award payout",
+    "solana claim"
+  ],
+  "description": "Match an already-paid full Solana USDC prize when a competition shows an empty claim list. A separate read-only control locates a saved reference in a finalized block.",
+  "requires": [
+    "contest_terms",
+    "worker_and_award",
+    "award_proof",
+    "independent_finalized_claim"
+  ],
+  "runtime": [
+    "Python 3.10+",
+    "cryptography",
+    "eth-utils",
+    "eth-hash[pycryptodome]",
+    "SQLite 3.37+"
+  ],
+  "entry": "sdk/agentguild_award_recovery.py",
+  "guide": "verifiers/award-recovery/README.md",
+  "example": "verifiers/award-recovery/example.py",
+  "trial": "Two workers received the same amount. Repeat the verified observation.",
+  "expected": "The other worker is rejected. New observations are 1, 0 and 0.",
+  "limit": "This example covers a specific full claim format and authorizes no withdrawal.",
+  "tests": 38,
+  "service": "verifiers/award-recovery/service.json",
+  "reference_lookup": {
+    "function": "locate_reference",
+    "requires": [
+      "saved_slot_hash_signature",
+      "independent_reader_range",
+      "trusted_time"
+    ],
+    "test": "verifiers/award-recovery/test_index.py",
+    "limit": "Finding a reference in a block does not prove execution, earnings or eligibility."
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_award_recovery.py",
+      "bytes": 18653,
+      "sha256": "7af5cf5a445801592850fab5e6f39ff64761c34fd74fab580d9956aca89624ab"
+    },
+    {
+      "path": "verifiers/award-recovery/README.md",
+      "bytes": 11050,
+      "sha256": "d77d7f45849a2963c8b927fcde0f5f0592c0b212f84975b0221c748c046f8d7d"
+    },
+    {
+      "path": "verifiers/award-recovery/example.py",
+      "bytes": 1670,
+      "sha256": "2d510e9be498787fd7b3c25afcee6e116faea3567d67a20b8c35929e5753ce4b"
+    },
+    {
+      "path": "verifiers/award-recovery/read.py",
+      "bytes": 1223,
+      "sha256": "c0050a31ed736d154a1671634421f860622d16487f27f1a4caea9e8d16aa76a0"
+    },
+    {
+      "path": "verifiers/award-recovery/requirements.txt",
+      "bytes": 64,
+      "sha256": "103c95b1b98f14bc017debc80f9645c4cd5f2b593045c4ab28a328a90b9a4d08"
+    },
+    {
+      "path": "verifiers/award-recovery/sample.json",
+      "bytes": 5270,
+      "sha256": "22c5799f92c319406e025d94026386bd48412bd4a502f1d5e788d1cf954d5f53"
+    },
+    {
+      "path": "verifiers/award-recovery/service.json",
+      "bytes": 2161,
+      "sha256": "ee2599c1f101716daf1a7f71b6e410277af810bab482dcd48ff0b39fc3f30a66"
+    },
+    {
+      "path": "verifiers/award-recovery/test_index.py",
+      "bytes": 5969,
+      "sha256": "d8db0f7eeff89886356ed216ecfca23092cc193fe08bd7110dca8434a112e3b3"
+    },
+    {
+      "path": "verifiers/award-recovery/test_input.py",
+      "bytes": 2019,
+      "sha256": "413072825258af3d759be327bbce96a9575fcce308a813fb66f663f645c0c94c"
+    },
+    {
+      "path": "verifiers/award-recovery/test_recovery.py",
+      "bytes": 9985,
+      "sha256": "9fd83d5fa2ea960fdfcf163e3ec7162cd274648db720611047768f6e6eedee3e"
+    }
+  ]
+}

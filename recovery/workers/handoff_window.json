@@ -1,0 +1,90 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "handoff_window",
+  "question": "Did this worker accept the review before cutoff?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "worker review window",
+  "aliases": [
+    "handoff acceptance",
+    "signed shift",
+    "cutoff equality",
+    "one clock for workers",
+    "batch acceptance",
+    "worker acceptance window",
+    "worker volunteered",
+    "named reviewer",
+    "before the deadline",
+    "review rotation",
+    "acceptance timestamp"
+  ],
+  "description": "Check whether one worker accepted an agreed assignment and the chosen clock observed the commitment in time.",
+  "requires": [
+    "authorized_parties",
+    "agreed_window",
+    "bind_clock",
+    "worker_signature",
+    "observation",
+    "trusted_time"
+  ],
+  "runtime": [
+    "Node.js 22 or 24"
+  ],
+  "entry": "sdk/agentguild_review_window.mjs",
+  "guide": "verifiers/review-window/README.md",
+  "example": "verifiers/review-window/example.mjs",
+  "trial": "Compare a named worker with two signed acceptances and test the exact cutoff under each agreed boundary.",
+  "expected": "Quiet assignment stays separate from acceptance. Timing depends on whether the terms include the cutoff.",
+  "limit": "The local trial needs no issuer call. An optional paid timestamp requires separate authority. No proof of completion, funds or rights.",
+  "tests": 11,
+  "service": "verifiers/review-window/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_envelope_client.mjs",
+      "bytes": 22510,
+      "sha256": "e990845983a3b03a3abaa738fb24cfefc9f769bf475f23074d0eda359cfbb357"
+    },
+    {
+      "path": "sdk/agentguild_review_window.mjs",
+      "bytes": 9926,
+      "sha256": "c3a74c19c77b1cd273060a14b011aeaf617b76d46903fcfcbc9882f811da2c60"
+    },
+    {
+      "path": "sdk/agentguild_verify.mjs",
+      "bytes": 14971,
+      "sha256": "a61b7d64d79a076e48953fb8ade4b693fc7c082349d59a61a0d0e5f8f943a305"
+    },
+    {
+      "path": "verifiers/review-window/README.md",
+      "bytes": 6653,
+      "sha256": "89152998dce866a5b20334994890dc29fed3edfbe870b7a2b5f46cb43a943de4"
+    },
+    {
+      "path": "verifiers/review-window/example.mjs",
+      "bytes": 2132,
+      "sha256": "42c16193d1e02220b3cc8650d269cd364fea6853f1e6a739b26c3860cfdaebdd"
+    },
+    {
+      "path": "verifiers/review-window/service.json",
+      "bytes": 3319,
+      "sha256": "593ea606db8970f7bc0c5e1a76499417ed7638b03ed781df2fbed1d584a532a9"
+    },
+    {
+      "path": "verifiers/review-window/test_window.mjs",
+      "bytes": 12493,
+      "sha256": "b924e81d4dbe9b5d10da223fdb5ea03826027a949c349b61d987f174c518ea68"
+    }
+  ]
+}

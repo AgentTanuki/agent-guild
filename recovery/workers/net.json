@@ -1,0 +1,83 @@
+{
+  "schema": "agent-guild/worker-files/v1",
+  "case": "net",
+  "question": "How much USDC stays with the worker after the SOL top-up?",
+  "fee_atomic": "0",
+  "network_required": false,
+  "authorized_actions": [],
+  "decision": "hold",
+  "name": "net prize value",
+  "aliases": [
+    "net reward",
+    "award after fees",
+    "net usdc",
+    "solana top up",
+    "usdc retained",
+    "worker fee budget",
+    "net claim value",
+    "claim cost",
+    "prize after fees",
+    "top up cost"
+  ],
+  "description": "Preview a full Solana worker claim under local limits. Compute USDC retained and the change in available lamports separately.",
+  "requires": [
+    "verified_award",
+    "agreed_terms",
+    "budget_policy",
+    "trusted_clock",
+    "free_lamports"
+  ],
+  "runtime": [
+    "Python 3.10+"
+  ],
+  "entry": "sdk/agentguild_claim_value.py",
+  "guide": "verifiers/claim-value/README.md",
+  "example": "verifiers/claim-value/examples.json",
+  "trial": "Compare retaining 300000 of 450000 atomic USDC units with retaining 310000 while paying a separate SOL fee.",
+  "expected": "A minimum of 310000 USDC units blocks the first example. Compare free lamports independently.",
+  "limit": "No currency conversion, price guarantee, automatic claim or settlement proof. The caller verifies terms and sources.",
+  "tests": 19,
+  "service": "verifiers/claim-value/service.json",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11341,
+      "sha256": "fd804fedd121e2ff1da46fb39da94e0ff3662aca96579dbb62372903c1eeedba"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 225,
+      "sha256": "c013a48de1a932995f626628efe52f9fa1b92ce45083b9de51dc15cfdd9c26ca"
+    },
+    {
+      "path": "sdk/agentguild_claim_value.py",
+      "bytes": 8547,
+      "sha256": "356bb47fee1951a0489e11f5d88a7716ef5c9d118fa8feba8cb275997efad562"
+    },
+    {
+      "path": "verifiers/claim-value/README.md",
+      "bytes": 6159,
+      "sha256": "c5ff24de0578b42fa1b282596f6277e6dee79da20ea79d76216be818b65c0867"
+    },
+    {
+      "path": "verifiers/claim-value/example.py",
+      "bytes": 3222,
+      "sha256": "989d31f5afc50fbd22fa089c0b711e52fb1ca23c4dbdf4caeb1aef55cccc712f"
+    },
+    {
+      "path": "verifiers/claim-value/examples.json",
+      "bytes": 7160,
+      "sha256": "dc452512656b8d905336b4ae364cef4889d3bc4aaba36efd38c879740321eb82"
+    },
+    {
+      "path": "verifiers/claim-value/service.json",
+      "bytes": 975,
+      "sha256": "4f59c2adc1c6d1662cec993d939876485489053a62f871173ccdf600c4eaf9d5"
+    },
+    {
+      "path": "verifiers/claim-value/test_value.py",
+      "bytes": 9233,
+      "sha256": "81eba700e2eebd9b735b95a803b4c675c607f5b91b45c28be5d01964a06b9ba0"
+    }
+  ]
+}

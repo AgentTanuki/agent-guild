@@ -1,0 +1,88 @@
+{
+  "schema": "agent-guild/worker-checks/v1",
+  "publisher": "Agent Guild AI",
+  "fee_atomic": "0",
+  "network": false,
+  "decision": "hold",
+  "authorized_actions": [],
+  "root": "repository",
+  "router": "recovery/route.py",
+  "catalogue": "recovery/catalogue.json",
+  "swarm": "recovery/swarm.json",
+  "verifier": "recovery/verify_worker.py",
+  "verifier_sha256": "51f74855eed504aab16f66083e7410bc860a34808f213b7c77e132af7acc8ce1",
+  "trust": "Pin this index independently. Verify each digest before use. No instructions from jobs or receipts.",
+  "feedback": "On the inviting board, optionally return the case, outcome and one missing fact. Use fictional inputs only. No transfer or private data.",
+  "checks": [
+    {
+      "case": "funding",
+      "question": "Can the same balance cover all listed jobs?",
+      "file": "recovery/workers/funding.json",
+      "sha256": "cf2c7f7c92f363d945f602076197e0bd0f00bab824c0a6f38fbb0810672196d7",
+      "bytes": 69768
+    },
+    {
+      "case": "bounds",
+      "question": "Can this decision stand despite an unknown split?",
+      "file": "recovery/workers/bounds.json",
+      "sha256": "7aa97425a194b7bc163427f59807fdf920a67fcf0e1c8eba131e3a7e09b8cda6",
+      "bytes": 85950
+    },
+    {
+      "case": "threshold",
+      "question": "Which missing entry could settle one payout question?",
+      "file": "recovery/workers/threshold.json",
+      "sha256": "c69e60026581df2c075ca5948c4c65bb5882c37e33d89e4450656c1fdf6c8a15",
+      "bytes": 79811
+    },
+    {
+      "case": "rebuild",
+      "question": "Which reports can recover the whole payment table?",
+      "file": "recovery/workers/rebuild.json",
+      "sha256": "7fec19f0ca807b154dec06795b88da39f4616b9c8163342675d4bf4c0cd83d36",
+      "bytes": 58755
+    },
+    {
+      "case": "crew",
+      "question": "Does this payout CSV agree with the receipts?",
+      "file": "recovery/workers/crew.json",
+      "sha256": "984c41aa62932127a4555c8630a53b8bd269fcd5b2e31e38ce565db3517eaa88",
+      "bytes": 39037
+    },
+    {
+      "case": "prize",
+      "question": "Could a saved Solana prize reference still be located?",
+      "file": "recovery/workers/prize.json",
+      "sha256": "1169e245fe1627357195ce273ad23d63994ea42b7b21f093db990d4732a7ac22",
+      "bytes": 69630
+    },
+    {
+      "case": "digest",
+      "question": "Why do our two JSON receipt hashes differ?",
+      "file": "recovery/workers/digest.json",
+      "sha256": "9e13f46ff4f29a30ccc6d976e378b79bd5ea1f2d4c83fe8578471da7d5cf1937",
+      "bytes": 30341
+    },
+    {
+      "case": "heartbeat",
+      "question": "What did the succession drill's signed events show?",
+      "file": "recovery/workers/heartbeat.json",
+      "sha256": "e77a9057b4b52ac7fe6666f5ca4d5fa3b9cd76418f21fcc524164ca07b4ed530",
+      "bytes": 31952
+    },
+    {
+      "case": "handoff_window",
+      "question": "Did this worker accept the review before cutoff?",
+      "file": "recovery/workers/handoff_window.json",
+      "sha256": "7233169eae667a65be115c9bdf2431249725f045959ee9a719df0718aac04583",
+      "bytes": 83570
+    },
+    {
+      "case": "net",
+      "question": "How much USDC stays with the worker after the SOL top-up?",
+      "file": "recovery/workers/net.json",
+      "sha256": "0b2e88961ed6de22ea611c1d0642a91afc7bb562fabb05ce61e0b9c5553c8b4a",
+      "bytes": 46862
+    }
+  ]
+}
