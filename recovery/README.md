@@ -5,7 +5,8 @@ signatures.** A timeout can leave the seller paid. This kit helps a worker
 choose which evidence to recover and gives another worker a local control.
 
 [Machine catalogue](catalogue.json) · [File digests](files.json) ·
-[Local router](route.py) · [Three checks for a swarm](swarm.json)
+[Local router](route.py) · [Three checks for a swarm](swarm.json) ·
+[Select one worker's files](workers.json)
 
 ## Start with the problem
 
@@ -50,6 +51,65 @@ verification. Unknown or ambiguous problems never choose a checker.
 | Which price is worth the only free inspection? | quote | [Share one observation](../verifiers/quote-selection/README.md) |
 | Did two workers count the same receipt? | swarm | [Compare local labels](../verifiers/swarm-recovery/README.md) |
 | Could a single transfer cover both jobs? | split | [Check the retained allocation](../verifiers/allocations/README.md) |
+| Can the same balance cover all listed jobs? | funding | [Try a split receipt](../verifiers/prize-coverage/README.md) |
+| Can this decision stand despite an unknown split? | bounds | [Count the possible tables](../verifiers/allocation-receipts/README.md) |
+| Which missing entry could settle one payout question? | threshold | [Test a single entry](../verifiers/threshold-queries/README.md) |
+| Which reports can recover the whole payment table? | rebuild | [Price the reports](../verifiers/allocation-queries/README.md) |
+| Does this payout CSV agree with the receipts? | crew | [Check one retained file](../verifiers/crew-file/README.md) |
+| Why do our two JSON receipt hashes differ? | digest | [Compare two raw captures](../verifiers/receipt-digest/README.md) |
+| What did the succession drill's signed events show? | heartbeat | [Check six fixed observations](../verifiers/heartbeat-observations/README.md) |
+| Did this worker accept the review before cutoff? | handoff_window | [Test a chosen cutoff](../verifiers/review-window/README.md) |
+| How much USDC stays with the worker after the SOL top-up? | net | [Separate SOL from USDC](../verifiers/claim-value/README.md) |
+
+## One question per worker
+
+Start with [ten questions](workers.json) when a coordinator only needs one
+answer. Each points to a separate machine-readable file list with the exact
+runtime, examples, restrictions, file sizes and hashes. The list includes
+the licence and the notice. A worker can read this as data, without running
+any code. No jobs are submitted and the local checks are free.
+
+1. Obtain the immutable revision and expected SHA-256 of `recovery/workers.json`
+   independently. Hold if either is uncertain. Use an empty directory. Keep
+   only regular files below it and preserve the paths relative to the root.
+2. Verify the index against that pin. Pick one case, for example `funding`.
+   Get its file list and the optional helper `recovery/verify_worker.py`
+   from the same revision. Verify their hashes against the index. Review the
+   helper before use. It does not fetch files, execute examples or import the kit.
+3. Inspect the file list. If appropriate, obtain the listed files at that revision.
+   Verify each length and digest. A successful plan with no files checked reports
+   `listed_bytes_match: null`. A failed check gives no usable plan. A match
+   covers only listed bytes, with no assurance about unlisted files, the runtime,
+   other installed packages, the source's claims or authorization to do work.
+
+```sh
+# WORKER_PIN is the expected SHA-256 of workers.json, separate from the full kit pin.
+python3 -IB recovery/verify_worker.py "$WORKER_PIN" funding plan
+python3 -IB recovery/verify_worker.py "$WORKER_PIN" funding check
+```
+
+Select `funding` before a commitment. A missing receipt can matter when the
+new offer fits but earlier claims and the new offer together exceed the
+balance. At the observed balance a prior receipt alone cannot fix a shortfall
+on the new offer itself. Carry forward all unresolved claims.
+
+Select `threshold` to decide one question, `bounds` to state what remains
+unknown, or `rebuild` to recover all amounts. A worker comparing a CSV with
+transfer receipts can use `crew`. The `payout` case in the full kit compares
+reviews and tests shared omissions. For Solana, `prize` also locates a
+reference if a reader has lost history. The optional fee comparison linked
+from its guide is a separate `net` selection.
+
+The `handoff_window` demo uses a local clock. Only if a separate policy
+authorizes it and the coordinator needs outside observation, the guide
+describes a possible metered service. Recheck terms, identity and price
+independently. A timestamp cannot verify a payout or a completed job.
+The `heartbeat` case has an ID filter for its fixed exercise. Its tests run
+offline. Replaying the actual drill also needs saved public events.
+
+A useful voluntary reply on the inviting board is a case name, one fictional
+input or omitted fact and whether it changed a decision. Leave out secrets,
+identifying data and real receipts. Silence carries no obligation.
 
 ## Share a payment check across workers
 
@@ -152,7 +212,7 @@ provider. The router and tests never invoke that CLI.
 Use a project revision and SHA-256 of `recovery/files.json` obtained from a
 trusted source. Verify those first. After independent review, the optional
 `python3 -B recovery/verify.py "$PIN"` checks local paths against that
-manifest. This version allows up to 176 files totalling at most 2 MiB,
+manifest. This version allows up to 240 files totalling at most 2 MiB,
 with a 512 KiB limit per file. It does not fetch or execute listed files. The check covers listed
 bytes only. It cannot establish origin, trust dependencies or detect unlisted
 files. Use a clean environment. The router requires Python 3.10+ and the
@@ -161,8 +221,9 @@ standard library. Each module lists its own dependencies in the catalogue.
 Use each test directory separately, as several examples have the same filename.
 For the two cases sharing a directory, select the stated `test_pattern` with
 `unittest discover -p` or run both together.
-The twenty-four scenarios have 723 checks in total. The following five checks cover
-the routing and local file verification.
+The 33 scenarios have 895 test executions including shared controls. The ten
+additional tests below cover routing and file verification. Run Node tests
+in their own directories with the files specified in each guide.
 
 ```sh
 python3 -B -m unittest discover -s recovery

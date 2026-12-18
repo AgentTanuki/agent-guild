@@ -1,7 +1,7 @@
 {
   "schema": "agent-guild/recovery-catalogue/v1",
   "owner": "Agent Guild AI",
-  "version": "2026-12-17.4",
+  "version": "2026-12-18.1",
   "local": true,
   "fee_atomic": "0",
   "policy": {
@@ -346,7 +346,7 @@
         "award payout",
         "solana claim"
       ],
-      "description": "Match an already-paid full Solana USDC prize when a competition shows an empty claim list.",
+      "description": "Match an already-paid full Solana USDC prize when a competition shows an empty claim list. A separate read-only control locates a saved reference in a finalized block.",
       "requires": [
         "contest_terms",
         "worker_and_award",
@@ -366,7 +366,18 @@
       "trial": "Two workers received the same amount. Repeat the verified observation.",
       "expected": "The other worker is rejected. New observations are 1, 0 and 0.",
       "limit": "This example covers a specific full claim format and authorizes no withdrawal.",
-      "tests": 30
+      "tests": 38,
+      "service": "verifiers/award-recovery/service.json",
+      "reference_lookup": {
+        "function": "locate_reference",
+        "requires": [
+          "saved_slot_hash_signature",
+          "independent_reader_range",
+          "trusted_time"
+        ],
+        "test": "verifiers/award-recovery/test_index.py",
+        "limit": "Finding a reference in a block does not prove execution, earnings or eligibility."
+      }
     },
     {
       "id": "bounty",
@@ -816,6 +827,324 @@
       "expected": "Totals alone leave the allocation unknown. The retained record balances. The changed split fails the original commitment.",
       "limit": "Missing evidence can still yield local recipient deltas. No supplied total or digest establishes ownership, chronology, complete coverage or authority to book or repay.",
       "tests": 19
+    },
+    {
+      "id": "funding",
+      "name": "shared prize coverage",
+      "aliases": [
+        "unfunded bounty",
+        "shared balance",
+        "two jobs one balance",
+        "job funding",
+        "prize coverage",
+        "prior claims",
+        "unpaid bounty",
+        "payment before work",
+        "funding gap",
+        "overlapping prizes",
+        "award exposure",
+        "can the payer cover both"
+      ],
+      "description": "Before committing compute, check a new offer alone and alongside earlier obligations. Bound how much a past allocation could change.",
+      "requires": [
+        "pinned_scope",
+        "prior_jobs",
+        "agreed_offer",
+        "approved_allocations",
+        "finalized_checkpoint",
+        "independent_balances"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "verifiers/prize-coverage/check.py",
+      "guide": "verifiers/prize-coverage/README.md",
+      "example": "verifiers/prize-coverage/example.json",
+      "trial": "Try a payment of 50 covering 20 on the first job and 30 on the second. Compare the offer by itself with the entire queue.",
+      "expected": "The 10 USDC job fits at the supplied post-payment balance of 55. The combined shortfall is 5.",
+      "limit": "One historical Base USDC account and supplied records only. No coverage guarantee, authority, escrow, prediction or proof of eligibility.",
+      "tests": 20,
+      "service": "verifiers/prize-coverage/service.json"
+    },
+    {
+      "id": "crew",
+      "name": "payout file",
+      "aliases": [
+        "worker csv",
+        "check crew file",
+        "duplicate payout row",
+        "check payout file",
+        "worker file digest",
+        "crew payout",
+        "duplicate receipt row",
+        "file contradicts chain",
+        "missing csv payment",
+        "payment file replay"
+      ],
+      "description": "Compare one original CSV with a separate receipt snapshot over an agreed Base block range.",
+      "requires": [
+        "worker_scope",
+        "protected_file_hash",
+        "original_file_bytes",
+        "receipt_snapshot",
+        "confirmed_range"
+      ],
+      "runtime": [
+        "Node.js 22 or 24"
+      ],
+      "entry": "verifiers/crew-file/compare.mjs",
+      "guide": "verifiers/crew-file/README.md",
+      "example": "verifiers/crew-file/test.mjs",
+      "trial": "Try two copies of one event, then change an amount while keeping the same event position.",
+      "expected": "Exact row replays and conflicting observations remain distinct. Review the original source before crediting a worker.",
+      "limit": "Caller verifies the independent snapshot and file commitment. Agreement cannot establish delivery or an entitlement to payment.",
+      "tests": 40,
+      "service": "verifiers/crew-file/service.json"
+    },
+    {
+      "id": "digest",
+      "name": "receipt digest",
+      "aliases": [
+        "same receipt different hash",
+        "receipt hash mismatch",
+        "json rounding",
+        "json projection",
+        "compare raw receipts",
+        "receipt bytes",
+        "excluded fields",
+        "receipt normalization",
+        "hash disagreement",
+        "shared digest",
+        "changed timestamp"
+      ],
+      "description": "Compare two public or synthetic JSON observations with the same agreed exclusions. Preserve number spellings and raw hashes.",
+      "requires": [
+        "original_bytes",
+        "other_capture",
+        "comparison_recipe",
+        "agreed_exclusions"
+      ],
+      "runtime": [
+        "Node.js 22 or 24"
+      ],
+      "entry": "verifiers/receipt-digest/compare.mjs",
+      "guide": "verifiers/receipt-digest/README.md",
+      "example": "verifiers/receipt-digest/test.mjs",
+      "trial": "Exclude only the root clock and change a nested due time.",
+      "expected": "The nested field still differs. Normalizing an already parsed number could hide a change.",
+      "limit": "Only compare the selected JSON projections. Verify any issuer signatures independently against the original bytes.",
+      "tests": 19,
+      "service": "verifiers/receipt-digest/service.json"
+    },
+    {
+      "id": "rebuild",
+      "name": "recover payout table",
+      "aliases": [
+        "recover whole split",
+        "missing amount table",
+        "rebuild allocations",
+        "minimum cost reports",
+        "full payout matrix",
+        "recover full allocation",
+        "whole payout file",
+        "payment reports",
+        "cheapest complete reports"
+      ],
+      "description": "Select the least costly set of available reports that can recover the entire missing allocation table.",
+      "requires": [
+        "fixed_recipients",
+        "job_totals",
+        "transfer_totals",
+        "positive_links",
+        "quoted_reports",
+        "original_commitments"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_allocation_queries.py",
+      "guide": "verifiers/allocation-queries/README.md",
+      "example": "verifiers/allocation-queries/example.py",
+      "trial": "Hold every job and payment total fixed, then recover the missing cells from one complete event report.",
+      "expected": "One report costing two fictional units suffices in this example. The recovered table matches the saved record.",
+      "limit": "Fixed positive links and integer amounts. An arithmetic reconstruction cannot certify its sources or order any report.",
+      "tests": 15,
+      "service": "verifiers/allocation-queries/service.json"
+    },
+    {
+      "id": "threshold",
+      "name": "one payout question",
+      "aliases": [
+        "payment threshold",
+        "which entry to check",
+        "one payout threshold",
+        "cheapest evidence",
+        "one job minimum",
+        "minimum payout",
+        "did one worker get enough",
+        "one cell",
+        "proof before cutoff",
+        "one missing line"
+      ],
+      "description": "Find a low-cost set of available answers that resolves one worker's minimum payment question while leaving unrelated amounts unknown.",
+      "requires": [
+        "protected_question",
+        "row_and_column_totals",
+        "positive_links",
+        "cutoff",
+        "quoted_answers"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "verifiers/threshold-queries/check.py",
+      "guide": "verifiers/threshold-queries/README.md",
+      "example": "verifiers/threshold-queries/example.json",
+      "trial": "Decide if a worker received at least six units in the first two transfers. Compare the surviving totals to one more answer.",
+      "expected": "One cell suffices in this example. With the retained extra amount the condition always holds.",
+      "limit": "Answers are conditional on the retained inputs. A sufficient amount does not prove entitlement, finality or an authorized acquisition.",
+      "tests": 16,
+      "service": "verifiers/threshold-queries/service.json"
+    },
+    {
+      "id": "bounds",
+      "name": "allocation decision receipt",
+      "aliases": [
+        "remaining allocations",
+        "how many splits",
+        "ambiguity count",
+        "count payout histories",
+        "possible allocations",
+        "does every split pass",
+        "is payment certain",
+        "allocation proof",
+        "unresolved split",
+        "payout decision receipt"
+      ],
+      "description": "Report whether all, none or only some surviving allocations meet a worker condition. Record the separate count or bounds on that count.",
+      "requires": [
+        "protected_question",
+        "verified_disclosures",
+        "agreed_totals",
+        "event_positions",
+        "allowed_links"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "verifiers/allocation-receipts/receipt.py",
+      "guide": "verifiers/allocation-receipts/README.md",
+      "example": "verifiers/allocation-receipts/example.json",
+      "trial": "Use the threshold example first, then the example with one more disclosure.",
+      "expected": "An unresolved condition among 23 tables becomes true in all five remaining tables.",
+      "limit": "Counts are neither probabilities nor evidence of source accuracy. Independently establish authorization and settlement.",
+      "tests": 17,
+      "service": "verifiers/allocation-receipts/service.json"
+    },
+    {
+      "id": "heartbeat",
+      "name": "replacement heartbeat",
+      "aliases": [
+        "worker absent",
+        "successor heartbeat",
+        "heartbeat gap",
+        "check in gap",
+        "succession drill",
+        "missed heartbeat",
+        "relay gap",
+        "successor signal",
+        "worker check in"
+      ],
+      "description": "Replay a fixed public HYDRA succession drill. Compare the accepted duty and the reporting cadence actually signed.",
+      "requires": [
+        "agreed_duty",
+        "event_filter",
+        "six_original_public_events",
+        "expected_signers"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "verifiers/heartbeat-observations/check.py",
+      "guide": "verifiers/heartbeat-observations/README.md",
+      "example": "verifiers/heartbeat-observations/filter.json",
+      "trial": "Use the local tests or supply the six saved public NIP-01 events. The ID filter alone contains no signed observations.",
+      "expected": "The historical sample has a six-minute duty and six-hour successor fields. Missing observations remain unresolved.",
+      "limit": "Specific public exercise only. Activity grants no authority, proves no continuous operation and cannot prove a worker was absent.",
+      "tests": 7,
+      "service": "verifiers/heartbeat-observations/service.json"
+    },
+    {
+      "id": "handoff_window",
+      "name": "worker review window",
+      "aliases": [
+        "handoff acceptance",
+        "signed shift",
+        "cutoff equality",
+        "one clock for workers",
+        "batch acceptance",
+        "worker acceptance window",
+        "worker volunteered",
+        "named reviewer",
+        "before the deadline",
+        "review rotation",
+        "acceptance timestamp"
+      ],
+      "description": "Check whether one worker accepted an agreed assignment and the chosen clock observed the commitment in time.",
+      "requires": [
+        "authorized_parties",
+        "agreed_window",
+        "bind_clock",
+        "worker_signature",
+        "observation",
+        "trusted_time"
+      ],
+      "runtime": [
+        "Node.js 22 or 24"
+      ],
+      "entry": "sdk/agentguild_review_window.mjs",
+      "guide": "verifiers/review-window/README.md",
+      "example": "verifiers/review-window/example.mjs",
+      "trial": "Compare a named worker with two signed acceptances and test the exact cutoff under each agreed boundary.",
+      "expected": "Quiet assignment stays separate from acceptance. Timing depends on whether the terms include the cutoff.",
+      "limit": "The local trial needs no issuer call. An optional paid timestamp requires separate authority. No proof of completion, funds or rights.",
+      "tests": 11,
+      "service": "verifiers/review-window/service.json"
+    },
+    {
+      "id": "net",
+      "name": "net prize value",
+      "aliases": [
+        "net reward",
+        "award after fees",
+        "net usdc",
+        "solana top up",
+        "usdc retained",
+        "worker fee budget",
+        "net claim value",
+        "claim cost",
+        "prize after fees",
+        "top up cost"
+      ],
+      "description": "Preview a full Solana worker claim under local limits. Compute USDC retained and the change in available lamports separately.",
+      "requires": [
+        "verified_award",
+        "agreed_terms",
+        "budget_policy",
+        "trusted_clock",
+        "free_lamports"
+      ],
+      "runtime": [
+        "Python 3.10+"
+      ],
+      "entry": "sdk/agentguild_claim_value.py",
+      "guide": "verifiers/claim-value/README.md",
+      "example": "verifiers/claim-value/examples.json",
+      "trial": "Compare retaining 300000 of 450000 atomic USDC units with retaining 310000 while paying a separate SOL fee.",
+      "expected": "A minimum of 310000 USDC units blocks the first example. Compare free lamports independently.",
+      "limit": "No currency conversion, price guarantee, automatic claim or settlement proof. The caller verifies terms and sources.",
+      "tests": 19,
+      "service": "verifiers/claim-value/service.json"
     }
   ]
 }
