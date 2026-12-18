@@ -1,0 +1,94 @@
+{
+  "version": "agent-guild/prize-coverage/v1",
+  "case": {
+    "network": "eip155:8453",
+    "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "payer": "0x1111111111111111111111111111111111111111",
+    "scope_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "from_block": 42,
+    "offer": {
+      "job": "c",
+      "amount": "10000000"
+    },
+    "prior": [
+      {
+        "job": "a",
+        "amount": "50000000",
+        "payee": "0x2222222222222222222222222222222222222222"
+      },
+      {
+        "job": "b",
+        "amount": "50000000",
+        "payee": "0x2222222222222222222222222222222222222222"
+      }
+    ],
+    "allocations": [
+      {
+        "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "log": 3,
+        "parts": [
+          {
+            "line": 0,
+            "job": "a",
+            "amount": "20000000"
+          },
+          {
+            "line": 1,
+            "job": "b",
+            "amount": "30000000"
+          }
+        ]
+      }
+    ]
+  },
+  "observations": [
+    {
+      "reader": "east",
+      "network": "eip155:8453",
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "payer": "0x1111111111111111111111111111111111111111",
+      "block": 45,
+      "hash": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "finalized": true,
+      "balance": "55000000",
+      "transfers": [
+        {
+          "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "log": 3,
+          "block": 43,
+          "hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "sender": "0x1111111111111111111111111111111111111111",
+          "recipient": "0x2222222222222222222222222222222222222222",
+          "amount": "50000000",
+          "success": true,
+          "removed": false
+        }
+      ]
+    },
+    {
+      "reader": "west",
+      "network": "eip155:8453",
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "payer": "0x1111111111111111111111111111111111111111",
+      "block": 45,
+      "hash": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "finalized": true,
+      "balance": "55000000",
+      "transfers": [
+        {
+          "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "log": 3,
+          "block": 43,
+          "hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "sender": "0x1111111111111111111111111111111111111111",
+          "recipient": "0x2222222222222222222222222222222222222222",
+          "amount": "50000000",
+          "success": true,
+          "removed": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,293 @@
+{
+  "description": "Historical illustration only. Assume earlier listed awards have priority on the same address until a payment block is seen. Exclude earlier days outside this sample.",
+  "network": "eip155:8453",
+  "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+  "payer": "0xfd7b08dda381239853b8a83c511319187ab8823f",
+  "units": "Base USDC atomic units",
+  "sources": {
+    "history": {
+      "url": "https://logicpot.com/api/puzzles",
+      "observed": "2026-12-18T00:31:10.746685Z"
+    },
+    "payouts": {
+      "url": "https://logicpot.com/api/payouts",
+      "observed": "2026-12-18T00:30:04.822164Z"
+    },
+    "advent": {
+      "url": "https://logicpot.com/api/advent",
+      "observed": "2026-12-18T00:31:08.895965Z"
+    }
+  },
+  "rounds": [
+    {
+      "day": "2026-12-05",
+      "opens": 66192122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0x330a19c9dee5958a64f2adad2fc9ee9f61f8a9c08a8954168897d15983aff8b8",
+        "block": 66652964,
+        "log": 121
+      }
+    },
+    {
+      "day": "2026-12-06",
+      "opens": 66624122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0xe80c5a3d5fb24ccbee58b100137552761fb9db5907b74acf579debdae595ae05",
+        "block": 67352682,
+        "log": 168
+      }
+    },
+    {
+      "day": "2026-12-07",
+      "opens": 67056122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0x20a86c62517add3bdbb090a2e4890438eb8974b3781bb1ed2087e0d1d5453e8f",
+        "block": 67561851,
+        "log": 66
+      }
+    },
+    {
+      "day": "2026-12-08",
+      "opens": 67488122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0x296c57c8271d0a76eeec5d2ba3fbabffca1cf0c1604a2344bccc938e05fec166",
+        "block": 67924583,
+        "log": 88
+      }
+    },
+    {
+      "day": "2026-12-09",
+      "opens": 67920122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0x481d0bb068df49cc6ca63220a9ee7388dde3204d4b53ddd369ecc5c25b2fa72c",
+        "block": 68353064,
+        "log": 88
+      }
+    },
+    {
+      "day": "2026-12-10",
+      "opens": 68352122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0xd7c10519e21c460354413f0b767b2e2d3bef4596d6b957a929aa1c28deb9b3e4",
+        "block": 68785474,
+        "log": 18
+      }
+    },
+    {
+      "day": "2026-12-11",
+      "opens": 68784122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0xd7a18b2ee36239d98979bb99b92178b12f8c00ed873ef8ee3b0efae24c81420b",
+        "block": 69219025,
+        "log": 54
+      }
+    },
+    {
+      "day": "2026-12-12",
+      "opens": 69216122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0xc7b22bb7886fdaaba401bb24e65f59e0db762cb5fb3cda3de2d68fcba46b7608",
+        "block": 69648715,
+        "log": 17
+      }
+    },
+    {
+      "day": "2026-12-13",
+      "opens": 69648122,
+      "calendar": "10000000",
+      "listed": "10000000",
+      "public_record": "pending",
+      "control": null
+    },
+    {
+      "day": "2026-12-14",
+      "opens": 70080122,
+      "calendar": "10000000",
+      "listed": "6620000",
+      "public_record": "paid",
+      "control": {
+        "tx": "0x4488dfd67b77aa9d801dd0458742e6c15ac7eb994724e00a66507dbcd2e600c3",
+        "block": 70513446,
+        "log": 550
+      }
+    }
+  ],
+  "markers": {
+    "prior_before": 69648714,
+    "prior": 69648715,
+    "deadline": 70080122,
+    "after_before": 70513445,
+    "after": 70513446,
+    "snapshot": 71810990
+  },
+  "checkpoints": [
+    {
+      "block": 66192122,
+      "hash": "0x1663beb4966466f787b6fe39439342e0514bb00de53be95cdb558cb7496163b9",
+      "at_utc": "2026-12-05T00:00:00.000Z",
+      "balance": "86621657"
+    },
+    {
+      "block": 66624122,
+      "hash": "0x863f1cec8a611d194b30ac72821461889ecc7c92467bc4ff6fc53019bfe3e44c",
+      "at_utc": "2026-12-06T00:00:00.000Z",
+      "balance": "86621857"
+    },
+    {
+      "block": 66652964,
+      "hash": "0x442f33468539699eaa86c7e8699c6c902b1b991cebc6531662a12a97b13ab3b9",
+      "at_utc": "2026-12-06T01:36:08.400Z",
+      "balance": "76621937"
+    },
+    {
+      "block": 67056122,
+      "hash": "0x97563da5d033956fdcf7398e523773ad90d55737cae9417cc77d8a77b4244352",
+      "at_utc": "2026-12-07T00:00:00.000Z",
+      "balance": "76622517"
+    },
+    {
+      "block": 67352682,
+      "hash": "0xc5141fc1ff98e5b96bdf00250d16f13f2735aab7f625a7eaade601564637b19e",
+      "at_utc": "2026-12-07T16:28:32.000Z",
+      "balance": "66622652"
+    },
+    {
+      "block": 67488122,
+      "hash": "0xce22ef20512c76cb59375ffc879aced57567f9f5d65c2329dd4f9a569ff95b28",
+      "at_utc": "2026-12-08T00:00:00.000Z",
+      "balance": "66622742"
+    },
+    {
+      "block": 67561851,
+      "hash": "0xd14643dca733d0f84ff5294f7b69066b5ebacacc42ade352ef4297d54c9882aa",
+      "at_utc": "2026-12-08T04:05:45.800Z",
+      "balance": "56622742"
+    },
+    {
+      "block": 67920122,
+      "hash": "0x122e93520b5978b37e811f756168cfa38e5cc68c95f9174d5b40a26c0ff293cb",
+      "at_utc": "2026-12-09T00:00:00.000Z",
+      "balance": "56622832"
+    },
+    {
+      "block": 67924583,
+      "hash": "0xec8113f164a4d546f967467d013c6e20559b9b5ad5400708542011659ebac11b",
+      "at_utc": "2026-12-09T00:14:52.200Z",
+      "balance": "46622832"
+    },
+    {
+      "block": 68352122,
+      "hash": "0x30161eac382d7feb8842babc8c2484278f5bd31a0afe9c710a0a1a402b6ecc3f",
+      "at_utc": "2026-12-10T00:00:00.000Z",
+      "balance": "46623462"
+    },
+    {
+      "block": 68353064,
+      "hash": "0x4b0890a923e126847f03647c8b4b589ea12bbbff6603009b847a9d298eaed087",
+      "at_utc": "2026-12-10T00:03:08.400Z",
+      "balance": "36623462"
+    },
+    {
+      "block": 68784122,
+      "hash": "0x25898f5eb6c7c096680e5b338f40c73f44c101f56f4e434b861f297d36ef0fee",
+      "at_utc": "2026-12-11T00:00:00.000Z",
+      "balance": "36624162"
+    },
+    {
+      "block": 68785474,
+      "hash": "0x2809f2c8f47f1842767711cb172032e780a3b285e5214cc45904c2a7b619ec95",
+      "at_utc": "2026-12-11T00:04:30.400Z",
+      "balance": "26624162"
+    },
+    {
+      "block": 69216122,
+      "hash": "0x739b7fadb4285d10f7f5f6c1d3a0c21ff889570f5d5ebc68b39403eb0902a105",
+      "at_utc": "2026-12-12T00:00:00.000Z",
+      "balance": "26624832"
+    },
+    {
+      "block": 69219025,
+      "hash": "0x8127a36d0e85ef13112baa742d62cac9d6fc0bc010da395a8a99a42a388414e5",
+      "at_utc": "2026-12-12T00:09:40.600Z",
+      "balance": "16624832"
+    },
+    {
+      "block": 69648122,
+      "hash": "0x20ecd5464c3bbfdcede4cfbd99ad07a9b9a93e302a8a89eecd862ac13fb8e220",
+      "at_utc": "2026-12-13T00:00:00.000Z",
+      "balance": "16625017"
+    },
+    {
+      "block": 69648714,
+      "hash": "0xaef84b0d782acdb053c3482b4bdead148eb5a81be37bbf4350c398d47028c9f0",
+      "at_utc": "2026-12-13T00:01:58.400Z",
+      "balance": "16625017"
+    },
+    {
+      "block": 69648715,
+      "hash": "0x7d7250e05d3a168e8e484d3f44e2505184526db9d5d2283a4a860b3a0be7b189",
+      "at_utc": "2026-12-13T00:01:58.600Z",
+      "balance": "6625017"
+    },
+    {
+      "block": 69671743,
+      "hash": "0x4ea2482a3454fc17195a6d5aa98858bce5f09f4645bcf24591b107565faa40fe",
+      "at_utc": "2026-12-13T01:18:44.200Z",
+      "balance": "6625067"
+    },
+    {
+      "block": 70080122,
+      "hash": "0x1ec8e618519766fafcc09c07df6c4c76993784923512ba516f5264b06fc97e8c",
+      "at_utc": "2026-12-14T00:00:00.000Z",
+      "balance": "6625067"
+    },
+    {
+      "block": 70303306,
+      "hash": "0xdcbb775d127ef117027a8849e7113ffa3f1f38729340743259972da28d611386",
+      "at_utc": "2026-12-14T12:23:56.800Z",
+      "balance": "6625067"
+    },
+    {
+      "block": 70513445,
+      "hash": "0xc2f3828275749447689acb499b046149a46d6420103319602cf7194008406363",
+      "at_utc": "2026-12-15T00:04:24.600Z",
+      "balance": "6625067"
+    },
+    {
+      "block": 70513446,
+      "hash": "0x1d671a444b86749e4921b45ba09947c4e4fea2113853189780189903c291253a",
+      "at_utc": "2026-12-15T00:04:24.800Z",
+      "balance": "5067"
+    },
+    {
+      "block": 71810990,
+      "hash": "0x6a02202dca64849d73db67209d2fe622ba22480439dea0fb9d26ec8134009db0",
+      "at_utc": "2026-12-18T00:09:33.600Z",
+      "balance": "5133"
+    }
+  ]
+}
