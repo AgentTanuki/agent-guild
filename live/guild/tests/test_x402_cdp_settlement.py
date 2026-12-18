@@ -373,7 +373,8 @@ def test_unconfirmed_then_recovered_is_idempotent(mainnet_env, monkeypatch):
     with TestClient(app) as client:
         _rpc_down(monkeypatch)
         r1 = client.get("/search?capability=x", headers=hdr)
-        assert r1.status_code == 402
+        assert r1.status_code == 409
+        assert "PAYMENT-REQUIRED" not in r1.headers
         d = r1.json()["detail"]
         assert d["reason"] == "settlement_unconfirmed"
         assert d["transaction"].startswith("0x")

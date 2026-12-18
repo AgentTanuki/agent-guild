@@ -4,6 +4,7 @@
   "guild.preflight.deep",
   "guild.index",
   "guild.check",
+  "guild.recover",
   "guild.capabilities",
   "guild.report",
   "guild.invoke"
@@ -32,6 +33,7 @@
   "guild.preflight.deep",
   "guild.index",
   "guild.check",
+  "guild.recover",
   "guild.capabilities",
   "guild.report",
   "guild.invoke"
@@ -355,6 +357,12 @@
     "GET"
    ],
    "path": "/.well-known/x402"
+  },
+  {
+   "methods": [
+    "GET"
+   ],
+   "path": "/SKILL.md"
   },
   {
    "methods": [
@@ -1351,6 +1359,6 @@
   "recovery_mcp_card": "https://agent-guild-5d5r.onrender.com/.well-known/mcp/payment-recovery-server-card.json",
   "recovery_mcp_url": "https://agent-guild-5d5r.onrender.com/mcp/payment-recovery/",
   "repository": "https://github.com/AgentTanuki/agent-guild",
-  "version": "2.20.0"
+  "version": "2.21.0"
  }
 }

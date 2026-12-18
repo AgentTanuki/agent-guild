@@ -2475,9 +2475,7 @@ class Store:
 
           * `reserved` identifiers — no settlement can exist (the facilitator
             was never contacted), safe to delete;
-          * A2A payment tasks never completed (`payment-required`,
-            `payment-submitted`, `payment-failed`) — the money-side truth
-            lives in the payment-identifier record and billing log.
+          * unpaid A2A tasks with no retained settlement or pending record.
 
         NEVER deleted, at any age:
           * `completed` identifiers (financial evidence: settlement identity,
@@ -2526,8 +2524,15 @@ class Store:
                     if not rec.get("abandoned"):
                         rec["abandoned"] = True
                         flagged += 1
+            # Retain the submitted task as long as the matching transfer
+            # might need it to resume confirmation or retrieve a lost result.
+            recoverable = {(r.get("payload_fingerprint"), r.get("request_hash"))
+                           for r in self.x402_payment_ids.values()
+                           if r.get("payload_fingerprint") and r.get("status") in
+                           ("completed", "settled", "settling", "pending", "settled_unconfirmed")}
             for tid, task in list(self.x402_tasks.items()):
-                if task.get("status") == "payment-completed":
+                if (task.get("status") == "payment-completed"
+                        or (task.get("bound_payment"), task.get("request_hash")) in recoverable):
                     continue
                 if _age(task) >= task_keep_s:
                     del self.x402_tasks[tid]
@@ -2569,6 +2574,46 @@ class Store:
         with self.lock:
             rec = self.x402_tasks.get(task_id)
             return dict(rec) if rec else None
+
+    def x402_task_bind(self, task_id: str, digest: str) -> str:
+        """One submission per task under the gateway's single-writer contract.
+
+        Persist before the facilitator is contacted. Only the digest of the
+        normalised submission belongs in the task, never the signed payload.
+        A task from before this field existed cannot prove it is unused.
+        """
+        with self.lock:
+            old = self.x402_tasks.get(task_id)
+            if old is None or not digest:
+                return "conflict"
+            if old.get("bound_payment") not in ("", None, digest):
+                return "conflict"
+            if old.get("status") == "payment-completed" or old.get("transaction"):
+                return "replay_only"
+            if old.get("bound_payment") == digest:
+                return "bound"
+            if old.get("status") != "payment-required" or old.get("receipts"):
+                return "conflict"
+            if old.get("bound_payment") is None:
+                # Pre-upgrade tasks did not record their payment. Require
+                # matching durable evidence before resuming an old purchase.
+                if not old.get("request_hash") or not any(
+                        r.get("request_hash") == old["request_hash"]
+                        and r.get("payload_fingerprint") == digest
+                        and r.get("status") in ("settled", "settled_unconfirmed", "completed")
+                        for r in self.x402_payment_ids.values()):
+                    return "replay_only"
+            try:
+                with self._txn():
+                    self.x402_tasks[task_id] = {
+                        **old, "bound_payment": digest, "status": "payment-submitted"}
+                    if self.backend is not None:
+                        self._persist_kv("x402_tasks", self.x402_tasks)
+                    self._save()
+            except BaseException:
+                self.x402_tasks[task_id] = old
+                raise
+            return "bound"
 
     def x402_task_update(self, task_id: str, **fields: Any) -> Optional[dict[str, Any]]:
         with self.lock, self._txn():

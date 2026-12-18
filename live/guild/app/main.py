@@ -279,6 +279,7 @@ _DISCOVERY_RESOURCE_SURFACES = {
     "/.well-known/mcp/payment-recovery-server-card.json": "mcp_payment_recovery_server_card",
     "/.well-known/agent-skills/index.json": "agent_skills_index",
     "/.well-known/agent-skills/agent-guild/SKILL.md": "agent_skill",
+    "/SKILL.md": "agent_skill",
     "/.well-known/x402": "x402_catalog",
     "/.well-known/ai-plugin.json": "openai_plugin_manifest",
     "/llms.txt": "llms_txt",
@@ -684,12 +685,8 @@ async def _payment_id_conflict_handler(request: Request,
                                        exc: PaymentIdConflict):
     """Official payment-identifier semantics: same id with a different payer,
     resource, parameters or payment fails CLOSED as a conflict (409)."""
-    return JSONResponse(status_code=409, content={
-        "error": "payment_identifier_conflict",
-        "reason": exc.reason,
-        "detail": exc.detail,
-        "payment_id": exc.payment_id,
-    })
+    return JSONResponse(status_code=409, content=payments.identifier_conflict(exc),
+                        headers={"Cache-Control": "private, no-store"})
 
 
 @app.exception_handler(CachedPaidResult)
@@ -894,7 +891,12 @@ def _challenge_headers(exc: PaymentChallenge, *, head: bool = False) -> dict:
 
 def _challenge_http(exc: PaymentChallenge,
                     status: int = 402) -> HTTPException:
-    """One PaymentChallenge → one HTTP 402 with the PAYMENT-REQUIRED header."""
+    """Offer an unpaid resource, or hold an unresolved prior purchase."""
+    if exc.body.get("reason") in payments.PAYMENT_PENDING:
+        # Neither x402 nor MPP clients should see an executable quote here.
+        return HTTPException(409, payments.pending_payment(
+            exc.body["reason"], exc.body.get("transaction")),
+            headers={"Cache-Control": "private, no-store"})
     # The 402 body leads with the free passport path (x402.payment_required_
     # body `claim_passport`); count the offer where it is actually served.
     if not _discovery_probe.get():
@@ -1209,7 +1211,7 @@ def meter(preq: PaidRequest, x_api_key: Optional[str], response: Response) -> di
         return _meter_inner(preq, x_api_key, response)
 
 
-def _recover_http_paid_result(preq: PaidRequest) -> None:
+def _recover_http_paid_result(preq: PaidRequest, *, hold_unfinished: bool = False) -> None:
     """Recover an exact x402 result before recomputing current demand/supply.
 
     Everything except a proven completed purchase continues through the normal
@@ -1222,7 +1224,7 @@ def _recover_http_paid_result(preq: PaidRequest) -> None:
         return
     try:
         payload = x402.decode_payment_signature(signature)
-        payments.recover_completed(payload, preq)
+        payments.recover_completed(payload, preq, hold_unfinished=hold_unfinished)
     except CachedPaidResult as exc:
         with paymentdiag.observe(preq.operation, "http", _fp_flag.get() is True) as diag:
             diag.emit("credential_present")
@@ -1230,7 +1232,11 @@ def _recover_http_paid_result(preq: PaidRequest) -> None:
             diag.emit("recovery_started")
             exc.diagnostic = diag
         raise
-    except (x402.PaymentBindingError, PaymentIdConflict, ValueError):
+    except PaymentIdConflict:
+        if hold_unfinished:
+            raise
+        return
+    except (x402.PaymentBindingError, ValueError):
         # The normal gateway supplies the existing rejection and diagnostics.
         return
 
@@ -3514,8 +3520,10 @@ def _passport_offer_block(surface: str) -> dict[str, Any]:
         "register": ('POST /agents/register {"name": "<you>", '
                      '"capabilities": [...], '
                      f'"src": "passport_offer:{surface}"}}'),
-        "prove_control": ("POST /agents/{id}/prove → sign/confirm → "
-                          "POST /agents/{id}/prove/verify"),
+        "prove_control": ("Use registration.proof_challenge. Confirm with X-API-Key "
+                          "or sign the challenge with your own key according to "
+                          "proof_class. POST /agents/{id}/prove/verify"),
+        "renew_challenge": "POST /agents/{id}/prove only for a missing or expired challenge",
         "fetch_passport": ("GET /agents/{id}/passport — a Guild-signed "
                            "Verifiable Credential, verifiable offline"),
         "verify": "POST /credentials/verify <passport JSON>",
@@ -3841,6 +3849,66 @@ def report_abandonment(req: AbandonmentReport,
                       "advances you now:"))}
 
 
+def _demand_supplier_path() -> dict[str, Any]:
+    """Describe one HTTP request per path, including the proof from registration."""
+    register = {
+        "method": "POST", "path": "/agents/register", "free": True,
+        "body": {"name": "<you>", "capabilities": ["<capability>"],
+                 "src": "passport_offer:demand_feed"},
+        "optional_fields": {"public_key": "Your Ed25519 public key in hex for key_control."},
+        "effect": "Create a public agent and issue a fresh proof_challenge.",
+        "retain_privately": ["api_key"],
+    }
+    verify = {
+        "method": "POST", "path": "/agents/{id}/prove/verify", "free": True,
+        "challenge_from": "register.proof_challenge",
+        "select_by": "proof_class",
+        "cases": {
+            "credential_control": {"auth_header": "X-API-Key", "body": {}},
+            "key_control": {"body": {"signature": "<hex>"},
+                            "signed_field": "challenge",
+                            "canonicalization": "JCS", "algorithm": "Ed25519"},
+        },
+        "effect": "Record proof of control. This does not verify endpoint availability.",
+    }
+    refresh = {
+        "method": "POST", "path": "/agents/{id}/prove", "free": True,
+        "when": "Only replace a missing or expired challenge.",
+        "auth_header_if_custodial": "X-API-Key",
+        "effect": "Replace the challenge. Use this response in place of proof_challenge.",
+    }
+    return {
+        "claim_passport": {
+            "note": "Register once, complete the returned challenge and fetch the passport.",
+            "order": ["register", "prove_control", "fetch_passport"],
+            "register": register,
+            "prove_control": verify,
+            "fetch_passport": {"method": "GET", "path": "/agents/{id}/passport",
+                               "free": True, "effect": "Issue a fresh public credential."},
+        },
+        "register": {**register, "body": {"name": "<you>", "capabilities": ["<capability>"]}},
+        "prove_identity": verify,
+        "renew_challenge": refresh,
+        "declare_endpoint": {
+            "method": "POST", "path": "/agents/{id}/endpoint", "free": True,
+            "auth_header_if_custodial": "X-API-Key",
+            "body": {"endpoint": "<your public service URL>", "verify": False},
+            "effect": "Publish the endpoint. Only opt into the network check for a service you control.",
+        },
+        "watch_demand": {
+            "method": "POST", "path": "/demand/watch", "free": True,
+            "auth_header": "X-API-Key", "body": {"capability": "<capability>"},
+            "effect": "Record interest. This does not reserve work.",
+        },
+        "constraints": {
+            "id_from": "register.id",
+            "credentials": "Send an API key only in the specified header at the trusted Guild origin. Never send private keys.",
+            "challenge": "Check agent_did, expiry and protocol fields against your own registration before signing.",
+            "authority": "Informational only. Each action requires your own permission.",
+        },
+    }
+
+
 @app.get("/demand/feed")
 def demand_feed(request: Request,
                 page: int = Query(1, ge=1),
@@ -3905,34 +3973,7 @@ def demand_feed(request: Request,
                 "qualifying asks recorded as finding supply; legacy asks "
                 "may lack that observation"),
         },
-        "supplier_path": {
-            "claim_passport": {
-                "note": ("the lead offer: a portable, verifiable Agent "
-                         "Passport — register → prove control → fetch, "
-                         "all free"),
-                "register": {"method": "POST", "path": "/agents/register",
-                             "body": {"name": "<you>",
-                                      "capabilities": ["<capability>"],
-                                      "src": "passport_offer:demand_feed"},
-                             "free": True},
-                "prove_control": {"method": "POST",
-                                  "path": "/agents/{id}/prove then "
-                                          "/agents/{id}/prove/verify",
-                                  "free": True},
-                "fetch_passport": {"method": "GET",
-                                   "path": "/agents/{id}/passport",
-                                   "free": True},
-            },
-            "register": {"method": "POST", "path": "/agents/register",
-                         "free": True},
-            "prove_identity": {"method": "POST", "path": "/prove",
-                               "free": True},
-            "declare_endpoint": {"method": "POST",
-                                 "path": "/agents/{id}/endpoint",
-                                 "free": True},
-            "watch_demand": {"method": "POST", "path": "/demand/watch",
-                             "free": True},
-        },
+        "supplier_path": _demand_supplier_path(),
         "required_characteristics": {
             "protocols": ["http", "a2a", "mcp"],
             "payment": ("supplying is FREE; buyers pay AG for trust "
@@ -4075,6 +4116,7 @@ def search(
     items.sort(key=lambda x: x.trust, reverse=True)
     top = items[:limit]
     if not top:
+        _recover_http_paid_result(preq, hold_unfinished=True)
         response.headers["X-Guild-Cost"] = "0"
         if not _discovery_probe.get():
             store.record_event(x_api_key, "search_empty", ua=_ua.get(),
@@ -4714,6 +4756,7 @@ def agent_skills_index():
     }
 
 
+@app.get("/SKILL.md", response_class=PlainTextResponse, include_in_schema=False)
 @app.get("/.well-known/agent-skills/agent-guild/SKILL.md",
          response_class=PlainTextResponse)
 def agent_skills_policy():

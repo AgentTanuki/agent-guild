@@ -590,3 +590,41 @@ def test_refund_discovery_and_reject_private_inputs(isolated):
         response = client.post("/payment-recovery/reconcile", json={"attempts":[row]})
         assert response.status_code in (400,422) and "private-probe" not in response.text
     assert not isolated.billing_log
+
+
+def test_worker_entry_example_never_records_a_price_preference(isolated):
+    from typing import get_args
+    from urllib.parse import urlsplit
+    client = TestClient(main.app)
+    policy = client.get("/SKILL.md", follow_redirects=False)
+    assert policy.status_code == 200 and policy.headers["content-type"].startswith("text/markdown")
+    assert policy.text == client.get("/.well-known/agent-skills/agent-guild/SKILL.md").text
+    assert "](docs/" not in policy.text
+    for name in ("REFUNDS.md", "PURCHASE_RECOVERY.md"):
+        link = "https://github.com/AgentTanuki/agent-guild/blob/main/docs/" + name
+        assert link in policy.text and (ROOT / "docs" / name).is_file()
+    section = policy.text.split("## Reconcile an x402 purchase", 1)[1].split("\n## ", 1)[0]
+    endpoint = urlsplit(section.split("`POST ", 1)[1].split("`", 1)[0])
+    assert endpoint.geturl() == "https://agent-guild-5d5r.onrender.com/payment-recovery/reconcile"
+    example = json.loads(section.split("```json\n", 1)[1].split("\n```", 1)[0])
+    assert example == {"attempts": [ROW]}
+    response = client.post(endpoint.path, json=example)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["decisions"][0]["action"] == "check_authorization_locally"
+    assert result["cost_credits"] == 0
+    assert not result["authorizes_payment"] and not result["authorizes_replay"]
+    assert result == call(TOOL, example).structured_content
+    feedback = result["optional_feedback"]
+    assert feedback["http"] == "POST /payment-recovery/feedback" and feedback["tool"] == FEEDBACK
+    assert "only if permitted" in feedback["policy"] and "Skip examples" in feedback["policy"]
+    assert feedback["required_if_reporting"] == {
+        "outcome": list(get_args(recovery.Outcome)), "need": list(get_args(recovery.Need))}
+    question = feedback["signed_batch"]
+    assert question["optional"] is True
+    assert question["choices"] == list(get_args(recovery.PriceSignal))
+    assert question["default"] == recovery.Report(outcome="unresolved", need="none").signed_batch
+    assert "32 Base USDC transfers at 1 USDC total" in question["question"]
+    assert "No product offered" in question["limits"]
+    assert not isolated.billing_log
+    assert not client.get("/payment-recovery/feedback").json()["unclassified_reports"]

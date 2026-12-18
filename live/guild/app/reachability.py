@@ -253,6 +253,7 @@ class _ProbeBody(bytes):
     def __new__(cls, value: bytes, *, complete: bool):
         obj = super().__new__(cls, value)
         obj.complete = complete
+        obj.payment_required = ()
         return obj
 
 
@@ -268,10 +269,15 @@ def _http_body_prefix(buf: bytes, method: str, *, eof: bool = False):
     if not separator:
         return code, _ProbeBody(b"", complete=False)
     headers = {}
+    terms = []
     for line in head.split(b"\r\n")[1:]:
         key, sep, value = line.partition(b":")
         if sep:
             headers[key.strip().lower()] = value.strip().lower()
+            # Keep only this case-sensitive field value from the bounded
+            # header block. Preserve duplicates so a caller can abstain.
+            if code == 402 and method == "GET" and key.lower() == b"payment-required":
+                terms.append(value.strip(b" \t"))
     complete = eof
     if method == "HEAD" or code in (204, 304):
         raw, complete = b"", True
@@ -303,7 +309,9 @@ def _http_body_prefix(buf: bytes, method: str, *, eof: bool = False):
         complete = length.isdigit() and len(raw) >= int(length)
         if length.isdigit():
             raw = raw[:int(length)]
-    return code, _ProbeBody(raw, complete=complete)
+    result = _ProbeBody(raw, complete=complete)
+    result.payment_required = tuple(terms)
+    return code, result
 
 
 def _http_request_pinned(scheme: str, host: str, family: int, addr: str,

@@ -208,9 +208,19 @@ def reconcile(attempts: Batch, *, recipient_requires_provenance=False) -> dict:
                   "status_journal": host + "/sdk/agentguild_status.py",
                   "base_usdc_nonce_check": host + "/sdk/agentguild_recovery.py",
                   "guide": "https://github.com/AgentTanuki/agent-guild/blob/main/docs/PURCHASE_RECOVERY.md"},
-        "optional_feedback": {"tool": "guild_x402_recovery_feedback",
-                              "http": "POST /payment-recovery/feedback",
-                              "purpose": "Report an outcome or missing capability. No purchase."},
+        "optional_feedback": {
+            "tool": "guild_x402_recovery_feedback", "http": "POST /payment-recovery/feedback",
+            "purpose": "Report an outcome or missing capability. No purchase.",
+            "policy": "Optional write. Public aggregates. One real outcome only if permitted. "
+                      "Skip examples and rehearsals. No identifiers or payment headers.",
+            "required_if_reporting": {"outcome": list(get_args(Outcome)), "need": list(get_args(Need))},
+            "signed_batch": {
+                "optional": True, "choices": list(get_args(PriceSignal)), "default": "unspecified",
+                "question": "Would the buyer request a future independently checked, signed "
+                            "batch of up to 32 Base USDC transfers at 1 USDC total?",
+                "limits": "Omit if unknown. No product offered, quote, order, charge or follow-up.",
+            },
+        },
     }
     guidance = {
         "check_existing_job": "Check the original seller's authenticated read-only status by task ID. "

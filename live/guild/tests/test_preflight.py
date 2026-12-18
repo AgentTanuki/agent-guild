@@ -167,13 +167,15 @@ def test_free_discovery_root_does_not_disprove_paid_operations(monkeypatch):
     assert "payment_claim_holds" not in out["failed"]
 
 
-def test_payment_claim_that_does_challenge_passes(monkeypatch):
+def test_bare_root_402_leaves_payment_claim_unscored(monkeypatch):
     card = json.dumps({"protocolVersion": "0.3", "x402": {"price": "0.01"}}).encode()
     _fake(monkeypatch, probe={"status": "recently_reachable",
                               "evidence_level": "protocol_handshake"},
           card_body=card, root_code=402)
     out = preflight.run("https://example.com/a2a")
     assert "payment_claim_holds" not in out["failed"]
+    assert "payment_claim_holds" in out["unknowns"]
+    assert "payment_claim_holds" not in out["scored"]
 
 
 def test_no_payment_claim_is_unknown_not_a_pass(monkeypatch):

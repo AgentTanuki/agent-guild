@@ -10,8 +10,8 @@ Measured on 2026-07-31 across the live agent ecosystem:
   * Of 3,913 agents with a valid Agent Card, 42 (0.8%) sign it. The A2A
     discovery specification itself states it prescribes no registry API, and
     contains no mention of signatures.
-  * Of 2,459 agents self-labelled "paid", 141 (5.7%) actually answer with an
-    HTTP 402 challenge. The other 94.3% is an unverified string in a card.
+  * Of 2,459 agents self-labelled "paid", 141 (5.7%) returned HTTP 402.
+    That status alone does not establish a payment challenge.
   * x402 `exact` is a PUSH payment: irreversible once executed, `payTo` is a
     bare address bound to no legal entity, and the documented remedy for a
     bad outcome is "the seller sends the money back". Escrow and reputation
@@ -128,7 +128,7 @@ def _probe_get(url: str, path: str, timeout_ctx=None
     try:
         code, body = reachability._http_request_pinned(
             parts.scheme, host, family, addr, port, path, "GET", None, "", None)
-        return code, (body or b""), ""
+        return code, (body if body is not None else b""), ""
     except (ssl.SSLError, socket.error, OSError) as e:
         return None, b"", f"{type(e).__name__}"
     except Exception as e:  # noqa: BLE001 — a preflight must never 500
@@ -322,6 +322,63 @@ def _card_signature(url: str, card: dict[str, Any]) -> dict[str, Any]:
     return _check("agent_card_signed", "failed",
                   "no `signatures` or `proof` on the card",
                   verification="absent")
+
+
+def _unique_json_object(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError("non-unique field")
+        out[key] = value
+    return out
+
+
+def _invalid_constant(_):
+    raise ValueError("nonfinite JSON constant")
+
+
+def _payment_root_observation(url: str, prefix: bytes) -> str:
+    """Describe the bounded GET / only. Never return the terms or a payment hint.
+
+    No challenge for a method or path advertised in a card can be inferred
+    from this GET. A complete, unambiguous v2 header can still be useful
+    evidence. Body-only formats and other protocols remain unclassified.
+    """
+    values = getattr(prefix, "payment_required", ())
+    if not values:
+        return "http_402_only"
+    if len(values) != 1:
+        return "inconclusive_header"
+    try:
+        from x402.schemas import PaymentRequired
+
+        raw = base64.b64decode(values[0], validate=True)
+        if base64.b64encode(raw) != values[0]:
+            return "inconclusive_header"
+        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object,
+                         parse_constant=_invalid_constant)
+        if not isinstance(doc, dict) or doc.get("x402Version") != 2:
+            return "inconclusive_header"
+        challenge = PaymentRequired.model_validate(doc, strict=True)
+        if not challenge.accepts or not challenge.resource:
+            return "inconclusive_header"
+        for offer, requirement in zip(doc["accepts"], challenge.accepts):
+            terms = (requirement.scheme, requirement.asset, requirement.pay_to)
+            if ("payTo" not in offer or "maxTimeoutSeconds" not in offer
+                    or not all(s.strip() for s in terms)
+                    or not re.fullmatch(r"[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}", requirement.network)
+                    or not re.fullmatch(r"[1-9][0-9]*", requirement.amount)
+                    or requirement.max_timeout_seconds <= 0):
+                return "inconclusive_header"
+        origin = _origin(url)
+        resource = challenge.resource.url
+        if not resource.strip() or validate_target(resource):
+            return "inconclusive_header"
+        if resource not in (origin, origin + "/"):
+            return "x402_v2_other_resource"
+        return "x402_v2_root_terms"
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        return "inconclusive_header"
 
 
 def _claims_payment(card: dict[str, Any]) -> bool:
@@ -641,10 +698,14 @@ def _run(url: str, *, store=None) -> dict[str, Any]:
     if truncated:
         pass                      # already reported as unknown above
     elif card and _claims_payment(card):
-        pcode, _pbody, perr = _probe_get(url, "/")
+        pcode, pbody, perr = _probe_get(url, "/")
         if pcode == 402:
-            checks.append(_check("payment_claim_holds", "proven",
-                                 "returned a 402 payment challenge as claimed"))
+            checks.append(_check(
+                "payment_claim_holds", "unknown",
+                "GET / returned HTTP 402. The advertised operation, price "
+                "and payee remain unverified. Never authorize payment on "
+                "this observation.",
+                root_observation=_payment_root_observation(url, pbody)))
         elif pcode is None:
             checks.append(_check("payment_claim_holds", "unknown",
                                  perr or "could not probe the paid surface"))

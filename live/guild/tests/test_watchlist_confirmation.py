@@ -38,7 +38,7 @@ def test_delayed_confirmation_restores_original_export(
     client = TestClient(main.app)
     if via_mcp:
         first = client.get(path, headers=headers)
-        assert first.status_code == 402 and "settlement_unconfirmed" in first.text
+        assert first.status_code == 409 and "settlement_unconfirmed" in first.text
     else:
         first = _call(BUY, args)
         assert first.is_error and first.structured_content["reason"] == "settlement_unconfirmed"
@@ -62,7 +62,7 @@ def test_delayed_confirmation_restores_original_export(
     bad.payload["signature"] = "0x" + "cd" * 65
     assert client.get(path, headers={"PAYMENT-SIGNATURE": sig_header(bad)}).status_code == 409
     pending = client.get(path, headers=headers)
-    assert pending.status_code == 402 and "settlement_unconfirmed" in pending.text
+    assert pending.status_code == 409 and "settlement_unconfirmed" in pending.text
     if via_mcp:
         result = _call(BUY, args)
         assert not result.is_error and result.structured_content == original
