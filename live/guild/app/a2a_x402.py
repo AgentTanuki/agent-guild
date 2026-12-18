@@ -311,6 +311,7 @@ def build_payment_required_task(preq: PaidRequest, credits_cost: int,
     store.x402_task_create({
         "id": task_id,
         "status": "payment-required",
+        "bound_payment": "",
         "operation": preq.operation,
         "resource": preq.resource_url,
         "request_hash": preq.request_hash,
@@ -351,8 +352,8 @@ def build_payment_required_task(preq: PaidRequest, credits_cost: int,
 
 
 def _extract_payment_meta(message: dict[str, Any]) -> tuple[Optional[str], dict[str, Any]]:
-    meta = message.get("metadata") or {}
-    return message.get("taskId"), meta
+    meta = message.get("metadata")
+    return message.get("taskId"), meta if isinstance(meta, dict) else {}
 
 
 def is_payment_submission(message: dict[str, Any]) -> bool:
@@ -362,8 +363,6 @@ def is_payment_submission(message: dict[str, Any]) -> bool:
 
 def _failed_task(task_id: str, code: str, detail: str,
                  receipts: list[dict[str, Any]]) -> dict[str, Any]:
-    settle = {"success": False, "errorReason": detail,
-              "network": x402.network(), "transaction": ""}
     return {
         "kind": "task",
         "id": task_id,
@@ -371,10 +370,76 @@ def _failed_task(task_id: str, code: str, detail: str,
             "state": "failed",
             "message": _task_message(
                 "payment-failed",
-                {ERROR_KEY: code, RECEIPTS_KEY: receipts + [settle]},
+                {ERROR_KEY: code, RECEIPTS_KEY: receipts},
                 f"Payment failed: {detail}"),
         },
     }
+
+
+RECOVERY_KEY = "io.agent-guild/recovery"
+REPLAY_KEY = "io.agent-guild/idempotent-replay"
+UNAVAILABLE_KEY = "io.agent-guild/receipt-unavailable"
+
+
+def _hold_task(task_id: str, reason: str, receipts: list[dict[str, Any]]) -> dict[str, Any]:
+    """An unresolved submission has no new SettleResponse or paid artifact."""
+    return {
+        "kind": "task", "id": task_id,
+        "status": {
+            "state": "working",
+            "message": _task_message("payment-submitted", {
+                RECEIPTS_KEY: receipts,
+                RECOVERY_KEY: {**x402.lost_response_advice(), "reason": reason},
+            }, "Payment unresolved. Keep the original request locally. Do not sign again."),
+        },
+    }
+
+
+def _task_conflict() -> dict[str, Any]:
+    # Reject this RPC without relabelling an earlier task or returning its history.
+    return {
+        "_a2a_x402_error": "Task cannot accept this payment. Do not sign again.",
+        "_a2a_x402_data": {"code": "TASK_PAYMENT_CONFLICT",
+                           RECOVERY_KEY: x402.lost_response_advice()},
+    }
+
+
+def _bind_task(task: dict[str, Any], payload: PaymentPayload, preq: PaidRequest) -> bool:
+    """Same payment may resume. Completed or legacy tasks permit retrieval only."""
+    if task.get("bound_payment") == "" and task.get("status") == "payment-required":
+        # Reject malformed and wrongly priced submissions before taking the slot.
+        x402.check_binding(payload, preq, preq.cost)
+    mode = store.x402_task_bind(task["id"], payments._payload_fingerprint(payload))
+    if mode == "replay_only":
+        # A paid task with no prior binding must match its original transaction.
+        old = store.x402_task_get(task["id"]) or {}
+        try:
+            payments.recover_completed(payload, preq, hold_unfinished=True)
+        except payments.CachedPaidResult as cached:
+            if (old.get("transaction") and isinstance(cached.settle_record, dict)
+                    and cached.settle_record.get("transaction") == old["transaction"]):
+                raise
+        return False
+    return mode == "bound"
+
+
+def _replayed_task(task_id: str, cached: payments.CachedPaidResult,
+                   receipts: list[dict[str, Any]]) -> dict[str, Any]:
+    paymentdiag.emit("cached_result_prepared")
+    receipt = payments.replayed_receipt(cached)
+    meta: dict[str, Any] = {REPLAY_KEY: True}
+    if receipt is None:
+        meta[UNAVAILABLE_KEY] = True
+        meta[RECOVERY_KEY] = x402.lost_response_advice()
+    elif not any(r.get("network") == receipt["network"] and
+                 r.get("transaction") == receipt["transaction"] and
+                 r.get("success") is True for r in receipts):
+        # Crash after result finalization and before the task update, or a
+        # second task for the exact same purchase. Restore only the original.
+        receipts = receipts + [receipt]
+        store.x402_task_update(task_id, status="payment-completed", receipts=receipts,
+                               transaction=receipt["transaction"])
+    return _completed_task(task_id, cached.result_json, receipts, meta)
 
 
 def _observe_submission(meta):
@@ -397,7 +462,7 @@ def _handle_payment_submission_inner(message: dict[str, Any],
     is consumed there and never re-verified here); it feeds settlement
     attribution exactly as on HTTP and MCP."""
     task_id, meta = _extract_payment_meta(message)
-    if not task_id:
+    if not isinstance(task_id, str) or not task_id:
         _observe_submission(meta)
         paymentdiag.reject("unknown_task")
         return _rpc_failure("payment submission missing taskId")
@@ -405,7 +470,7 @@ def _handle_payment_submission_inner(message: dict[str, Any],
     if task is None:
         _observe_submission(meta)
         paymentdiag.reject("unknown_task")
-        return _rpc_failure(f"unknown taskId {task_id}")
+        return _rpc_failure("Unknown payment task. Retain the original request and do not sign again.")
     if paymentdiag.current() is not None:
         paymentdiag.current().operation = task.get("operation") or "unknown"
     _observe_submission(meta)
@@ -414,8 +479,7 @@ def _handle_payment_submission_inner(message: dict[str, Any],
     if not isinstance(raw_payload, dict):
         paymentdiag.reject("malformed_credential")
         return _failed_task(task_id, "INVALID_SIGNATURE",
-                            "x402.payment.payload missing or malformed",
-                            receipts)
+                            "x402.payment.payload missing or malformed", [])
     # Rebuild the exact PaidRequest the quote was bound to (never trust the
     # client's echoed resource on the v1 wire — bind to the stored quote).
     preq = _preq_from_task(task)
@@ -432,30 +496,37 @@ def _handle_payment_submission_inner(message: dict[str, Any],
         paymentdiag.emit("credential_parsed")
     except x402.PaymentBindingError as e:
         paymentdiag.reject(e.reason)
-        return _failed_task(task_id, _err_code(e.reason), e.detail or e.reason,
-                            receipts)
-    except Exception as e:  # malformed payload
+        return _failed_task(task_id, _err_code(e.reason), e.reason, [])
+    except Exception:  # validation errors can contain the client's rejected values
         paymentdiag.reject("malformed_credential")
-        return _failed_task(task_id, "INVALID_SIGNATURE", str(e)[:200], receipts)
+        return _failed_task(task_id, "INVALID_SIGNATURE", "Malformed payment", [])
     try:
+        if not _bind_task(task, payload, preq):
+            paymentdiag.reject("payment_identifier_conflict")
+            return _task_conflict()
         settled = payments.settle_x402(payload, preq, protocol=protocol,
                                        caller_did=caller_did)
     except x402.PaymentBindingError as e:
-        return _failed_task(task_id, _err_code(e.reason), e.detail or e.reason,
-                            receipts)
+        return _failed_task(task_id, _err_code(e.reason), e.reason, [])
     except payments.PaymentIdConflict as e:
-        return _failed_task(task_id, "DUPLICATE_NONCE", e.detail or e.reason,
-                            receipts)
+        if e.reason in payments.PAYMENT_PENDING:
+            return _hold_task(task_id, e.reason, receipts)
+        return _task_conflict()
     except payments.CachedPaidResult as cached:
-        result = cached.result_json
-        paymentdiag.emit("cached_result_prepared")
-        settle = cached.settle_record or {}
-        return _completed_task(task_id, result, receipts + [
-            _settle_response(settle)])
+        return _replayed_task(task_id, cached, receipts)
     except payments.PaymentChallenge as e:
         reason = e.body.get("reason") or "SETTLEMENT_FAILED"
-        return _failed_task(task_id, _err_code(reason),
-                            e.body.get("detail") or reason, receipts)
+        if reason in payments.PAYMENT_PENDING:
+            return _hold_task(task_id, reason, receipts)
+        # Append only an actual negative response from settlement. Rejected
+        # credentials and failed verifications never created a transaction.
+        rejected = e.body.get("settlement")
+        if (isinstance(rejected, dict) and rejected.get("stage") == "settle"
+                and rejected.get("ok") is False):
+            receipts = receipts + [{"success": False, "network": x402.network(),
+                                    "transaction": "", "errorReason": "Settlement rejected"}]
+            store.x402_task_update(task_id, status="payment-failed", receipts=receipts)
+        return _failed_task(task_id, _err_code(reason), reason, receipts)
     # Produce the paid result, bind receipt+evidence to its exact bytes.
     # demand for this request was recorded pre-authorization (B1) when the
     # payment-required task was created — never count it again on payment.
@@ -480,14 +551,15 @@ def _handle_payment_submission_inner(message: dict[str, Any],
 
 
 def _completed_task(task_id: str, result: Any,
-                    receipts: list[dict[str, Any]]) -> dict[str, Any]:
+                    receipts: list[dict[str, Any]],
+                    extra: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     return {
         "kind": "task",
         "id": task_id,
         "status": {
             "state": "completed",
             "message": _task_message(
-                "payment-completed", {RECEIPTS_KEY: receipts},
+                "payment-completed", {RECEIPTS_KEY: receipts, **(extra or {})},
                 "Payment settled. Your trust read is attached."),
         },
         "artifacts": [{

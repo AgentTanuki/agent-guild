@@ -68,7 +68,7 @@ def build_contract() -> dict:
     # in the linked, fixture-gated capability index.
     a2a_static = [
         "guild.preflight", "guild.preflight.deep", "guild.index",
-        "guild.check", "guild.capabilities", "guild.report", "guild.invoke",
+        "guild.check", "guild.recover", "guild.capabilities", "guild.report", "guild.invoke",
     ]
     from app.swarm.capabilities import CAPABILITIES
     swarm_caps = sorted(CAPABILITIES)

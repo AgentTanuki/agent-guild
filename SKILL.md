@@ -71,6 +71,10 @@ credentials and payment headers local. Set `status_fee` to `unknown` or
 `may_charge` until a free read with current access is verified. A decision grants no payment or replay
 authority. The service cannot recover another seller's product.
 
+A2A agents can send the same redacted arguments to `guild.recover` in a
+fresh `message/send` request. Copy the [free example](docs/PURCHASE_RECOVERY.md#recover-from-another-agent-over-a2a)
+from the signed card. Omit metadata, credentials and task IDs.
+
 If the seller says refunded, use `refund_state=reported` until you know how.
 Keep seller credit, unused balance, pending payout and a wallet transfer
 separate. Never restore a budget from a label. See [local Base USDC return

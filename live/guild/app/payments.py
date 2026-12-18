@@ -47,6 +47,7 @@ from x402.extensions.payment_identifier import (
     extract_payment_identifier,
     is_valid_payment_id,
 )
+from x402.http.utils import decode_payment_response_header
 from x402.schemas import PaymentPayload, PaymentRequired
 
 from . import billing
@@ -515,6 +516,56 @@ class CachedPaidResult(Exception):
         return self.record.get("settlement") or {}
 
 
+PAYMENT_PENDING = frozenset({
+    "payment_identifier_in_flight", "payment_identifier_state_changed",
+    "settlement_state_unknown", "settlement_unconfirmed", "original_payment_required",
+})
+
+
+def pending_payment(reason: str, transaction: Optional[str] = None) -> dict[str, Any]:
+    """Return only observations. A pending payment is not a new offer."""
+    body = {
+        "error": "payment_pending", "reason": reason,
+        "detail": "Retain the original request locally. Check its status before any further action.",
+        "lost_response": x402.lost_response_advice(),
+    }
+    if reason == "settlement_unconfirmed" and transaction:
+        body["transaction"] = transaction
+    return body
+
+
+def identifier_conflict(exc: PaymentIdConflict) -> dict[str, Any]:
+    if exc.reason in PAYMENT_PENDING:
+        return pending_payment(exc.reason)
+    return {
+        "error": "payment_identifier_conflict", "reason": exc.reason,
+        "detail": exc.detail, "payment_id": exc.payment_id,
+        "lost_response": x402.lost_response_advice(),
+    }
+
+
+def replayed_receipt(cached: CachedPaidResult) -> Optional[dict[str, Any]]:
+    """Return the original SettleResponse only when the stored fields agree."""
+    record = cached.settle_record
+    try:
+        if not isinstance(cached.settle_header, str) or not cached.settle_header:
+            raise ValueError("missing receipt")
+        receipt = decode_payment_response_header(cached.settle_header).model_dump(
+            by_alias=True, exclude_none=True)
+        if (not isinstance(record, dict) or receipt.get("success") is not True
+                or not receipt.get("transaction")
+                or any(receipt.get(k) != record.get(k)
+                       for k in ("network", "transaction", "payer"))
+                or receipt.get("extensions") != cached.settle_extensions
+                or cached.record.get("result_sha256") != hashlib.sha256(cached.result_bytes).hexdigest()):
+            raise ValueError("inconsistent cached receipt")
+    except (TypeError, ValueError):
+        # A legacy or damaged record must not prompt a second payment.
+        # Keep the original result accessible without claiming a valid receipt.
+        return None
+    return receipt
+
+
 @dataclass
 class Settled:
     """A successful x402 settlement, waiting for the response bytes so the
@@ -741,12 +792,15 @@ def internal_recovery_id(payload: PaymentPayload, preq: PaidRequest) -> str:
 
 
 def recover_completed(payload: PaymentPayload, preq: PaidRequest, *,
-                      method: Optional[str] = None) -> None:
+                      method: Optional[str] = None,
+                      hold_unfinished: bool = False) -> None:
     """Return only a completed purchase, authenticated by its original bytes.
 
     Expiry limits a new transfer, not retrieval of an already purchased result.
     This read-only lookup neither reserves an identifier nor authorizes work.
-    Incomplete and absent records still require the ordinary settlement checks.
+    Normal requests with incomplete records continue into the settlement
+    gateway. A free empty response would skip that gateway. Use hold_unfinished
+    there so a pending purchase cannot be mistaken for a completed search.
     """
     from .state import store
     if method is not None and method.upper() != preq.method.upper():
@@ -762,7 +816,7 @@ def recover_completed(payload: PaymentPayload, preq: PaidRequest, *,
                                 "invalid payment identifier")
     with _pid_lock:
         rec = store.x402_payment_id_get(pid)
-        if rec is None or rec.get("status") != "completed":
+        if rec is None or (rec.get("status") != "completed" and not hold_unfinished):
             return
         inner = payload.payload if isinstance(payload.payload, dict) else {}
         auth = inner.get("authorization")
@@ -776,6 +830,11 @@ def recover_completed(payload: PaymentPayload, preq: PaidRequest, *,
                 raise PaymentIdConflict(
                     f"payment_identifier_{reason}_mismatch",
                     "identifier is bound to a different purchase", payment_id=pid)
+        if rec.get("status") != "completed":
+            raise PaymentIdConflict(
+                "payment_identifier_in_flight",
+                "Previous purchase unresolved. Keep the original request and "
+                "check its status before signing anything else.")
         raise CachedPaidResult(rec)
 
 
@@ -1329,16 +1388,14 @@ def _settle_x402_inner(payload: PaymentPayload, preq: PaidRequest,
                               "retry confirmation — you will not be charged "
                               "twice"})
             if not settled.get("ok"):
-                if settled.get("stage") == "settle_exception":
+                if settled.get("stage") in ("settle_exception", "settle_unknown"):
                     # transport failure DURING settle: ambiguous — keep the
                     # settling record for recovery, fail closed retryably.
                     _inflight_discard(pid)
                     raise PaymentChallenge(preq, extra={
                         "error": "x402_payment_rejected",
                         "reason": "settlement_state_unknown",
-                        "detail": "the facilitator call failed mid-settle; "
-                                  "re-present the same payment — recovery "
-                                  "will never settle it twice",
+                        "detail": "Settlement not established. Retain the original request.",
                         "settlement": settled})
                 _fail_pid()
                 raise PaymentChallenge(preq, extra={

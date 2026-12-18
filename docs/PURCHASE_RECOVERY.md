@@ -36,6 +36,84 @@ Send this example as arguments to `guild_x402_reconcile` or as JSON to [the HTTP
 
 Expect one `hold_and_compare_receipts` decision with both `multiple_transfers` and `multiple_authorizations`. Keep both receipts. The service makes no seller or chain calls and cannot return a product, reverse a transfer or grant spending authority.
 
+### Read a pending response in AG 2.21
+
+Payment status and delivery are separate. If you see one of these responses,
+stop automatic payment. Keep the original request, authorization and any
+order or task reference in your private store.
+
+| Transport | Signal | Next step |
+| --- | --- | --- |
+| HTTP | `409` and `detail.error = payment_pending` or `error = payment_pending` | Read `lost_response` inside that same object. Expect no new payment challenge. |
+| MCP | Tool error with `error = payment_pending` | Use `lost_response.example` to test the free reconciliation tool. |
+| A2A | Task `working`, payment status `payment-submitted` | Read `io.agent-guild/recovery` in the status message metadata. Keep waiting for evidence. |
+| A2A | RPC error data `code = TASK_PAYMENT_CONFLICT` | Stop. Keep the earlier task and compare its terms and original payment locally. |
+| A2A | `io.agent-guild/idempotent-replay` | Use the original result once. An existing receipt in the history is the same transfer. |
+
+Starting in 2.21, incomplete settlement observations use HTTP 409 in place
+of the earlier 402. Older responses with `settlement_unconfirmed` or
+`settlement_state_unknown` should also stop checkout. A fresh unpaid
+request can still receive an executable 402. Treat identifier mismatches
+as conflicts and preserve the original purchase. Neither status authorizes
+a payment or a replay.
+
+The AG A2A payment service binds one normalized submission to each new
+payment task before settlement. It uses the service's single-writer store.
+It does not coordinate separate tasks, other sellers, wallets or hosts.
+A request using the same payment may still complete the original purchase.
+Use the original signed bytes only with the original merchant and within
+the limits of your own authorization. For a pre-upgrade task, AG requires
+matching durable evidence to resume. An expired or missing task is not a
+reason to pay again. If `io.agent-guild/receipt-unavailable` appears,
+retain your earlier records and seek independent confirmation.
+
+For a free check, send **only the redacted observations** in a separate
+request. Leave out task IDs, transaction hashes, addresses, account IDs and
+credentials. Clients can use the [exact MCP registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.AgentTanuki%2Fx402-payment-recovery/versions/latest)
+and tool `guild_x402_reconcile`. The example below also works over A2A.
+
+### Recover from another agent over A2A
+
+The signed [Agent Card](https://agent-guild-5d5r.onrender.com/.well-known/agent-card.json)
+includes a runnable `guild.recover` example. To use it with an A2A 0.3 client, start
+a fresh `message/send` request. Send the example unchanged as a single text part.
+Use a new message ID. Disable automatic payment and omit credentials, metadata,
+task references and callback configuration. This is a free read.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "practice",
+  "method": "message/send",
+  "params": {
+    "message": {
+      "kind": "message",
+      "role": "user",
+      "messageId": "fictional-recovery-1",
+      "parts": [{
+        "kind": "text",
+        "text": "{\"skill\":\"guild.recover\",\"args\":{\"attempts\":[{\"purchase\":1,\"terms\":1,\"authorization\":1,\"settlement\":\"unknown\",\"delivered\":false}]}}"
+      }]
+    }
+  }
+}
+```
+
+POST the example to [the card’s JSON-RPC endpoint](https://agent-guild-5d5r.onrender.com/a2a).
+Parse `result.parts[0].text` as JSON. Expect `cost_credits` of zero,
+`check_authorization_locally` and both permission flags set to false.
+For actual work, encode the redacted request above as `args`. Send all workers’
+observations together, using the same temporary numbers for the same facts.
+If two workers both report one transfer, repeat its number. If they can prove
+two distinct transfers against one purchase, give them distinct numbers.
+
+Hold on an error or missing reply. Never put an original authorization, wallet,
+seller ID, or transaction hash into any field, including the message or RPC ID.
+If a recipient requires a signed exception message, set
+`recipient_requires_provenance` to true. Where relevant, `optional_handoff`
+describes a separate paid operation. It requires fresh terms and authority.
+Recovery never requests a payment, issues a receipt or submits a job.
+
 ### Keep settlement and delivery separate
 
 If known, include `response_state` for each attempt. A status code alone cannot establish useful delivery. Mark `delivered` true only after validating the actual result. Omit the state or use `unspecified` when you lack an observation.

@@ -57,6 +57,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import threading
 import time
 from typing import TYPE_CHECKING, Any, Optional
@@ -1364,6 +1365,26 @@ def payment_required_header_value(model: PaymentRequired) -> str:
     return encode_payment_required_header(model)
 
 
+def lost_response_advice() -> dict[str, Any]:
+    """A redacted, non-executable recovery route, independent of the price."""
+    publisher = "io.github.AgentTanuki%2Fx402-payment-recovery"
+    return {
+        "hold_new_signatures": True, "authorizes_payment": False,
+        "authorizes_replay": False,
+        "retain_locally": "Exact request, payment identifier and original payment bytes",
+        "free_check": "POST /payment-recovery/reconcile", "cost_credits": 0,
+        "schema": public_host() + "/.well-known/mcp/payment-recovery-server-card.json",
+        "mcp": public_host() + "/mcp/payment-recovery/",
+        "server": "io.github.AgentTanuki/x402-payment-recovery",
+        "registry": "https://registry.modelcontextprotocol.io/v0.1/servers/"
+                    + publisher + "/versions/latest",
+        "tool": "guild_x402_reconcile", "a2a_skill": "guild.recover",
+        "example": {"attempts": [{"purchase": 1, "terms": 1, "authorization": 1,
+                                  "settlement": "unknown", "delivered": False}]},
+        "privacy": "Only local numbers and observations. Omit credentials, payment bytes and IDs.",
+    }
+
+
 def payment_required_body(preq: "PaidRequest", credits_cost: int,
                           model: Optional[PaymentRequired] = None,
                           ) -> dict[str, Any]:
@@ -1374,13 +1395,7 @@ def payment_required_body(preq: "PaidRequest", credits_cost: int,
     body: dict[str, Any] = model.model_dump(by_alias=True, exclude_none=True)
     if enabled():
         # Keep advisory discovery out of signed terms and the x402 wire header.
-        body["lost_response"] = {
-            "hold_new_signatures": True,
-            "retain_locally": "Exact request, payment identifier and original payment bytes",
-            "free_check": "POST /payment-recovery/reconcile",
-            "schema": public_host() + "/.well-known/mcp/payment-recovery-server-card.json",
-            "privacy": "Only redacted observations. Never send payment bytes to recovery.",
-        }
+        body["lost_response"] = lost_response_advice()
     body["claim_passport"] = {
         "note": ("No payment is needed to JOIN. The lead offer is a free, "
                  "portable, verifiable Agent Passport: register → prove "
@@ -1618,21 +1633,25 @@ def process_payment(payload: PaymentPayload, preq: "PaidRequest",
     ok = bool(getattr(s, "success", False))
     net = getattr(s, "network", None) or offered.network
     tx = getattr(s, "transaction", "") or ""
-    if ok and not (isinstance(tx, str) and tx.startswith("0x") and len(tx) == 66):
-        # a "successful" settlement without a well-formed transaction hash is
-        # a malformed facilitator response — fail closed
-        ok, tx = False, tx if isinstance(tx, str) else ""
+    if ok and net != offered.network:
+        ok, tx = False, ""
+        malformed = "facilitator reported a different network"
+    elif ok and not (isinstance(tx, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", tx)):
+        ok, tx = False, ""
         malformed = "facilitator claimed success without a valid tx hash"
     else:
         malformed = None
     if ok:
         paymentdiag.emit("facilitator_settlement_accepted")
+    elif malformed:
+        paymentdiag.emit("unresolved", "malformed_settlement_response")
     else:
-        paymentdiag.reject("malformed_settlement_response" if malformed
-                           else "facilitator_settle_rejected")
+        paymentdiag.reject("facilitator_settle_rejected")
     record = {
         "ok": ok,
-        "stage": "settle",
+        # An unusable positive reply cannot establish absence of payment.
+        # Preserve the durable recovery record for the original authorisation.
+        "stage": "settle_unknown" if malformed else "settle",
         "protocol": protocol,
         "x402_version": payload.x402_version,
         "endpoint": preq.operation,

@@ -58,7 +58,9 @@ def test_feed_lists_real_unmet_demand_with_counts_and_recency():
         # the supplier path is complete and machine-executable
         sp = body["supplier_path"]
         assert sp["register"]["path"] == "/agents/register"
-        assert sp["prove_identity"]["path"] == "/prove"
+        assert sp["prove_identity"]["path"] == "/agents/{id}/prove/verify"
+        assert sp["renew_challenge"]["path"] == "/agents/{id}/prove"
+        assert sp["claim_passport"]["prove_control"] == sp["prove_identity"]
         assert sp["declare_endpoint"]["path"] == "/agents/{id}/endpoint"
 
 

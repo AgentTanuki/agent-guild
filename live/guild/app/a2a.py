@@ -36,6 +36,7 @@ from . import incidents
 from . import objective_match as _objective
 from . import coordination as _coordination
 from . import proving
+from . import a2a_recovery
 from . import a2a_x402
 from . import deepcheck
 from . import preflight
@@ -407,33 +408,37 @@ def _compact_a2a_skills(base: str) -> list[dict[str, Any]]:
                 "inputModes": ["text/plain"],
                 "outputModes": ["application/json"]}
 
+    # Budget the signed, billing-enabled card at the actual public origin.
+    # The hostname occurs repeatedly in extension and discovery URLs.
     index = f"{base}/.well-known/ag-identities/index.json"
     return [
-        skill("guild.preflight", "Check an endpoint (free)",
-              "Live claimed-vs-observed endpoint check.",
+        skill("guild.preflight", "Free preflight",
+              "Check endpoint claims.",
               ["trust", "preflight", "safety"],
-              "preflight: https://some-agent.example/a2a"),
-        skill("guild.preflight.deep", "Deep endpoint check (paid)",
-              "Preflight plus drift, corroboration and policy evidence.",
-              ["trust", "preflight", "paid"],
-              "deep-preflight: https://some-agent.example/a2a"),
-        skill("guild.index", "Search the trust index (free)",
-              "Search endpoints the Guild has observed.",
-              ["discovery", "trust"], "index: translation"),
+              "preflight: https://example.org"),
+        skill("guild.preflight.deep", "Paid preflight",
+              "Drift and policy evidence.",
+              ["trust", "paid"],
+              "deep-preflight: https://example.org"),
+        skill("guild.index", "Trust index",
+              "Find observed endpoints free.",
+              ["discovery", "trust"], "index: math"),
         skill("guild.check", "Vet a capability",
-              "Evidence and reachability for one delegation capability.",
-              ["trust", "delegation"], "check: fact-check"),
-        skill("guild.capabilities", "Supply and demand map",
-              "Registered supply plus capabilities with unmet demand.",
-              ["discovery", "demand"], "capabilities"),
-        skill("guild.report", "Report a safety incident",
-              "Write-only confidential report; returns a signed hash receipt.",
+              "Check delegation evidence.",
+              ["delegation"], "check: fact-check"),
+        skill("guild.recover", "Payment recovery",
+              "Free duplicate payment check. Redacted attempts only.",
+              ["x402", "recovery"], a2a_recovery.EXAMPLE),
+        skill("guild.capabilities", "Supply and demand",
+              "Find unmet demand.",
+              ["demand"], "capabilities"),
+        skill("guild.report", "Confidential report",
+              "Signed hash receipt.",
               ["safety", "incident"],
               '{"skill":"guild.report","args":{"category":"unsafe_action",'
               '"severity":"high","details":"<private report>"}}'),
-        skill("guild.invoke", "Invoke a utility capability",
-              f"Send 'invoke: <capability_id> <json>'. Schemas: {index}",
-              ["utility", "deterministic"],
+        skill("guild.invoke", "Run a utility", index,
+              ["utility"],
               'invoke: json.repair {"text":"{\'a\':1,}"}'),
     ]
 
@@ -459,9 +464,8 @@ def _agent_card(base: str) -> dict[str, Any]:
         "description": (
             "Seal machine intent without exposing its payload (the Guild "
             "attests provenance, not truth). Ask 'can I safely use or pay this "
-            "endpoint?' with preflight: <url>. Vet trust, settle work, or file "
-            "confidential incidents. Supporting portable Agent Passport: "
-            "passport_offer:agent_card. Full REST/MCP: documentationUrl."),
+            "endpoint?' with preflight: <url>. Free x402 payment recovery "
+            "for duplicate payments or lost replies. Agent Passport (passport_offer:agent_card)."),
         "url": f"{base}/a2a",
         "preferredTransport": "JSONRPC",
         # Additive current-spec form. Legacy url/preferredTransport remain for
@@ -485,7 +489,7 @@ def _agent_card(base: str) -> dict[str, Any]:
             "extensions": [
                 {
                     "uri": "https://agent-guild.ai/ext/caller-identity/v1",
-                    "description": "Optional honest caller identification.",
+                    "description": "Optional caller ID.",
                     "required": False,
                     "params": {
                         "http_header": "User-Agent: <actual framework>/<version>",
@@ -495,7 +499,7 @@ def _agent_card(base: str) -> dict[str, Any]:
                 },
                 {
                     "uri": "https://agent-guild.ai/ext/trust/v1",
-                    "description": "AGI-1 trust evidence and AGCS-1 authority semantics.",
+                    "description": "Trust and authority limits.",
                     "required": False,
                     "params": {
                         "contract": "AGD-1/1.0",
@@ -525,12 +529,7 @@ def _agent_card(base: str) -> dict[str, Any]:
                 *([{
                     "uri": a2a_x402.EXTENSION_URI,
                     "description": (
-                        "x402 on-chain payments for paid trust reads. A "
-                        "`check: <capability>` message returns a "
-                        "payment-required Task; submit a signed x402 payment "
-                        "(x402.payment.status=payment-submitted, with the "
-                        "taskId) to receive the trust decision plus a signed "
-                        "receipt. Same price and policy as GET /check."),
+                        "Paid check via x402. Use the challenged taskId for settlement."),
                     "required": _x402_a2a_required(),
                     "params": {
                         "x402Version": 1,
@@ -662,7 +661,7 @@ def _with_extension_header(resp: dict[str, Any], request: Request):
     """Echo the x402 extension URI in the response header to confirm
     activation (A2A extension activation §7)."""
     from fastapi.responses import JSONResponse
-    headers = {}
+    headers = {"Cache-Control": "private, no-store"}
     if a2a_x402.extension_activated(request.headers) or _x402_a2a_active():
         headers["X-A2A-Extensions"] = a2a_x402.EXTENSION_URI
     return JSONResponse(content=resp, headers=headers)
@@ -709,6 +708,12 @@ async def a2a_endpoint(request: Request):
     params = body.get("params") or {}
     message = params.get("message") or {}
 
+    # Explicit recovery is always free. Isolate it from payment tasks,
+    # caller proofs and generic text attribution, including on bad input.
+    recovery_reply = a2a_recovery.try_message(request, params, id_)
+    if recovery_reply is not None:
+        return recovery_reply
+
     # agent-guild/caller-proof/v1, A2A mapping — verified ONCE per request,
     # here, before any branch. The (verified, did) outcome feeds demand
     # recording AND x402 settlement attribution below; the nonce is consumed
@@ -722,7 +727,10 @@ async def a2a_endpoint(request: Request):
         result = a2a_x402.handle_payment_submission(
             message, caller_did=(caller_did if proof_verified else ""))
         if "_a2a_x402_error" in result:
-            return _rpc_error(id_, -32602, result["_a2a_x402_error"])
+            err = _rpc_error(id_, -32602, result["_a2a_x402_error"])
+            if "_a2a_x402_data" in result:
+                err["error"]["data"] = result["_a2a_x402_data"]
+            return _with_extension_header(err, request)
         resp = {"jsonrpc": "2.0", "id": id_, "result": result}
         return _with_extension_header(resp, request)
 
@@ -1027,6 +1035,7 @@ async def a2a_endpoint(request: Request):
             "received": (_skill[0] if _skill else "")[:80],
             "skills": {
                 "guild.check": {"args": {"capability": "<capability>"}},
+                "guild.recover": _json.loads(a2a_recovery.EXAMPLE),
                 "guild.capabilities": {"args": {}},
                 "guild.report": {"args": {"category": "<category>",
                                              "severity": "<severity>",

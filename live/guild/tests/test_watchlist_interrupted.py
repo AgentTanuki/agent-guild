@@ -38,7 +38,7 @@ def test_interrupted_watchlist_after_graph_change(mainnet_store, fac, monkeypatc
 
     monkeypatch.setattr(fac, "settle", interrupted)
     first = client.get(url, headers=headers)
-    assert first.status_code == 402 and "settlement_state_unknown" in first.text
+    assert first.status_code == 409 and "settlement_state_unknown" in first.text
     staged = db.x402_payment_id_get(pid)["pending_watchlist"]
     assert staged["document"]["version"] == preview["version"]
     assert staged["signature"] not in first.text
@@ -52,7 +52,7 @@ def test_interrupted_watchlist_after_graph_change(mainnet_store, fac, monkeypatc
     tx = fac.settled_nonces.get(auth["nonce"])
     _lookup_stub(monkeypatch, {"used": None, "definitive": False, "reason": "rpc_timeout"})
     retry = client.get(url, headers=headers)
-    assert retry.status_code == 402 and "settlement_state_unknown" in retry.text
+    assert retry.status_code == 409 and "settlement_state_unknown" in retry.text
     assert db.x402_payment_id_get(pid)["pending_watchlist"] == staged
     if used:
         # A negative read can be followed by a late confirmed transfer.
@@ -65,7 +65,7 @@ def test_interrupted_watchlist_after_graph_change(mainnet_store, fac, monkeypatc
         # An unused live nonce can still settle. A stale head, missing
         # response or nonzero state cannot authorize a replacement either.
         pending = client.get(url, headers=headers)
-        assert pending.status_code == 402 and "settlement_state_unknown" in pending.text
+        assert pending.status_code == 409 and "settlement_state_unknown" in pending.text
         assert db.x402_payment_id_get(pid)["pending_watchlist"] == staged
         deadline = int(auth["validBefore"])
         monkeypatch.setattr(x402.time, "time", lambda: deadline + 600)

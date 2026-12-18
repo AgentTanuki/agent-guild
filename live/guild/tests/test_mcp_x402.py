@@ -91,7 +91,7 @@ def test_natural_mcp_search_surfaces_share_no_relay_boundary(tool):
     assert marker not in json.dumps(body)
 
 
-def test_unpaid_mcp_search_and_risk_also_gated():
+def test_unpaid_mcp_search_and_risk_also_gated(search_payment_supply):
     r = _call("guild_search", {"capability": "x"})
     assert r.is_error and r.structured_content["x402Version"] == 2
     from app.state import store
@@ -147,7 +147,7 @@ def test_official_sdk_mcp_client_follows_the_challenge_automatically(monkeypatch
     assert "offer-receipt" in exts and "io.agent-guild/evidence" in exts
 
 
-def test_schema_visible_payment_argument_follows_same_gateway(monkeypatch):
+def test_schema_visible_payment_argument_follows_same_gateway(monkeypatch, search_payment_supply):
     """Schema-driven MCP adapters often expose only tool arguments to the
     model.  They can retry with the exact same official PaymentPayload in the
     additive ``x402_payment`` argument; verification, binding, settlement and
@@ -156,17 +156,18 @@ def test_schema_visible_payment_argument_follows_same_gateway(monkeypatch):
     monkeypatch.setattr(x402, "_facilitator", lambda: FakeFacilitator())
 
     challenge = _call(
-        "guild_search", {"capability": "schema-driven"}).structured_content
-    preq = payments.search_request("schema-driven", 10, 0.0)
+        "guild_search", {"capability": "anything"}).structured_content
+    preq = payments.search_request("anything", 10, 0.0)
     payload = make_payload(preq).model_dump(by_alias=True, exclude_none=True)
 
     r = _call("guild_search", {
-        "capability": "schema-driven",
+        "capability": "anything",
         "x402_payment": payload,
     })
     assert not r.is_error
     assert r.meta[MCP_PAYMENT_RESPONSE_META_KEY]["success"] is True
-    assert r.structured_content == {"result": []}
+    assert any(item["id"] == "payment-fixture-supplier"
+               for item in r.structured_content["result"])
     assert challenge["resource"]["url"] == preq.resource_url
 
 

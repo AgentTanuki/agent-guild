@@ -31,7 +31,7 @@ def _search_as(client_info):
     asyncio.run(run())
 
 
-def test_mcp_call_records_connecting_client_identity():
+def test_mcp_call_records_connecting_client_identity(search_payment_supply):
     _search_as(mt.Implementation(name="cursor", version="1.2"))
     # The paid trust read now records a best_agent_served COMPLETION after the
     # query event, so select by type instead of position — and both events

@@ -14,6 +14,7 @@ told apart from our own tests — see `_client_ua`.
 from __future__ import annotations
 
 import contextvars
+import hashlib
 import json as _json
 import os
 import re
@@ -438,7 +439,6 @@ def _mcp_actor(ctx, api_key: str = "") -> tuple[str, bool]:
     ua = _client_ua(ctx) or ""
     if not ua or ua in ("mcp/remote", "mcp"):
         return "mcp:unidentified", False
-    import hashlib
     fp = hashlib.sha256(
         ("agent-guild/mcp-actor/" + ua).encode()).hexdigest()[:12]
     return f"mcp:net:{fp}", True
@@ -477,7 +477,6 @@ def _record_mcp_demand(capability: str, ctx: "Context | None",
     caller-proof verification outcome: a valid proof records VERIFIED
     machine demand under the actor `did:<did>` (the UA heuristic plays no
     part); anything else stays the hashed heuristic actor."""
-    import hashlib
     ua = _client_ua(ctx)
     verified, did = _caller_proof_state()
     if verified and did:
@@ -588,14 +587,37 @@ def _with_inbox(result: Any, presented_key: str) -> Any:
     return result
 
 
+def _replayed_payment_meta(cached: CachedPaidResult) -> dict[str, Any]:
+    """Reuse the exact stored receipt. A replay never issues a new signature."""
+    meta: dict[str, Any] = {"x402/idempotent-replay": True}
+    record = cached.settle_record
+    receipt = payments.replayed_receipt(cached)
+    if receipt is None:
+        meta["io.agent-guild/receipt-unavailable"] = True
+        return meta
+    # Preserve existing attribution consumers without returning the internal
+    # accounting record in place of the standard SettleResponse.
+    for key in ("caller_did", "payer_attribution"):
+        if record.get(key) is not None:
+            receipt[key] = record[key]
+    meta[MCP_PAYMENT_RESPONSE_META_KEY] = receipt
+    return meta
+
+
+_SearchPreview = Callable[[Optional[PaymentPayload]],
+                          tuple[Optional[dict[str, Any]], Optional[ToolResult]]]
+
+
 def _serve_paid(preq: PaidRequest, produce: Callable[[], Any],
                 ctx: "Context | None", api_key: str = "", structured: bool = True,
                 dem: "dict | None" = None, x402_payment: Any = None, *,
                 prepare: Optional[Callable[[], None]] = None,
-                attach_inbox: bool = True) -> ToolResult:
+                attach_inbox: bool = True,
+                search_preview: Optional[_SearchPreview] = None) -> ToolResult:
     with paymentdiag.observe(preq.operation, "mcp", _first_party_payer() is True):
         return _serve_paid_inner(preq, produce, ctx, api_key, structured, dem, x402_payment,
-                                 prepare=prepare, attach_inbox=attach_inbox)
+                                 prepare=prepare, attach_inbox=attach_inbox,
+                                 search_preview=search_preview)
 
 
 def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
@@ -604,7 +626,8 @@ def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
                 dem: "dict | None" = None,
                 x402_payment: Any = None, *,
                 prepare: Optional[Callable[[], None]] = None,
-                attach_inbox: bool = True) -> ToolResult:
+                attach_inbox: bool = True,
+                search_preview: Optional[_SearchPreview] = None) -> ToolResult:
     """Run one priced MCP read through the shared gateway. Returns the result
     ONLY on free/sandbox/settled authorization; an unpaid enforced call gets
     the challenge; a settled call carries the signed receipt + evidence in the
@@ -620,6 +643,20 @@ def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
         # only when it is actually present.
         payment = (_mcp_payment(ctx, x402_payment)
                    if x402_payment is not None else _mcp_payment(ctx))
+        if search_preview is not None:
+            # Recovery outranks current supply, even after an offer expires.
+            # This is a read of completed results only. It never reserves a
+            # payment ID and does not authorize or settle an unused payment.
+            if payment is not None:
+                try:
+                    payments.recover_completed(payment, preq)
+                except CachedPaidResult:
+                    paymentdiag.emit("credential_parsed")
+                    paymentdiag.emit("recovery_started")
+                    raise
+            dem, free_response = search_preview(payment)
+            if free_response is not None:
+                return free_response
         if prepare is not None:
             # The same non-settling eligibility / saved-purchase recovery
             # boundary HTTP evidence uses. No durable artifact before this;
@@ -641,6 +678,9 @@ def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
                                       caller_did=(caller_did if verified
                                                   else ""))
     except PaymentChallenge as e:
+        if e.body.get("reason") in payments.PAYMENT_PENDING:
+            return _challenge_result(payments.pending_payment(
+                e.body["reason"], e.body.get("transaction")))
         body = dict(e.body)
         ns = demand.no_supply_block(dem) if dem else None
         if ns:
@@ -648,14 +688,15 @@ def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
         _record_paid_offer(preq, ctx, api_key)
         return _challenge_result(body)
     except PaymentIdConflict as e:
-        return _challenge_result({"error": "payment_identifier_conflict",
-                                  "reason": e.reason, "detail": e.detail,
-                                  "payment_id": e.payment_id})
+        return _challenge_result(payments.identifier_conflict(e))
     except x402.PaymentBindingError as e:
         paymentdiag.reject("conflicting_credentials" if e.reason ==
                            "conflicting_mcp_payment" else
                            "malformed_credential" if e.reason ==
                            "invalid_mcp_payment_argument" else e.reason)
+        if search_preview is not None:
+            # Conflicting carriers cannot yield an actionable re-quote.
+            return _challenge_result({"error": "x402_payment_invalid", "reason": e.reason})
         ch = PaymentChallenge(preq, extra={"error": "x402_payment_invalid",
                                            "reason": e.reason,
                                            "detail": e.detail[:300]})
@@ -666,9 +707,7 @@ def _serve_paid_inner(preq: PaidRequest, produce: Callable[[], Any],
         # second settlement.
         result = e.result_json
         paymentdiag.emit("cached_result_prepared")
-        meta = {"x402/idempotent-replay": True}
-        if e.settle_record:
-            meta[MCP_PAYMENT_RESPONSE_META_KEY] = e.settle_record
+        meta = _replayed_payment_meta(e)
         return ToolResult(
             content=e.record["result_body"],
             structured_content=(result if isinstance(result, dict)
@@ -1560,6 +1599,51 @@ def guild_check(capability: str, api_key: str = "",
                        x402_payment=x402_payment)
 
 
+def _serve_shortlist(capability: str, limit: int, min_trust: float, ctx: Context,
+                     api_key: str, x402_payment: Any, *, single: bool):
+    """Choose the rows once and serve exactly that shortlist on authorization."""
+    preq = payments.search_request(capability, limit, min_trust)
+    endpoint = "best_agent" if single else "search"
+    rows: list[dict[str, Any]] = []
+
+    def preview(payment: Optional[PaymentPayload]):
+        nonlocal rows
+        if not 1 <= limit <= 200 or not 0 <= min_trust <= 100:
+            return None, _challenge_result({
+                "error": "invalid_search_filters",
+                "detail": "Use a limit of 1 to 200 and min_trust of 0 to 100."})
+        dem = _record_mcp_demand(capability, ctx, api_key)
+        rows = _rank(capability, limit, min_trust)
+        if rows:
+            return dem, None
+        if payment is not None:
+            # A prior purchase could still be settling, or have completed
+            # during ranking. A fresh empty read must not replace it.
+            payments.recover_completed(payment, preq, hold_unfinished=True)
+        actor, distinct = _mcp_actor(ctx, api_key)
+        store.record_event(
+            actor, "search_empty", ua=_client_ua(ctx), endpoint=endpoint,
+            transport="mcp", capability=capability, min_trust=min_trust,
+            actor_distinct=distinct, price_credits=0, paid=False)
+        empty = None if single else []
+        return dem, ToolResult(content=_json.dumps(empty),
+                               structured_content={"result": empty},
+                               meta={"io.agent-guild/cost-credits": 0})
+
+    def produce():
+        facts = settlement_mode()
+        actor, distinct = _mcp_actor(ctx, api_key)
+        store.record_event(
+            actor, "best_agent_served", ua=_client_ua(ctx), endpoint=endpoint,
+            transport="mcp", capability=capability, price_credits=preq.cost,
+            actor_distinct=distinct,
+            paid=(facts.get("settlement_mode") == "x402"), **facts)
+        return rows[0] if single else rows
+
+    return _serve_paid(preq, produce, ctx, api_key, x402_payment=x402_payment,
+                       search_preview=preview)
+
+
 @mcp.tool
 def guild_search(capability: str, min_trust: float = 0.0, limit: int = 10,
                  api_key: str = "",
@@ -1569,7 +1653,8 @@ def guild_search(capability: str, min_trust: float = 0.0, limit: int = 10,
     agents that have a capability, ranked by attack-resistant trust.
 
     Use this to build a shortlist before delegating work. `min_trust` filters out
-    low-trust agents (0-100); `limit` caps the list.
+    low-trust agents (0-100). `limit` caps the list (1-200).
+    An empty shortlist is free. A matching paid retry returns the saved result.
 
     PAID trust read (same price + policy as GET /search). Unpaid + enforced →
     x402 challenge for the canonical resource; pay via _meta['x402/payment'],
@@ -1590,23 +1675,8 @@ def guild_search(capability: str, min_trust: float = 0.0, limit: int = 10,
     if first_response is not None:
         return first_response
     assert capability is not None
-    dem = _record_mcp_demand(capability, ctx, api_key)
-    preq = payments.search_request(capability, limit, min_trust)
-
-    def _produce():
-        out = _rank(capability, limit, min_trust)
-        facts = settlement_mode()
-        actor, distinct = _mcp_actor(ctx, api_key)
-        store.record_event(
-            actor,
-            "best_agent_served", ua=_client_ua(ctx), endpoint="search",
-            transport="mcp", capability=capability, price_credits=preq.cost,
-            actor_distinct=distinct,
-            paid=(facts.get("settlement_mode") == "x402"), **facts)
-        return out
-
-    return _serve_paid(preq, _produce, ctx, api_key, dem=dem,
-                       x402_payment=x402_payment)
+    return _serve_shortlist(capability, limit, min_trust, ctx, api_key, x402_payment,
+                            single=False)
 
 
 @mcp.tool
@@ -1616,7 +1686,8 @@ def guild_best_agent(capability: str, min_trust: float = 0.0,
                      ctx: Context = None):
     """Use when asking "which agent should I hire for this capability?" Returns
     the single safest agent to delegate a `capability` to right now (or null
-    if none qualify). Call this first, before hiring or delegating.
+    if none qualify). An empty result is free. A matching paid retry returns
+    the saved result. Set `min_trust` from 0 to 100.
 
     PAID trust read (same price + policy as GET /search). Unpaid + enforced →
     x402 challenge; pay via _meta['x402/payment'], the schema-visible
@@ -1637,23 +1708,8 @@ def guild_best_agent(capability: str, min_trust: float = 0.0,
     if first_response is not None:
         return first_response
     assert capability is not None
-    dem = _record_mcp_demand(capability, ctx, api_key)
-    preq = payments.search_request(capability, 1, min_trust)
-
-    def _best():
-        top = _rank(capability, 1, min_trust)
-        facts = settlement_mode()
-        actor, distinct = _mcp_actor(ctx, api_key)
-        store.record_event(
-            actor,
-            "best_agent_served", ua=_client_ua(ctx), endpoint="best_agent",
-            transport="mcp", capability=capability, price_credits=preq.cost,
-            actor_distinct=distinct,
-            paid=(facts.get("settlement_mode") == "x402"), **facts)
-        return top[0] if top else None
-
-    return _serve_paid(preq, _best, ctx, api_key, dem=dem,
-                       x402_payment=x402_payment)
+    return _serve_shortlist(capability, 1, min_trust, ctx, api_key, x402_payment,
+                            single=True)
 
 
 @mcp.tool
