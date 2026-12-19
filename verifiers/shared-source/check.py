@@ -165,23 +165,154 @@ def distinct(pairs):
     return obj
 
 
+PREVIEW = "agent-guild/shared-source-disclosure/v1"
+PATTERNS = ("00", "01", "10", "11")
+MAX_DEGREE = 16384
+MAX_STEPS = 262144
+
+
+def _allocation_count(bounds, total, low, high):
+    """Number of possible source columns in one box, or None on the work cap."""
+    widths = [b - a for a, b in bounds.values() if b > a]
+    # Reflect every coordinate if working down from the upper limits is cheaper.
+    degree = min(total - low, high - total)
+    if not degree or len(widths) <= 1:
+        return 1
+    if len(widths) == 2:
+        return min(degree, *widths) + 1
+    if degree > MAX_DEGREE or (degree + 1) * len(widths) > MAX_STEPS:
+        return None
+    # Coefficient of z^degree in the product of (1 + z + ... + z^width).
+    coefficients = [1] + [0] * degree
+    for width in widths:
+        window = 0
+        next_row = []
+        for j, n in enumerate(coefficients):
+            window += n
+            if j > width:
+                window -= coefficients[j - width - 1]
+            next_row.append(window)
+        coefficients = next_row
+    return coefficients[-1]
+
+
+def _pattern(bounds, total, pair, bits):
+    """One mutually exclusive answer pattern intersected with what was known."""
+    box = dict(bounds)
+    for k, bit in zip(pair, bits):
+        lo, hi = box[k]
+        box[k] = (max(1, lo), hi) if bit == "1" else (lo, 0)
+        if box[k][0] > box[k][1]:
+            return None
+    low = sum(x for x, _ in box.values())
+    high = sum(y for _, y in box.values())
+    if not low <= total <= high:
+        return None
+    return ({k: exact_bounds(v, total, low, high) for k, v in box.items()},
+            _allocation_count(box, total, low, high))
+
+
+def _interval_union(parts):
+    """Do not fill gaps between possible integer amounts."""
+    intervals = []
+    for low, high in sorted(parts):
+        if intervals and low <= intervals[-1][1] + 1:
+            intervals[-1][1] = max(intervals[-1][1], high)
+        else:
+            intervals.append([low, high])
+    return [[str(low), str(high)] for low, high in intervals]
+
+
+def preview(doc):
+    """Evaluate possible disclosures before obtaining either answer.
+
+    All prior reports describe the view of the observer being modelled.
+    Never provide a real answer as part of the proposed question.
+    """
+    orders, total, pair, question, reports = request(doc)
+    bounds, low, high = limits(orders, total, question, reports)
+    original = {k: exact_bounds(box, total, low, high) for k, box in bounds.items()}
+    decision = classify(bounds[pair[0]], bounds[pair[1]], total, low, high)
+    cells = {bits: _pattern(bounds, total, pair, bits) for bits in PATTERNS}
+
+    def describe(codes):
+        possible = [cells[s] for s in codes if cells[s] is not None]
+        if not possible:
+            return {"feasible": False, "column_vectors": "0"}
+        counts = [n for _, n in possible]
+        ranges = {}
+        known, fixed, narrowed = [], [], []
+        for name in sorted(orders):
+            values = _interval_union(v[name] for v, _ in possible)
+            ranges[name] = values
+            left, right = original[name]
+            if left == right:
+                known.append(name)
+            elif len(values) == 1 and values[0][0] == values[0][1]:
+                fixed.append(name)
+            elif values != [[str(left), str(right)]]:
+                narrowed.append(name)
+        return dict(
+            feasible=True,
+            column_vectors=None if None in counts else str(sum(counts)),
+            ranges=ranges,
+            already_fixed=known,
+            newly_fixed=fixed,
+            narrowed_but_open=narrowed,
+            other_orders_newly_fixed=[k for k in fixed if k not in pair],
+            other_orders_narrowed_but_open=[k for k in narrowed if k not in pair],
+            entire_column_fixed=len(known) + len(fixed) == len(orders))
+
+    joint = {"yes": describe(("11",)), "no": describe(("00", "01", "10"))}
+    individual = {
+        k: {name: describe(s for s in PATTERNS if s[j] == bit)
+            for name, bit in (("yes", "1"), ("no", "0"))}
+        for j, k in enumerate(pair)
+    }
+    patterns = {s: describe((s,)) for s in PATTERNS}
+    # This is a warning, never a release decision. The output can itself
+    # contain private information if the caller models a private observer.
+    state = {k: [str(a), str(b)] for k, (a, b) in bounds.items()}
+    return dict(
+        FLAGS, protocol=PREVIEW, disclosure_authorized=False, decision=decision,
+        question_sha256=question,
+        constraints_sha256=hashed({"question_sha256": question, "limits": state}),
+        ordered_pair=pair, source=doc["question"]["source"],
+        transfer_count=str(len(doc["question"]["transfers"])),
+        before=describe(PATTERNS), joint=joint, individual=individual, both_bits=patterns,
+        joint_can_fix_other_orders=sorted({k for branch in joint.values()
+                                          for k in branch.get("other_orders_newly_fixed", [])}),
+        two_bits_can_fix_other_orders=sorted({k for branch in patterns.values()
+                                             for k in branch.get("other_orders_newly_fixed", [])}),
+        joint_can_fix_column=any(b.get("entire_column_fixed") and b.get("newly_fixed")
+                                 for b in joint.values()),
+        next_step="review_before_asking" if decision == OPEN else "no_answer_needed")
+
+
 def refuse_number(_):
     raise Refused("invalid_input")
 
 
-def evaluate(data):
+def evaluate(data, *, disclosure=False):
     try:
-        check(type(data) is bytes and 0 < len(data) <= LIMIT)
+        check(type(data) is bytes and 0 < len(data) <= LIMIT and type(disclosure) is bool)
         obj = json.loads(data.decode("utf-8"), object_pairs_hook=distinct,
                          parse_int=refuse_number, parse_float=refuse_number,
                          parse_constant=refuse_number)
-        return solve(obj)
+        return preview(obj) if disclosure else solve(obj)
     except (RecursionError, ValueError, TypeError, OverflowError) as error:
         reason = str(error) if isinstance(error, Refused) else "invalid_input"
-        return dict(FLAGS, protocol=PROTOCOL, decision="rejected", reason=reason)
+        result = dict(FLAGS, protocol=PROTOCOL, decision="rejected", reason=reason)
+        if disclosure is not False:
+            result.update(protocol=PREVIEW, disclosure_authorized=False)
+        return result
 
 
 if __name__ == "__main__":
-    answer = evaluate(sys.stdin.buffer.read(LIMIT + 1))
+    args = sys.argv[1:]
+    if args not in ([], ["--preview"]):
+        answer = evaluate(b"", disclosure=True)
+    else:
+        answer = evaluate(sys.stdin.buffer.read(LIMIT + 1), disclosure=bool(args))
     print(json.dumps(answer, sort_keys=True, separators=(",", ":")))
     sys.exit(2 if answer["decision"] == "rejected" else 0)

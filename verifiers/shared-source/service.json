@@ -72,5 +72,7 @@
     "python3",
     "-IB",
     "test_check.py"
-  ]
+  ],
+  "before_asking": "disclosure-service.json",
+  "disclosure_warning": "Either answer may expose another order. Preview all outcomes locally before asking."
 }

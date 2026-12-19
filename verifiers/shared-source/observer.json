@@ -1,0 +1,27 @@
+{
+  "question": {
+    "model": "complete_integer_split",
+    "batch_sha256": "5501d2a7ab860cc065c1e32fcf734a2592945ebbbcfb6504962dbf512ecafc16",
+    "orders": {
+      "A": "2",
+      "B": "2",
+      "C": "2"
+    },
+    "transfers": {
+      "X": "4",
+      "Y": "2"
+    },
+    "source": "Y",
+    "pair": [
+      "A",
+      "B"
+    ]
+  },
+  "reports": [
+    {
+      "question_sha256": "3a4151737e28e3cb9c3064605c050a8ed3ca0c4039642b2dc6fb2421d961733d",
+      "order": "A",
+      "units": "1"
+    }
+  ]
+}

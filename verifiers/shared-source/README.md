@@ -2,6 +2,8 @@
 
 Use this offline checker when a single payment can cover more than one job. It answers whether **both** selected jobs received at least one integer unit from the same transfer. It also tells you when a yes-or-no disclosure is enough to finish the check. No account, network or wallet is needed.
 
+**Before asking anyone**, [preview both answers](DISCLOSURE.md). A single yes or no can reveal the exact amount another job received. The [machine description for this preview](disclosure-service.json) uses the same inputs. Keep the output local.
+
 ## Run locally
 
 From this directory in a reviewed checkout, use Python 3.10 or later. The only dependencies are in the standard library.
@@ -10,7 +12,9 @@ From this directory in a reviewed checkout, use Python 3.10 or later. The only d
 python3 -IB check.py < example.json
 python3 -IB check.py < after-two.json
 python3 -IB check.py < confirmed.json
+python3 -IB check.py --preview < disclosure.json
 python3 -IB test_check.py
+python3 -IB test_disclosure.py
 ```
 
 A caller can discover the [machine description](service.json) and check the [input structure](request.schema.json). Send one UTF-8 JSON document on stdin, at most 131,072 bytes. Read one JSON object on stdout. Exit 0 means the request was evaluated. Exit 2 means it was rejected. Hold on any error or unexpected output. All outcomes leave authority to retry, pay or mark work complete with the caller’s separate policy.
@@ -49,6 +53,6 @@ Keep just the selected column. Each entry has a lower and upper bound, and the c
 
 The lowest possible entry is the larger of its lower bound and the transfer total less the other upper bounds. The highest is the smaller of its upper bound and the total less the other lower bounds. Both positive minima force sharing. To see if sharing is possible, raise both lower bounds to at least one **together** and check feasibility again. For example, if a transfer has only one unit, either of two orders might get it. They cannot share it.
 
-With one exact amount, the other order’s positivity can change only when its remaining capacity or its required contribution crosses zero. The checker splits at those boundaries. Work after parsing depends on the number of rows, transfers and reports, independent of the number of possible tables.
+With one exact amount, the other order’s positivity can change only when its remaining capacity or its required contribution crosses zero. The checker splits at those boundaries. For the original decision mode, work after parsing depends on the number of rows, transfers and reports, independent of the number of possible tables.
 
 The tests enumerate the 195 complete tables in the example, cross-check each permitted follow-up and exhaust all 5,005 nonnegative three-by-three tables of totals zero through six. A separate reachable-sums calculation checks 2,500 batches of two to nine orders with combinations of exact and yes-or-no reports. The fixtures are fictional. The result concerns a mathematical possibility, never a receipt of funds.

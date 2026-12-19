@@ -1,0 +1,70 @@
+{
+  "protocol": "agent-guild/shared-source-disclosure/v1",
+  "purpose": "Before asking whether two orders share a transfer, see which answers can reveal a third order's amount.",
+  "status": "experimental",
+  "cost": 0,
+  "execution": "local",
+  "network": false,
+  "requires": [
+    "Python 3.10+ standard library"
+  ],
+  "command": [
+    "python3",
+    "-IB",
+    "check.py",
+    "--preview"
+  ],
+  "input": "one UTF-8 JSON document on stdin",
+  "output": "one local JSON document on stdout",
+  "schema": "request.schema.json",
+  "examples": [
+    {
+      "file": "disclosure.json",
+      "prior_vectors": "6",
+      "joint_yes_vectors": "1",
+      "joint_no_vectors": "5",
+      "other_order_at_risk": "C"
+    },
+    {
+      "file": "observer.json",
+      "prior_vectors": "2",
+      "joint_yes_vectors": "1",
+      "joint_no_vectors": "1",
+      "other_order_at_risk": "C"
+    }
+  ],
+  "prior": "Only prior verified observations known to the observer. Omit the proposed answer.",
+  "checks": [
+    "before",
+    "joint",
+    "individual",
+    "both_bits"
+  ],
+  "count": "Distinct feasible selected columns under the model, or null at the work cap. Never probabilities.",
+  "limits": [
+    "Complete unrestricted integer splits in one batch.",
+    "The preview cannot model omitted side information or all previous joint answers.",
+    "Missing warnings do not imply confidentiality. The output may itself disclose amounts."
+  ],
+  "next_steps": [
+    "no_answer_needed",
+    "review_before_asking"
+  ],
+  "effects": {
+    "action": "hold",
+    "disclosure_authorized": false,
+    "retry_authorized": false,
+    "payment_authorized": false
+  },
+  "maximum_bytes": 131072,
+  "exit_status": {
+    "0": "arithmetic only",
+    "2": "rejected"
+  },
+  "doc": "DISCLOSURE.md",
+  "tests": [
+    "python3",
+    "-IB",
+    "test_disclosure.py"
+  ]
+}
