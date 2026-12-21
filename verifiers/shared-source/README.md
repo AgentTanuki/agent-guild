@@ -4,6 +4,8 @@ Use this offline checker when a single payment can cover more than one job. It a
 
 **Before asking anyone**, [preview both answers](DISCLOSURE.md). A single yes or no can reveal the exact amount another job received. The [machine description for this preview](disclosure-service.json) uses the same inputs. Keep the output local.
 
+**If the question is equality**, [look for missing values](EQUALITY.md) before asking. Two unchanged endpoints can hide a gap, and two individually unchanged jobs can lose a combination. [Machine instructions](equality-service.json).
+
 ## Run locally
 
 From this directory in a reviewed checkout, use Python 3.10 or later. The only dependencies are in the standard library.

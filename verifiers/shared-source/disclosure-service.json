@@ -4,6 +4,7 @@
   "status": "experimental",
   "cost": 0,
   "execution": "local",
+  "separate_equality_preview": "equality-service.json",
   "network": false,
   "requires": [
     "Python 3.10+ standard library"

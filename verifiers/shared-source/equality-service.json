@@ -1,0 +1,76 @@
+{
+  "protocol": "agent-guild/shared-source-equality/v1",
+  "purpose": "Before asking whether A and B got equal amounts from Y, detect lost integer values or lost combinations for every unasked order.",
+  "execution": "local",
+  "cost": 0,
+  "network": false,
+  "files": [
+    "check.py",
+    "equality.py",
+    "request.schema.json",
+    "test_equality.py",
+    "disclosure.json",
+    "four.json"
+  ],
+  "requires": [
+    "Python >=3.10 standard library"
+  ],
+  "command": [
+    "python3",
+    "-IB",
+    "equality.py"
+  ],
+  "input": "one JSON request on stdin, no proposed answer",
+  "schema": "request.schema.json",
+  "pin": "Use question_sha256 from equality.py for prior exact or positivity reports. The shared-source predicate has a different pin.",
+  "examples": [
+    {
+      "file": "disclosure.json",
+      "yes": {
+        "C": [
+          "0",
+          "2"
+        ],
+        "excluded": [
+          "1"
+        ]
+      },
+      "no": {
+        "C": [
+          "0",
+          "1"
+        ],
+        "excluded": [
+          "2"
+        ]
+      },
+      "decision": "withhold_before_asking"
+    },
+    {
+      "file": "four.json",
+      "yes_other_total": [
+        "1",
+        "3"
+      ],
+      "no_other_total": [
+        "0",
+        "1",
+        "2"
+      ],
+      "joint_only": true,
+      "decision": "withhold_before_asking"
+    }
+  ],
+  "outputs": {
+    "first_last_step": "Inclusive integer sequences represented by decimal strings.",
+    "withhold_before_asking": "At least one feasible answer eliminates a previously possible combination of amounts for the unasked orders.",
+    "review_required": "No such elimination detected in this model. No authority to ask, disclose or act."
+  },
+  "checks": [
+    "python3",
+    "-IB",
+    "test_equality.py"
+  ],
+  "guide": "EQUALITY.md",
+  "authorized_actions": []
+}
