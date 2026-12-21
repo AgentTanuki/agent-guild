@@ -8,6 +8,10 @@ Give the caller an **order_reference before signing**. Echo it on a separate aut
 
 This is an offline implementation for a cooperating router. The example opens no socket and AG hosts no lookup for other sellers. It cannot create a missing reference for a past purchase. None of the calls grants authority to sign or spend.
 
+## Lost the first reply before the buyer knew the order reference?
+
+[Compare the two-worker journals](INTENT.md) or use the [offline machine example](intent.json). The job creator stores a single purchase key before dispatch. A replacement can recover an existing reservation. Changed terms raise a specific conflict. All cases hold payment.
+
 ## Try the exact failure locally
 
 Use Python 3.10 or later with SQLite and the standard library, from this directory. The independent fixture check uses Node.js.

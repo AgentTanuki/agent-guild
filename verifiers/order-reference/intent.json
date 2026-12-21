@@ -1,0 +1,44 @@
+{
+  "protocol": "agent-guild/intent-comparison/1",
+  "task": "Recover a lost order reference across workers and hold changed terms.",
+  "price_atomic": 0,
+  "network": false,
+  "hosted": false,
+  "inputs": "fixed_fictional_only",
+  "cwd": "verifiers/order-reference",
+  "command": [
+    "python3",
+    "-IB",
+    "two_workers.py"
+  ],
+  "verification": [
+    "python3",
+    "-IB",
+    "test_intent.py"
+  ],
+  "requires": [
+    "Python >=3.10",
+    "sqlite3",
+    "local temporary files",
+    "child processes"
+  ],
+  "files": [
+    "../../sdk/agentguild_handoff.py",
+    "../../sdk/agentguild_order.py",
+    "../../sdk/agentguild_intent.py",
+    "two_workers.py",
+    "test_intent.py",
+    "comparison.json"
+  ],
+  "guide": "INTENT.md",
+  "expected": "comparison.json",
+  "scope": "two temporary local journals",
+  "states": {
+    "not_found": "hold",
+    "terms_conflict": "hold_without_rebinding",
+    "reserved": "hold",
+    "other_error": "hold"
+  },
+  "authorized_actions": [],
+  "share": "Synthetic labels and integer counts only. Never send live keys, references or evidence."
+}

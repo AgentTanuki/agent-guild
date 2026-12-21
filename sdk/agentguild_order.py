@@ -77,6 +77,23 @@ def _authorization(value):
     return chain, _hash(b"ag/authorization/1\0" + chain.to_bytes(32, "big") + token + payer + nonce)
 
 
+class TermsConflict(Hold):
+    """One authenticated principal and key already name other exact terms.
+
+    Do not try new keys. Return this state only to that authenticated buyer.
+    """
+    code = "terms_conflict"
+
+    def __init__(self):
+        super().__init__(self.code)
+
+
+def _same_terms(actual, expected):
+    _need(type(actual) is bytes and len(actual) == 32)
+    if not hmac.compare_digest(actual, expected):
+        raise TermsConflict()
+
+
 class Router:
     """Exclusive adapter on a new, pinned journal. No direct writes via HandoffJournal."""
 
@@ -109,16 +126,17 @@ class Router:
                            "VALUES(?,?,?,?)", (a, k, t, ref))
             else:
                 bound, ref = found
-                _need(bound == t)
+                _same_terms(bound, t)
             return _receipt(self.issuer, ref, a, k, t)
 
     def find(self, principal, key, terms):
         """Read-only recovery after a lost prepare response. A miss cannot reserve anything."""
         a, k, t = map(_hash, (principal, key, terms))
         with self._jobs._transaction(False) as db:
-            row = db.execute("SELECT reference FROM reservations "
-                             "WHERE principal=? AND operation=? AND binding=?", (a, k, t)).fetchone()
+            row = db.execute("SELECT reference,binding FROM reservations "
+                             "WHERE principal=? AND operation=?", (a, k)).fetchone()
             _need(row)
+            _same_terms(row[1], t)
             return _receipt(self.issuer, row[0], a, k, t)
 
     def claim(self, principal, key, terms, reservation):

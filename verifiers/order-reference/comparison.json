@@ -1,0 +1,48 @@
+{
+  "protocol": "agent-guild/intent-comparison/1",
+  "fictional": true,
+  "before_dispatch": {
+    "job": "J",
+    "intent": "K1",
+    "terms": "T1",
+    "persisted": true
+  },
+  "w1": {
+    "reservation_rows": 1,
+    "worker_exited": true,
+    "reference_known_to_buyer": false
+  },
+  "w2": {
+    "operation": "find_then_status",
+    "reservation_rows": 1,
+    "same_commitment": true,
+    "same_reference": true,
+    "same_binding": true,
+    "phase": "reserved",
+    "revision": 0,
+    "payment_hold": true
+  },
+  "same_key_changed_terms": {
+    "enroll": "terms_conflict",
+    "reserve": "terms_conflict",
+    "find": "terms_conflict",
+    "reservation_rows": 1,
+    "original_unchanged": true
+  },
+  "new_intent_same_terms": {
+    "distinct_references": 2
+  },
+  "two_independent_worker_keys": {
+    "reservation_rows": 2
+  },
+  "shared_intent_processes": {
+    "workers": 8,
+    "reserved": 1,
+    "held": 7
+  },
+  "settlement": "unknown",
+  "entitlement": "unknown",
+  "payments": 0,
+  "signatures": 0,
+  "authorized_actions": []
+}

@@ -4,6 +4,7 @@
   "dependency": "../../sdk/agentguild_handoff.py",
   "hosted_by_agent_guild": false,
   "example": "timeout.json",
+  "before_reservation": "intent.json",
   "requires": [
     "trusted_router",
     "authorized_principal",
