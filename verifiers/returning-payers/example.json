@@ -1,0 +1,107 @@
+{
+  "schema": "agent-guild/returning-payers/v1",
+  "scope": "example",
+  "operation": "extract",
+  "until": "2026-12-21",
+  "days": 30,
+  "coverage": "complete",
+  "unresolved": 0,
+  "rows": [
+    {
+      "scope": "example",
+      "event": "batch1:0",
+      "day": "2026-10-23",
+      "payer": "buyer-a",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch1:1",
+      "day": "2026-11-11",
+      "payer": "buyer-b",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch1:2",
+      "day": "2026-11-21",
+      "payer": "buyer-a",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch2:0",
+      "day": "2026-11-22",
+      "payer": "buyer-a",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch2:1",
+      "day": "2026-12-10",
+      "payer": "buyer-c",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch2:2",
+      "day": "2026-12-10",
+      "payer": "buyer-c",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch3:0",
+      "day": "2026-12-11",
+      "payer": "buyer-c",
+      "operation": "lookup",
+      "evidence": "unlabelled"
+    },
+    {
+      "scope": "example",
+      "event": "batch3:1",
+      "day": "2026-12-15",
+      "payer": "buyer-d",
+      "operation": "extract",
+      "evidence": "sender_match"
+    },
+    {
+      "scope": "example",
+      "event": "batch3:2",
+      "day": "2026-12-17",
+      "payer": "buyer-d",
+      "operation": "extract",
+      "evidence": "sender_match"
+    },
+    {
+      "scope": "example",
+      "event": "batch4:0",
+      "day": "2026-12-18",
+      "payer": "buyer-s",
+      "operation": "extract",
+      "evidence": "test_receipt"
+    },
+    {
+      "scope": "example",
+      "event": "batch4:1",
+      "day": "2026-12-19",
+      "payer": "buyer-outside",
+      "operation": "extract",
+      "evidence": "first_party"
+    },
+    {
+      "scope": "example",
+      "event": "batch1:2",
+      "day": "2026-11-21",
+      "payer": "buyer-a",
+      "operation": "extract",
+      "evidence": "unlabelled"
+    }
+  ]
+}

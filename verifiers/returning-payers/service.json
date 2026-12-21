@@ -1,0 +1,67 @@
+{
+  "name": "Agent Guild returning payers",
+  "schema": "agent-guild/returning-payers/v1",
+  "version": 1,
+  "python": "3.10+",
+  "run": [
+    "python3",
+    "-IB",
+    "repeat.py"
+  ],
+  "stdin": "one local UTF-8 JSON object",
+  "example": "example.json",
+  "stdout": "one aggregate JSON object",
+  "network": false,
+  "payment": false,
+  "fee_usd": 0,
+  "required_permissions": [],
+  "max_bytes": 2000000,
+  "max_rows": 8192,
+  "fields": {
+    "schema": "agent-guild/returning-payers/v1",
+    "scope": "local identifier for one seller, network and asset",
+    "operation": "one distinct product and method",
+    "days": "integer 1..366 per window",
+    "until": "YYYY-MM-DD UTC exclusive",
+    "coverage": [
+      "sample",
+      "complete"
+    ],
+    "unresolved": "integer 0..1000000000, unmapped events omitted from rows",
+    "rows": {
+      "scope": "same scope as the packet",
+      "event": "unique stable event alias inside scope",
+      "payer": "local sender alias stable across windows",
+      "day": "YYYY-MM-DD UTC settlement date",
+      "operation": "verified operation alias",
+      "evidence": [
+        "first_party",
+        "test_receipt",
+        "sender_match",
+        "unlabelled"
+      ]
+    }
+  },
+  "identifiers": "^[a-z0-9][a-z0-9_.:-]{0,127}$",
+  "duplicate_keys": "reject",
+  "unknown_fields": "reject",
+  "output_views": [
+    "exclude_receipted_tests_and_self",
+    "also_exclude_sender_matches"
+  ],
+  "decision_field": "two_payers_each_on_two_current_dates",
+  "decision_values": [
+    "observed",
+    "below_threshold",
+    "unknown"
+  ],
+  "unknowns": [
+    "independent_customers",
+    "first_ever_payers"
+  ],
+  "input_error": {
+    "exit": 2,
+    "error": "invalid_or_conflicting_input"
+  },
+  "authorizes_spend": false
+}
