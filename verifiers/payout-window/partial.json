@@ -1,0 +1,32 @@
+{
+  "schema": "agent-guild/payout-window/1",
+  "total_rows": 5,
+  "roster": "observed",
+  "events": [
+    [
+      1,
+      "8"
+    ],
+    [
+      2,
+      "10"
+    ]
+  ],
+  "shares": [
+    [
+      1,
+      1,
+      "5"
+    ],
+    [
+      1,
+      2,
+      "3"
+    ],
+    [
+      2,
+      1,
+      "4"
+    ]
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "agent-guild/payout-window/1",
+  "use": "Can off-page positive shares explain a reported shortfall on a grouped transfer?",
+  "cost": 0,
+  "network": false,
+  "execution": "offline",
+  "requires": [
+    "Python >=3.10 standard library"
+  ],
+  "files": [
+    "README.md",
+    "service.json",
+    "window.py",
+    "test_window.py",
+    "partial.json",
+    "all.json",
+    "two-gaps.json"
+  ],
+  "command": [
+    "python3",
+    "-IB",
+    "window.py"
+  ],
+  "input": "One UTF-8 JSON object on stdin. Local aliases only. Keep the original records private.",
+  "conditions": [
+    "One fixed population and snapshot",
+    "Positive integer shares",
+    "Each share belongs to exactly one event",
+    "Each event must be fully allocated",
+    "Known transfers checked locally"
+  ],
+  "roster": {
+    "observed": "Other events may exist",
+    "complete": "All transfer events represented, including those with zero visible shares"
+  },
+  "total_rows": "Allocation rows in the same population, or null if unknown",
+  "events": "[event_alias, total_units_string] per known transfer",
+  "shares": "[event_alias, share_alias, positive_units_string] per visible allocation",
+  "examples": {
+    "partial.json": "incomplete_view",
+    "all.json": "visible_amounts_balance",
+    "two-gaps.json": "cannot_balance_as_stated"
+  },
+  "untrusted": [
+    "row_count_unknown",
+    "invalid_input",
+    "missing output",
+    "nonzero exit"
+  ],
+  "authorized_actions": [],
+  "action": "hold",
+  "limit": "Numerical consistency alone cannot prove completeness, intended assignment or authority to act.",
+  "guide": "README.md",
+  "tests": [
+    "python3",
+    "-IB",
+    "test_window.py"
+  ]
+}
