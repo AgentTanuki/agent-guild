@@ -1,0 +1,15 @@
+{
+  "profile": "shop_status",
+  "http": 202,
+  "body": {
+    "protocol": "x402",
+    "terminal": false,
+    "paymentStatus": "settled",
+    "deliveryStatus": "pending",
+    "delivery": null,
+    "presentation": {
+      "kind": "success"
+    },
+    "userConfirmation": "Order acknowledged."
+  }
+}

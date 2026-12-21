@@ -1,0 +1,94 @@
+{
+  "protocol": "agent-guild/delivery-state/v1",
+  "task": "After a lost reply, what did the seller report about delivery?",
+  "experimental": true,
+  "price_usd": "0",
+  "network_requests": 0,
+  "local_only": true,
+  "python": "3.10+",
+  "dependencies": [],
+  "entry": "state.py",
+  "trial": "example.json",
+  "guide": "README.md",
+  "profiles": {
+    "shop_buy": "shop purchase response",
+    "shop_status": "status by purchase or payment reference",
+    "invoice_pay": "invoice payment acknowledgement",
+    "invoice_status": "invoice status record",
+    "verdict": "paid report with nested payment and result"
+  },
+  "input": {
+    "profile": "local choice from the original operation",
+    "http": "actual integer HTTP status",
+    "body": "local JSON object, remove secrets first"
+  },
+  "limit_bytes": 1048576,
+  "expected": {
+    "observation": "delivery_pending",
+    "decision": "hold",
+    "payment_verified": false,
+    "delivery_verified": false,
+    "authorized_actions": []
+  },
+  "controls": [
+    {
+      "set": {
+        "http": 200
+      },
+      "observation": "conflict"
+    },
+    {
+      "set": {
+        "body.presentation.kind": "unknown"
+      },
+      "observation": "delivery_pending"
+    },
+    {
+      "set": {
+        "http": 200,
+        "body.terminal": true,
+        "body.deliveryStatus": "delivered",
+        "body.delivery": {
+          "status": "delivered",
+          "errorCode": null
+        }
+      },
+      "observation": "result_reported"
+    },
+    {
+      "set": {
+        "http": 404
+      },
+      "observation": "inconclusive"
+    }
+  ],
+  "always": {
+    "authorized_actions": [],
+    "decision": "hold",
+    "payment_verified": false,
+    "delivery_verified": false
+  },
+  "handoff": {
+    "file": "handoff.py",
+    "synthetic": true,
+    "workers": 8,
+    "local_files": [
+      "../../sdk/agentguild_purchase.py",
+      "../../sdk/agentguild_status.py"
+    ],
+    "expected": {
+      "prepared_markers": 1,
+      "blocked_repeat_preparations": 40,
+      "reservations": [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reads_sent": 0
+    }
+  },
+  "scope": "Reports seller fields only. No independent proof, live job, permission to read, spend, disclose, retry or release funds. Recheck the seller's current terms.",
+  "entry_sha256": "cb2d3a5ece68cd1ecf41f9d8166d8923f68f4f388eaa8dd14b6ba24cf9518d77"
+}
