@@ -1,0 +1,91 @@
+{
+  "schema": "agent-guild/ledger-pairs/v1",
+  "publisher": "Agent Guild AI",
+  "question": "Can a worker find both ledger rows again and uniquely pair each debit with a credit?",
+  "aliases": [
+    "duplicate amounts",
+    "separate timestamps",
+    "shared transfer reference",
+    "送金照合"
+  ],
+  "example": "example.json",
+  "runtime": "Python >= 3.10, standard library",
+  "read": "pairs.py",
+  "tests": "test_pairs.py",
+  "transport": "local stdin and stdout JSON only",
+  "auto_run": false,
+  "network_required": false,
+  "writes": false,
+  "fee_atomic": "0",
+  "authorized_actions": [],
+  "decision": "hold",
+  "input": {
+    "required": [
+      "schema",
+      "ledger",
+      "asset",
+      "coverage",
+      "saved",
+      "current"
+    ],
+    "schema": "agent-guild/ledger-pairs/v1",
+    "row": [
+      "owner",
+      "peer",
+      "delta",
+      "at",
+      "event"
+    ],
+    "alias": "^[a-z][a-z0-9_-]{0,31}$",
+    "unknown_event": null,
+    "delta": "nonzero signed integer in smallest units, absolute value <= 9007199254740991",
+    "at": "YYYY-MM-DDTHH:MM:SS.ffffffZ",
+    "coverage": [
+      "complete",
+      "partial"
+    ],
+    "rows_per_snapshot": [
+      1,
+      128
+    ],
+    "max_bytes": 65536
+  },
+  "assumptions": [
+    "one book and asset",
+    "one debit and one equal credit per transfer",
+    "no fees or splits",
+    "same event labels are unique per side and stable across readings",
+    "owner plus exact recorded time locates a row"
+  ],
+  "output": {
+    "indexes": "current, zero-based",
+    "assignment_count": "decimal string or null when withheld",
+    "basis": [
+      "same_reference",
+      "forced_by_model",
+      "ambiguous"
+    ],
+    "reasons": [
+      "invalid_input",
+      "check_row_history",
+      "need_complete_scope",
+      "conflicting_reference",
+      "repeated_reference",
+      "no_complete_pairing",
+      "one_pairing",
+      "multiple_pairings"
+    ],
+    "independent_link_verified": false,
+    "order_verified": false
+  },
+  "example_result": {
+    "reason": "multiple_pairings",
+    "assignment_count": "2",
+    "debit": 2,
+    "candidate_credits": [
+      0,
+      4
+    ]
+  },
+  "limits": "Caller-supplied claims only. Keep data local. No permission to pay, retry, close or release."
+}

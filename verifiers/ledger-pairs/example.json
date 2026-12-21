@@ -1,0 +1,94 @@
+{
+  "schema": "agent-guild/ledger-pairs/v1",
+  "ledger": "sample",
+  "asset": "credits",
+  "coverage": "complete",
+  "saved": [
+    {
+      "owner": "pool",
+      "peer": "leaf",
+      "delta": -1,
+      "at": "2026-01-01T07:01:00.730002Z",
+      "event": null
+    },
+    {
+      "owner": "leaf",
+      "peer": "pool",
+      "delta": 1,
+      "at": "2026-01-01T07:01:01.410873Z",
+      "event": null
+    },
+    {
+      "owner": "leaf",
+      "peer": "pool",
+      "delta": 1,
+      "at": "2026-01-01T09:00:04.696021Z",
+      "event": null
+    },
+    {
+      "owner": "pool",
+      "peer": "leaf",
+      "delta": -1,
+      "at": "2026-01-01T09:00:04.002178Z",
+      "event": null
+    },
+    {
+      "owner": "pool",
+      "peer": "stone",
+      "delta": -3,
+      "at": "2026-01-01T09:05:59.900011Z",
+      "event": null
+    },
+    {
+      "owner": "stone",
+      "peer": "pool",
+      "delta": 3,
+      "at": "2026-01-01T09:06:00.506100Z",
+      "event": null
+    }
+  ],
+  "current": [
+    {
+      "owner": "leaf",
+      "peer": "pool",
+      "delta": 1,
+      "at": "2026-01-01T07:01:01.410873Z",
+      "event": null
+    },
+    {
+      "owner": "pool",
+      "peer": "leaf",
+      "delta": -1,
+      "at": "2026-01-01T09:00:04.002178Z",
+      "event": null
+    },
+    {
+      "owner": "pool",
+      "peer": "leaf",
+      "delta": -1,
+      "at": "2026-01-01T07:01:00.730002Z",
+      "event": null
+    },
+    {
+      "owner": "stone",
+      "peer": "pool",
+      "delta": 3,
+      "at": "2026-01-01T09:06:00.506100Z",
+      "event": null
+    },
+    {
+      "owner": "leaf",
+      "peer": "pool",
+      "delta": 1,
+      "at": "2026-01-01T09:00:04.696021Z",
+      "event": null
+    },
+    {
+      "owner": "pool",
+      "peer": "stone",
+      "delta": -3,
+      "at": "2026-01-01T09:05:59.900011Z",
+      "event": null
+    }
+  ]
+}
