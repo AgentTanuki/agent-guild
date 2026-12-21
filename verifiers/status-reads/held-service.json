@@ -1,0 +1,48 @@
+{
+  "protocol": "agent-guild/held-review/example/1",
+  "execution": "offline",
+  "cost": 0,
+  "network": false,
+  "fictional": true,
+  "files": [
+    "sdk/agentguild_status_terms.py",
+    "sdk/agentguild_prepaid.py",
+    "sdk/agentguild_batch_terms.py",
+    "sdk/agentguild_completion.py",
+    "sdk/agentguild_billing_handoff.py",
+    "verifiers/status-reads/replay_held.py",
+    "verifiers/status-reads/test_replay_held.py",
+    "verifiers/status-reads/held-session.json",
+    "verifiers/status-reads/held-supplied.json",
+    "verifiers/status-reads/held-review.json",
+    "verifiers/status-reads/HELD.md",
+    "verifiers/status-reads/held-service.json"
+  ],
+  "cwd": "verifiers/status-reads",
+  "requirements": [
+    "Python >=3.10",
+    "cryptography (Ed25519)"
+  ],
+  "run": [
+    "python3",
+    "-IB",
+    "replay_held.py"
+  ],
+  "test": [
+    "python3",
+    "-IB",
+    "test_replay_held.py"
+  ],
+  "expected": {
+    "reproduced": true,
+    "coverage": "unknown",
+    "decision": "hold",
+    "reason": "different_local_revision",
+    "authorized_actions": [],
+    "supplied_sha256": "9a4a2df27d95a68e27d99154784aac7754c26fdf9ac89a20438bbffd9441f93e",
+    "supplied_revision_sha256": "de8b3436536cfa88e4be57cbb95b7fdd7f061b8aa3afafbc4619429011bb20d4",
+    "review_sha256": "a75e351a55599a5a0cf25d5e234f2a1c28e0dbcdb394844cc1f29034d2392369"
+  },
+  "fail_closed": "Missing or failed verification means hold without proof of reproduction.",
+  "guide": "HELD.md"
+}
