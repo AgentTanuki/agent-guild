@@ -7,6 +7,7 @@
     "Python 3.10+ standard library"
   ],
   "api": "feed.py",
+  "returning_worker": "opening-service.json",
   "docs": "README.md",
   "synthetic_vector": "example.json",
   "replay": [

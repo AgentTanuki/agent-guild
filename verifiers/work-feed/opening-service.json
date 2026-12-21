@@ -1,0 +1,58 @@
+{
+  "protocol": "agent-guild/worker-opening/v1",
+  "question": "Did a full listing gain room for another award worth checking?",
+  "experimental": true,
+  "cost": 0,
+  "offline": true,
+  "network_requests": 0,
+  "requires": [
+    "Python 3.10+ standard library",
+    "feed.py",
+    "opening.py"
+  ],
+  "docs": "OPENING.md",
+  "synthetic_vector": "opening-example.json",
+  "replay": [
+    "python3 -IB test_opening.py",
+    "python3 -IB opening.py --as-of 2026-01-15T12:00:30Z < opening-example.json"
+  ],
+  "expect": {
+    "capacity_reopened": true,
+    "reservation_arithmetic": "covers_one_if_authentic",
+    "review_candidate": true,
+    "reason": "verify_reservation_and_request"
+  },
+  "controls": [
+    {
+      "change": "reservation = null",
+      "reason": "seek_reservation",
+      "review_candidate": false
+    },
+    {
+      "change": "reservation.net_reserved_cents = 299",
+      "reason": "reservation_shortfall",
+      "review_candidate": false
+    },
+    {
+      "change": "before.listing.maxAcceptedBids = before.summary.maxAcceptedBids = 2",
+      "reason": "no_reopening",
+      "review_candidate": false
+    }
+  ],
+  "result_always": {
+    "decision": "hold",
+    "funding_verified": false,
+    "payment": null,
+    "authorized_actions": []
+  },
+  "outputs": {
+    "review_candidate": "local check only, must verify actual reservation and current request independently",
+    "capacity_reopened": "null for unknown capacity at either endpoint",
+    "source": "derived public address, no provenance authentication",
+    "error": "invalid or unjoined records, exit 2"
+  },
+  "credential_input": false,
+  "input_limit_bytes": 16384,
+  "unit": "USD_cent",
+  "max_current_age_seconds": 180
+}

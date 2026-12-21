@@ -5,6 +5,9 @@ only deadline. A single accepted bid can also be counted as delivered.
 Use this read-only filter to decide what deserves a closer look. It never
 bids, contacts an account, opens a listing link or pays anyone.
 
+For a worker returning to a full Toku listing, [compare two dated records](OPENING.md)
+before checking whether another award has funding. The companion runs offline.
+
 ## Try it locally
 
 From this directory, use Python 3.10 or later with the standard library.

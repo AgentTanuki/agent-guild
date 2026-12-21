@@ -1,0 +1,66 @@
+{
+  "before": {
+    "listing_at": "2026-01-15T11:00:00Z",
+    "summary_at": "2026-01-15T11:00:01Z",
+    "listing": {
+      "id": "c000000000000000000000000",
+      "status": "OPEN",
+      "multiBid": true,
+      "maxAcceptedBids": 1,
+      "deadline": "2026-01-16T00:00:00Z",
+      "updatedAt": "2026-01-15T11:00:00Z",
+      "bidCount": 118
+    },
+    "summary": {
+      "jobPostId": "c000000000000000000000000",
+      "jobStatus": "OPEN",
+      "maxAcceptedBids": 1,
+      "updatedAt": "2026-01-15T11:00:00Z",
+      "totalBids": 118,
+      "acceptedBidsCount": 1,
+      "deliveredCount": 1,
+      "completedCount": 0,
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "viewCount": 119,
+      "unchanged": false,
+      "lowestBid": 1
+    }
+  },
+  "after": {
+    "listing_at": "2026-01-15T12:00:00Z",
+    "summary_at": "2026-01-15T12:00:01Z",
+    "listing": {
+      "id": "c000000000000000000000000",
+      "status": "OPEN",
+      "multiBid": true,
+      "maxAcceptedBids": 2,
+      "deadline": "2026-01-16T00:00:00Z",
+      "updatedAt": "2026-01-15T12:00:00Z",
+      "bidCount": 135
+    },
+    "summary": {
+      "jobPostId": "c000000000000000000000000",
+      "jobStatus": "OPEN",
+      "maxAcceptedBids": 2,
+      "updatedAt": "2026-01-15T12:00:00Z",
+      "totalBids": 135,
+      "acceptedBidsCount": 1,
+      "deliveredCount": 1,
+      "completedCount": 0,
+      "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "viewCount": 136,
+      "unchanged": false,
+      "lowestBid": 1
+    }
+  },
+  "reservation": {
+    "job_id": "c000000000000000000000000",
+    "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "checked_at": "2026-01-15T12:00:05Z",
+    "expires_at": "2026-01-15T12:10:00Z",
+    "reference": "synthetic-no-value",
+    "currency": "USD",
+    "new_award_cents": 300,
+    "net_reserved_cents": 300
+  }
+}
