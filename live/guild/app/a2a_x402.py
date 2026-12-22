@@ -85,13 +85,28 @@ def payment_required_response(preq: PaidRequest, credits_cost: int
     }
 
 
-def _task_message(status: str, metadata: dict[str, Any], text: str,
-                  ) -> dict[str, Any]:
-    return {
+def _payment_task(task_id: str, state: str, status: str,
+                  metadata: dict[str, Any], text: str) -> dict[str, Any]:
+    """One A2A context per server-issued payment task, one ID per status message.
+
+    Keep the context stable even after a restart or a replay of an older task.
+    Neither routing identifier grants permission to read or settle a payment.
+    """
+    context_id = "context-" + task_id
+    message = {
         "kind": "message",
+        "messageId": str(uuid.uuid4()),
+        "taskId": task_id,
+        "contextId": context_id,
         "role": "agent",
         "parts": [{"kind": "text", "text": text}],
         "metadata": {STATUS_KEY: status, **metadata},
+    }
+    return {
+        "kind": "task",
+        "id": task_id,
+        "contextId": context_id,
+        "status": {"state": state, "message": message},
     }
 
 
@@ -339,16 +354,9 @@ def build_payment_required_task(preq: PaidRequest, credits_cost: int,
         meta["io.agent-guild/supply"] = _free_supply_block(demand_ctx)
     if ns:
         meta["io.agent-guild/no_supply"] = ns
-    return {
-        "kind": "task",
-        "id": task_id,
-        "status": {
-            "state": "input-required",
-            "message": _task_message(
-                "payment-required", meta,
-                _challenge_text(required, demand_ctx, ns, preq.operation)),
-        },
-    }
+    return _payment_task(
+        task_id, "input-required", "payment-required", meta,
+        _challenge_text(required, demand_ctx, ns, preq.operation))
 
 
 def _extract_payment_meta(message: dict[str, Any]) -> tuple[Optional[str], dict[str, Any]]:
@@ -363,17 +371,9 @@ def is_payment_submission(message: dict[str, Any]) -> bool:
 
 def _failed_task(task_id: str, code: str, detail: str,
                  receipts: list[dict[str, Any]]) -> dict[str, Any]:
-    return {
-        "kind": "task",
-        "id": task_id,
-        "status": {
-            "state": "failed",
-            "message": _task_message(
-                "payment-failed",
-                {ERROR_KEY: code, RECEIPTS_KEY: receipts},
-                f"Payment failed: {detail}"),
-        },
-    }
+    return _payment_task(
+        task_id, "failed", "payment-failed",
+        {ERROR_KEY: code, RECEIPTS_KEY: receipts}, f"Payment failed: {detail}")
 
 
 RECOVERY_KEY = "io.agent-guild/recovery"
@@ -383,16 +383,11 @@ UNAVAILABLE_KEY = "io.agent-guild/receipt-unavailable"
 
 def _hold_task(task_id: str, reason: str, receipts: list[dict[str, Any]]) -> dict[str, Any]:
     """An unresolved submission has no new SettleResponse or paid artifact."""
-    return {
-        "kind": "task", "id": task_id,
-        "status": {
-            "state": "working",
-            "message": _task_message("payment-submitted", {
-                RECEIPTS_KEY: receipts,
-                RECOVERY_KEY: {**x402.lost_response_advice(), "reason": reason},
-            }, "Payment unresolved. Keep the original request locally. Do not sign again."),
-        },
-    }
+    return _payment_task(
+        task_id, "working", "payment-submitted", {
+            RECEIPTS_KEY: receipts,
+            RECOVERY_KEY: {**x402.lost_response_advice(), "reason": reason},
+        }, "Payment unresolved. Keep the original request locally. Do not sign again.")
 
 
 def _task_conflict() -> dict[str, Any]:
@@ -553,22 +548,16 @@ def _handle_payment_submission_inner(message: dict[str, Any],
 def _completed_task(task_id: str, result: Any,
                     receipts: list[dict[str, Any]],
                     extra: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    return {
-        "kind": "task",
-        "id": task_id,
-        "status": {
-            "state": "completed",
-            "message": _task_message(
-                "payment-completed", {RECEIPTS_KEY: receipts, **(extra or {})},
-                "Payment settled. Your trust read is attached."),
-        },
-        "artifacts": [{
-            "artifactId": "trust-read-" + task_id,
-            "name": "trust_decision",
-            "parts": [{"kind": "text",
-                       "text": json.dumps(result, default=str)}],
-        }],
-    }
+    task = _payment_task(
+        task_id, "completed", "payment-completed",
+        {RECEIPTS_KEY: receipts, **(extra or {})},
+        "Payment settled. Your trust read is attached.")
+    task["artifacts"] = [{
+        "artifactId": "trust-read-" + task_id,
+        "name": "trust_decision",
+        "parts": [{"kind": "text", "text": json.dumps(result, default=str)}],
+    }]
+    return task
 
 
 def _settle_response(settle: dict[str, Any],
