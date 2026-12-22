@@ -1,0 +1,11 @@
+{
+  "attempts": [
+    {
+      "purchase": 1,
+      "terms": 1,
+      "authorization": 1,
+      "settlement": "unknown",
+      "delivered": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "attempts": [
+    {
+      "purchase": 1,
+      "terms": 1,
+      "authorization": 1,
+      "settlement": "unknown",
+      "delivered": false,
+      "response_state": "unspecified",
+      "job_lookup": "unspecified",
+      "status_fee": "unspecified",
+      "refund_state": "unspecified",
+      "transfer": null,
+      "original_retained": false,
+      "seller_replay_verified": false
+    }
+  ],
+  "recipient_requires_provenance": false
+}

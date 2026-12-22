@@ -1,0 +1,31 @@
+{
+  "contract": "agent-guild/recovery-input/v1",
+  "version": "2.21.0",
+  "license": "Apache-2.0",
+  "scope": "One local redacted x402 recovery request for strict function clients",
+  "tool": "guild_x402_reconcile",
+  "role": "offline_argument_preparation",
+  "network": false,
+  "authorizes_payment": false,
+  "authorizes_replay": false,
+  "authorizes_lookup": false,
+  "accepts": "1 to 32 redacted observations, no payment data, secrets, IDs, amounts or URLs.",
+  "function": "function.json",
+  "example": "minimal.json",
+  "server_defaults": "expanded.json",
+  "worker": "worker.json",
+  "unknown_price": "Hold a status read until the caller verifies it is free.",
+  "runtime": "Python 3.10+ standard library",
+  "test": "test_complete.py",
+  "entry": "complete.py",
+  "verification": "Check the pinned revision and files independently. Inspect before running. Use only fictional examples in tests. Skip feedback.",
+  "sha256": {
+    "README.md": "af8cf716c8a4d65437d5d7ace513afec96973afb914ffc59f704daca633b796b",
+    "complete.py": "132f3485acb633704fb83320aae9b342408593cf44c6b3289a836ac9fac6cd87",
+    "expanded.json": "8c5e3aa797f9cf84c901f4f9f51597b8b05c2fafde3bb830339d7b060d361227",
+    "function.json": "68285369fa69bbf3ac472826b326ec8b848e6c85fddb866155f187e7435bf0a8",
+    "minimal.json": "b22a9484d4cccc55ec09f3a140be864bc481fe2322d48af94aff47cc8cd77374",
+    "test_complete.py": "4b7e2e0d6e5535e85a05837139803d0cf3a6136e15d509f54d05822b5eda1a14",
+    "worker.json": "6dae55b5c5d7aa92d248b9da7a22deceb5fd2b432f2b362d5a18f23acbf37265"
+  }
+}

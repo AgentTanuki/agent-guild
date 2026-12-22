@@ -1,0 +1,142 @@
+{
+  "type": "function",
+  "name": "guild_x402_reconcile",
+  "strict": true,
+  "description": "Free check for redacted x402 payment attempts. Retain IDs locally. Use only known batch-local references. Never guess missing evidence. Set status_fee to unknown unless verified. No refunds, payment, work or retry authorised.",
+  "parameters": {
+    "additionalProperties": false,
+    "properties": {
+      "attempts": {
+        "items": {
+          "additionalProperties": false,
+          "description": "One observation. Locally map distinct values to small integers per batch.",
+          "properties": {
+            "purchase": {
+              "description": "Same number across retries of a logical order",
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "terms": {
+              "description": "Exact method, URL, body, payer, payee, asset, network and amount",
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "authorization": {
+              "description": "Same number for the same original authorization",
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "settlement": {
+              "enum": [
+                "unknown",
+                "pending",
+                "consumed",
+                "confirmed",
+                "unused_after_expiry"
+              ],
+              "type": "string"
+            },
+            "delivered": {
+              "description": "True only after verifying the requested result",
+              "type": "boolean"
+            },
+            "response_state": {
+              "description": "Observed HTTP result if known. Use accepted_pending for 202, request_error for 4xx, server_error for 5xx. A missing status is inconclusive.",
+              "enum": [
+                "unspecified",
+                "no_http_status",
+                "accepted_pending",
+                "request_error",
+                "server_error",
+                "empty_body"
+              ],
+              "type": "string"
+            },
+            "job_lookup": {
+              "description": "Verified seller status path or last observation. client_key means the original seller supports lookup by a retained caller key. Use inconclusive for a miss or failed read. Never send actual IDs, keys or URLs.",
+              "enum": [
+                "unspecified",
+                "task_id",
+                "client_key",
+                "unavailable",
+                "inconclusive",
+                "conflict"
+              ],
+              "type": "string"
+            },
+            "status_fee": {
+              "description": "Fee for a separate status read with your current access. Use unknown unless independently checked. A GET or status link alone says nothing about price. Omit for legacy advice. Never send a URL or credential.",
+              "enum": [
+                "unspecified",
+                "unknown",
+                "may_charge",
+                "verified_free"
+              ],
+              "type": "string"
+            },
+            "refund_state": {
+              "description": "If a seller reports a remedy, use reported until its form is known. A pending transfer, seller credit, unused balance release and a wallet event require different evidence. Category only. No receipt or amount.",
+              "enum": [
+                "unspecified",
+                "reported",
+                "wallet_pending",
+                "account_credit",
+                "unused_balance",
+                "wallet_transfer"
+              ],
+              "type": "string"
+            },
+            "transfer": {
+              "anyOf": [
+                {
+                  "maximum": 32,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unique confirmed transfer, not a tx hash"
+            },
+            "original_retained": {
+              "type": "boolean"
+            },
+            "seller_replay_verified": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "purchase",
+            "terms",
+            "authorization",
+            "settlement",
+            "delivered",
+            "response_state",
+            "job_lookup",
+            "status_fee",
+            "refund_state",
+            "transfer",
+            "original_retained",
+            "seller_replay_verified"
+          ],
+          "type": "object"
+        },
+        "maxItems": 32,
+        "minItems": 1,
+        "type": "array"
+      },
+      "recipient_requires_provenance": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "attempts",
+      "recipient_requires_provenance"
+    ],
+    "type": "object"
+  }
+}
