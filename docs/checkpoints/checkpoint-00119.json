@@ -1,0 +1,17 @@
+{
+ "checkpoint": {
+  "chain_valid": true,
+  "count": 1224,
+  "created_at": "",
+  "head_hash": "5e1514a48d402d94ffe178d00a9852358c45abc3e78d308dc86dfd54d068d5cd",
+  "issuer": "did:key:z6MkkSis851QCeP153LUWrxgSKRkSgy91BpUv5geXN7z4P6R",
+  "merkle_root": "5179d484d41ecec88417103975ba25a34a1fae276817ab2ca09fcbf281c9bafa",
+  "proof": "5db8d22812a56890cff2ebe274896d3afebc0df55c274c4bd0af11e82f4a24c82156d1b110d559859f43e0595fce82a0aeae24635826b6c1d87826342999650a"
+ },
+ "entry_proof": "c585aa6b2648ad3fd42a13cad1b4db0e5ff9646d06735f50cc97b100756d611c2370c67dc0aa9e954d2a152c949b72ba0e60571b51bf96bd6f0d32e8973f680d",
+ "feed_version": 2,
+ "index": 119,
+ "ledger_length": 1224,
+ "prev_entry_sha256": "505795b8d5dab2cd22fbd3ec39e496f8c728624b5caab673a5c9e6af41955e7a",
+ "published_at": "2026-12-29T13:18:20.053298+00:00"
+}
