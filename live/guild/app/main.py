@@ -584,6 +584,28 @@ async def _machine_payment_required_handler(request: Request,
     backwards compatibility.  The header remains authoritative and no pricing,
     binding, verification, settlement or telemetry path changes here.
     """
+    if (exc.status_code == 405 and request.method == "POST"
+            and request.scope["path"] == "/flags"):
+        # Some directories describe this GET as a POST. Keep the failure
+        # explicit. Never redirect a request that might carry a payment,
+        # reinterpret its body, or copy credentials into a suggested URL.
+        default = payments.flags_request()
+        return JSONResponse(status_code=405, headers={
+            "Allow": "GET, HEAD", "Cache-Control": "no-store",
+            "Link": '</flags/preview>; rel="help"',
+        }, content={
+            "detail": exc.detail,
+            "recovery": {
+                "preview": "/flags/preview",
+                "default_read": {"method": default.method,
+                                 "path": default.path + "?" + default.canonical_query},
+                "note": ("POST is unsupported. Check the free preview and choose "
+                         "your threshold. Request fresh terms with a new GET "
+                         "without credentials or payment. Never replay a payment."),
+                "authorizes_replay": False,
+                "authorizes_payment": False,
+            },
+        })
     headers = dict(exc.headers or {})
     payment_required = next((value for key, value in headers.items()
                              if key.lower()
