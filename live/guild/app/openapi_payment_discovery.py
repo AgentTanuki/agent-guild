@@ -19,7 +19,8 @@ from typing import Any, Callable
 
 from fastapi import FastAPI
 
-from . import billing, mpp, paidcatalog, pricing, protecteddecision, protectedmarket, x402
+from . import (billing, deepcheck, mpp, paidcatalog, payments, pricing,
+               protecteddecision, protectedmarket, x402)
 
 
 _CREDIT_USD = Decimal(str(billing.CREDIT_USD))
@@ -313,6 +314,61 @@ def _buyer_intents(path: str, method: str, product: dict[str, Any]) -> list[str]
     return found or list(product["use_cases"])
 
 
+def _describe_evidence_purchase(operation: dict[str, Any]) -> None:
+    """Expose the same working request and output as the unpaid Bazaar probe."""
+    probe = payments.evidence_bundle_request("discovery-only", deepcheck.DEFAULT_TTL_S)
+    contract = x402.bazaar_extension(probe)["info"]
+    example = contract["input"]["body"]
+    operation["requestBody"] = {
+        "required": True,
+        "description": (
+            "Request a quote without credentials or payment. An empty object "
+            "only discovers pricing and cannot be paid. With approval, retry "
+            "the same POST with the identical JSON body and payment. A change "
+            "of URL, lifetime or audience requires a fresh quote."),
+        "content": {"application/json": {
+            "example": example,
+            "schema": {
+                "type": "object",
+                "required": ["url"],
+                "properties": {
+                    "url": {
+                        "type": "string", "format": "uri", "minLength": 1,
+                        "maxLength": 500, "example": example["url"],
+                        "description": (
+                            "Public HTTP or HTTPS endpoint you may probe. "
+                            "The URL is visible in the quote. Omit secrets."),
+                    },
+                    "ttl_seconds": {
+                        "type": "integer", "default": deepcheck.DEFAULT_TTL_S,
+                        "minimum": deepcheck.MIN_TTL_S,
+                        "maximum": deepcheck.MAX_TTL_S,
+                        "description": "Validity of the issued evidence in seconds.",
+                    },
+                    "audience": {
+                        "type": "string", "example": "handoff-17",
+                        "description": (
+                            "Optional nonsecret task label. The verifier should "
+                            "check this label and the exact requested URL."),
+                    },
+                },
+            },
+        }},
+    }
+    responses = operation.setdefault("responses", {})
+    success = responses.setdefault("200", {})
+    success["description"] = (
+        "Signed endpoint observation. Verify the issuer, requested URL, "
+        "audience and freshness before relying on it.")
+    media = success.setdefault("content", {}).setdefault("application/json", {})
+    media["schema"] = copy.deepcopy(contract["output"]["schema"])
+    responses.setdefault("409", {
+        "description": (
+            "If the error field is evidence_issuance_refused, issuance "
+            "failed before charging. Check the specific response before retrying."),
+    })
+
+
 def apply(schema: dict[str, Any]) -> dict[str, Any]:
     """Apply the live payment projection to a fresh OpenAPI schema copy."""
     host = x402.public_host()
@@ -386,6 +442,8 @@ def apply(schema: dict[str, Any]) -> dict[str, Any]:
             "pricing_url": host + "/pricing",
         }
         responses = operation.setdefault("responses", {})
+        if path == "/evidence/bundle":
+            _describe_evidence_purchase(operation)
         if path == "/flags/evidence":
             # Keep the same output contract in OpenAPI and the live 402.
             success = responses.setdefault("200", {"description": "Signed watchlist"})

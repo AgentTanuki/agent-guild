@@ -46,6 +46,76 @@ def _call(tool, args, meta=None):
     return asyncio.run(run())
 
 
+def _mock_preflight(monkeypatch):
+    from app import preflight
+    def fake(url, **kwargs):
+        return {"target": url, "verdict": "delegate_with_caution",
+                "checks": [{"check": "agent_card_signed", "status": "failed"}],
+                "failed": ["agent_card_signed"], "unknowns": [], "scored": ["agent_card_signed"]}
+    monkeypatch.setattr(preflight, "run", fake)
+
+
+def test_free_check_shows_live_options_without_charging_or_forwarding_input(monkeypatch):
+    from app import pricing
+    from app.state import store
+    _mock_preflight(monkeypatch)
+    original = pricing.runtime_overrides()
+    url = "https://test.example/mcp?case=do-not-copy"
+    try:
+        pricing.load_runtime({"deep_preflight": 17, "evidence_bundle": 120})
+        start = len(store.events)
+        result = _call("guild_preflight", {"url": url})
+        assert not result.is_error
+        out = result.structured_content
+        assert out["verdict"] == "delegate_with_caution"
+        assert out["failed"] == ["agent_card_signed"] and len(out["checks"]) == 1
+        assert out["outcome_report"]["call"]["path"] == "/preflight/outcome"
+        menu = out["optional_paid_checks"]
+        assert menu["authority"]["grants"] == []
+        assert menu["requires_local_authorisation"] is True
+        assert "do-not-copy" not in json.dumps(menu)
+        assert menu["free_alternative"] == "guild_preflight"
+        options = menu["options"]
+        assert [(v["tool"], v["price_usd"]) for v in options] == [
+            ("guild_preflight_deep", "$0.017"), ("guild_evidence_bundle", "$0.12")]
+        events = list(store.events)[start:]
+        shown = [v for v in events if v["type"] == "paid_offer_served"]
+        assert [(v["operation"], v["price_credits"]) for v in shown] == [
+            ("deep_preflight", 17), ("evidence_bundle", 120)]
+        assert not [v for v in events if v["type"] in (
+            "deep_preflight_run", "evidence_bundle_issued", "paid_offer_shown")]
+        for opt in options:
+            # Request fresh terms from the selected tool without payment.
+            assert opt["required"] == ["url"]
+            q = _call(opt["tool"], {"url": url})
+            assert q.is_error
+            assert q.structured_content["accepts"][0]["amount"] == str(
+                opt["price_credits"] * 1000)
+    finally:
+        pricing.load_runtime(original)
+
+
+@pytest.mark.parametrize("setting", ["GUILD_X402_ENABLED", "GUILD_BILLING_ENFORCED"])
+def test_unavailable_checkout_cannot_create_a_preflight_impression(monkeypatch, setting):
+    from app.state import store
+    _mock_preflight(monkeypatch)
+    monkeypatch.setenv(setting, "0")
+    start = len(store.events)
+    out = _call("guild_preflight", {"url": "https://test.example/mcp"}).structured_content
+    assert out["preflight_id"] and out["failed"] == ["agent_card_signed"]
+    assert "optional_paid_checks" not in out
+    assert not [v for v in list(store.events)[start:] if v["type"] == "paid_offer_served"]
+
+
+def test_invalid_target_does_not_show_or_record_a_paid_check(monkeypatch):
+    from app.state import store
+    start = len(store.events)
+    out = _call("guild_preflight", {"url": "not a URL"}).structured_content
+    assert out["error"]["code"] == "invalid_target_url"
+    assert "optional_paid_checks" not in out
+    assert not [v for v in list(store.events)[start:] if v["type"] == "paid_offer_served"]
+
+
 def test_unpaid_mcp_read_returns_challenge_not_the_payload():
     r = _call("guild_check", {"capability": "fact-check"})
     assert r.is_error
@@ -171,7 +241,8 @@ def test_schema_visible_payment_argument_follows_same_gateway(monkeypatch, searc
     assert challenge["resource"]["url"] == preq.resource_url
 
 
-def test_deep_preflight_payment_argument_follows_same_gateway(monkeypatch):
+@pytest.mark.parametrize("anonymous", [False, True])
+def test_deep_preflight_payment_argument_follows_same_gateway(monkeypatch, anonymous):
     """The highest-demand paid MCP tool exposes the documented compatibility
     carrier and settles through the same bound gateway as official metadata."""
     from tests.test_x402_v2 import FakeFacilitator, make_payload
@@ -181,6 +252,10 @@ def test_deep_preflight_payment_argument_follows_same_gateway(monkeypatch):
         "policy": {"decision": "allow"},
         "checks": [],
     })
+    from app.state import store
+    if anonymous:
+        monkeypatch.setattr("app.mcp_server._client_ua", lambda ctx: "mcp/remote")
+    start = len(store.events)
     url = "https://schema-driven.example/a2a"
     challenge = _call("guild_preflight_deep", {"url": url}).structured_content
     preq = payments.deep_preflight_request(url)
@@ -197,6 +272,15 @@ def test_deep_preflight_payment_argument_follows_same_gateway(monkeypatch):
     assert challenge["resource"]["url"] == preq.resource_url
     assert len(facilitator.verify_calls) == 1
     assert len(facilitator.settle_calls) == 1
+    events = list(store.events)[start:]
+    quote, = [e for e in events if e["type"] == "paid_offer_shown"]
+    completion, = [e for e in events if e["type"] == "deep_preflight_run"]
+    assert completion["key"] == quote["key"]
+    assert completion["actor_distinct"] == quote["actor_distinct"] == (not anonymous)
+    if anonymous:
+        assert completion["key"] == "mcp:unidentified"
+    else:
+        assert completion["key"].startswith("mcp:net:")
 
 
 def _target_payment():

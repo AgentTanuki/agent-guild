@@ -771,6 +771,39 @@ _INVALID_KEY = {"schema": "AGERR-1/1.0", "kind": "preflight_participant_invalid"
                 "authority": {"mode": "advisory", "grants": []}}
 
 
+def _optional_preflight_checks() -> dict[str, Any]:
+    """Price information only. Never interpolate a target, key or payment."""
+    if not (billing.billing_enforced() and x402.enabled()):
+        return {}
+    options = []
+    for op, tool, provides in (
+        ("deep_preflight", "guild_preflight_deep",
+         "A new check with available change history, sources and policy."),
+        ("evidence_bundle", "guild_evidence_bundle",
+         "A new signed observation for offline verification and handoff."),
+    ):
+        credits = payments.operation_price(op)
+        if credits <= 0:
+            continue
+        options.append({
+            "operation": op, "tool": tool, "required": ["url"],
+            "provides": provides, "price_credits": credits,
+            "price_usd": f"${credits * billing.CREDIT_USD:.3f}".rstrip("0").rstrip("."),
+        })
+    if not options:
+        return {}
+    return {
+        "authority": {"mode": "advisory", "grants": []},
+        "requires_local_authorisation": True,
+        "free_alternative": "guild_preflight",
+        "network": x402.network(),
+        "terms": ("Optional separate calls. An unfunded request without "
+                  "credentials returns a quote. Its terms govern the purchase. "
+                  "Neither option can sign this earlier free observation."),
+        "options": options,
+    }
+
+
 @mcp.tool
 def guild_preflight(url: str, api_key: str = "", ctx: Context = None) -> dict:
     """Run this in the moment BEFORE you delegate to, or pay, an agent endpoint
@@ -806,13 +839,19 @@ def guild_preflight(url: str, api_key: str = "", ctx: Context = None) -> dict:
     _pf_started = _time.monotonic()
     out = preflight_outcomes.stamp(preflight.run(url, store=store),
                                    started=_pf_started)
-    _pf_actor, _pf_distinct = _mcp_actor(ctx)
-    store.record_event(_pf_actor, "paid_offer_served", ua=_client_ua(ctx),
-                       offer="paid", operation="deep_preflight",
-                       source="paid_offer:mcp_tool",
-                       price_credits=pricing.price("deep_preflight"),
-                       actor_distinct=_pf_distinct,
-                       endpoint="preflight", transport="mcp")
+    menu = _optional_preflight_checks()
+    if menu:
+        out["optional_paid_checks"] = menu
+        actor, distinct = _mcp_actor(ctx)
+        # These are catalogue impressions only. Requesting a quote and
+        # completing a payment are separate events in the paid tools.
+        for option in menu["options"]:
+            store.record_event(actor, "paid_offer_served", ua=_client_ua(ctx),
+                               offer="paid", operation=option["operation"],
+                               source="paid_offer:mcp_tool",
+                               price_credits=option["price_credits"],
+                               actor_distinct=distinct,
+                               endpoint="preflight", transport="mcp")
     store.record_event("mcp", "preflight_run", ua=_client_ua(ctx),
                        endpoint="preflight", target=url,
                        transport="mcp", verdict=out["verdict"],
@@ -1290,9 +1329,11 @@ def guild_preflight_deep(
     def _produce():
         out = deepcheck.deep_preflight(store, url)
         facts = settlement_mode()
+        # Use the same scoped key as the quote. Unknown callers stay unlinkable.
+        actor, distinct = _mcp_actor(ctx, api_key)
         store.record_event(
-            _creds.sanitize_actor_key(api_key) if api_key else "mcp",
-            "deep_preflight_run", ua=_client_ua(ctx),
+            actor, "deep_preflight_run", ua=_client_ua(ctx),
+            actor_distinct=distinct,
             endpoint="preflight_deep", target=url, transport="mcp",
             price_credits=_quoted,
             paid=(facts.get("settlement_mode") == "x402"),

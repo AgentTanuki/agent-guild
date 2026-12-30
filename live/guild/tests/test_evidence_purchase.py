@@ -51,6 +51,69 @@ def issue(store):
     return deepcheck.evidence_bundle(store, URL, audience=AUDIENCE)
 
 
+def test_openapi_example_quotes_and_delivers_bound_evidence(evidence_store, monkeypatch):
+    """A schema-only client needs no prior knowledge of the JSON fields."""
+    path = "/evidence/bundle"
+    fac = FakeFacilitator()
+    monkeypatch.setattr(x402, "_facilitator", lambda: fac)
+    with TestClient(main.app) as client:
+        operation = client.get("/openapi.json").json()["paths"][path]["post"]
+        body = operation["requestBody"]["content"]["application/json"]
+        example = body["example"]
+        schema = body["schema"]
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+        validator.validate(example)
+        assert example["url"] == x402.public_host() + "/a2a"
+        assert set(schema["required"]) == {"url"}
+        assert not validator.is_valid({})
+        assert not validator.is_valid({"url": ""})
+        assert "audience" in schema["properties"]
+        assert schema["properties"]["ttl_seconds"]["default"] == deepcheck.DEFAULT_TTL_S
+
+        # Empty probes are still discovery only. Never authorize against one.
+        probe = client.post(path, json={})
+        assert probe.status_code == 402
+        assert probe.json()["detail"]["executable"] is False
+        quote = client.post(path, json=example)
+        assert quote.status_code == 402
+        terms = json.loads(base64.b64decode(quote.headers["PAYMENT-REQUIRED"]))
+        assert "agent-guild-discovery" not in terms["extensions"]
+        assert terms["resource"]["url"] != probe.json()["resource"]["url"]
+        assert not fac.settle_calls
+
+        scoped = {**example, "audience": "handoff-17"}
+        validator.validate(scoped)
+        bound = client.post(path, json=scoped)
+        assert bound.status_code == 402
+        assert bound.json()["resource"]["url"] != terms["resource"]["url"]
+        assert "handoff-17" not in bound.text
+        preq = payments.evidence_bundle_request(**scoped)
+        payload = _with_pid(make_payload(preq, cost=preq.cost), _pid())
+        result = client.post(path, json=scoped,
+                             headers={"PAYMENT-SIGNATURE": sig_header(payload)})
+        assert result.status_code == 200, result.text
+        assert len(fac.settle_calls) == 1
+        output = operation["responses"]["200"]["content"]["application/json"]["schema"]
+        assert output == terms["extensions"]["bazaar"]["info"]["output"]["schema"]
+        Draft202012Validator(output).validate(result.json())
+        assert sdk.verify_evidence_bundle(
+            result.json(), expected_issuer=evidence_store.guild_identity()["did"],
+            expected_endpoint=scoped["url"], expected_audience=scoped["audience"])["valid"]
+
+
+def test_openapi_example_uses_current_configured_origin(monkeypatch):
+    client = TestClient(main.app)
+    for origin in ("https://one.example", "https://two.example"):
+        monkeypatch.setenv("GUILD_PUBLIC_HOST", origin)
+        doc = client.get("/openapi.json", headers={"Host": "other.example"}).json()
+        op = doc["paths"]["/evidence/bundle"]["post"]
+        media = op["requestBody"]["content"]["application/json"]
+        assert media["example"]["url"] == origin + "/a2a"
+        assert media["schema"]["properties"]["url"]["example"] == origin + "/a2a"
+        assert "409" in op["responses"]
+
+
 def verify(bundle, **kw):
     return sdk.verify_evidence_bundle(bundle, expected_issuer=bundle["issuer"],
                                      expected_endpoint=URL, expected_audience=AUDIENCE, **kw)
