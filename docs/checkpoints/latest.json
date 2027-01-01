@@ -1,17 +1,17 @@
 {
  "checkpoint": {
   "chain_valid": true,
-  "count": 1230,
+  "count": 1232,
   "created_at": "",
-  "head_hash": "f5943268f1519e0b74f450dcf5ddf172bfbecfc48eba751d2addf9673b164023",
+  "head_hash": "00aef2cb4fe4cb4da091b001b22d75fad55208434e6cb970ccc7338471386e86",
   "issuer": "did:key:z6MkkSis851QCeP153LUWrxgSKRkSgy91BpUv5geXN7z4P6R",
-  "merkle_root": "8fb5d5a8874493a2ec62722ec28e4e3280cfbdae432f22099656e930c4d22734",
-  "proof": "b87756b6cd3af27f8e854eee52eefe236a2470f2f962db082a76b797d620c0b9e0b29b41227fd600f29a3bd4a5bd4f9ee72a320d94d071a273867aafba91620c"
+  "merkle_root": "cdb91c43ad9853e03aa7f238b04b1a8c47ad6c7a957e16b4892d7e889d66a7f9",
+  "proof": "54918801dbb290b1c792a2a51785d3de3d1fd701e6279959aaca35b8faf7dfdc3dd337269250c1c87688caeeca97449cf230bce888f36b1eb8dfc09ed9f0e709"
  },
- "entry_proof": "4194a9761efd00b8067eda64cd6de057f984df3881563528aef43aeafdef596d7e2c2912d63da88b36e260f56da0879a337f966a3523984a8cf71ae48f8d2300",
+ "entry_proof": "087879f07adce7c0b61200355566b5ee2f179902e97a874e2cab807bc8fdf6104f45b3f4816d1e4b949ebefff385f55f4e28be8dc2931a586bfe9b8e003bd309",
  "feed_version": 2,
- "index": 121,
- "ledger_length": 1230,
- "prev_entry_sha256": "0da07d61b8f5391ab4f6b7db458ac14a3af657edbfd5addd3adc17afd595c646",
- "published_at": "2026-12-31T09:57:42.479750+00:00"
+ "index": 123,
+ "ledger_length": 1232,
+ "prev_entry_sha256": "9673ce7cb37f9051c4a32806d7e55acd4568128efc08e2bbd28ad6baae7daf77",
+ "published_at": "2027-01-01T09:36:23.154347+00:00"
 }
