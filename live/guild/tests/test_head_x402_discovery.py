@@ -28,6 +28,74 @@ def _required(response):
         response.headers[x402.PAYMENT_REQUIRED_HEADER]))
 
 
+def test_misdirected_watchlist_post_gives_a_fresh_get_without_redirect():
+    from app.main import app
+
+    with TestClient(app) as client:
+        before = len(store.events)
+        error = client.post("/flags", follow_redirects=False)
+        assert error.status_code == 405
+        assert error.json()["detail"] == "Method Not Allowed"
+        assert {s.strip() for s in error.headers["allow"].split(",")} == {"GET", "HEAD"}
+        assert error.headers["cache-control"] == "no-store"
+        assert "location" not in error.headers
+        assert x402.PAYMENT_REQUIRED_HEADER not in error.headers
+        assert len(store.events) == before
+        hint = error.json()["recovery"]
+        assert not hint["authorizes_replay"] and not hint["authorizes_payment"]
+        assert hint["preview"] == "/flags/preview"
+        basic = client.get(hint["preview"]).json()["basic"]
+        assert hint["default_read"] == {"method": "GET", "path": basic["path"]}
+        assert basic["path"] == "/flags?min_suspicion=0.4"
+        new_request = client.get(basic["path"])
+        assert new_request.status_code == 402
+        terms = _required(new_request)
+        assert terms["resource"]["url"] == payments.flags_request().resource_url
+        assert terms["extensions"]["bazaar"]["info"]["input"]["method"] == "GET"
+        assert terms["accepts"][0]["amount"] == "5000"
+
+
+def test_wrong_watchlist_method_cannot_execute_or_forward_input(monkeypatch):
+    from app.main import app
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Wrong HTTP method reached the payment gateway")
+
+    monkeypatch.setattr(payments, "authorize", forbidden)
+    with TestClient(app) as client:
+        before = len(store.events)
+        error = client.post(
+            "/flags?min_suspicion=0.8&secret=private-marker",
+            json={"min_suspicion": "0.9", "note": "private-marker"},
+            headers={"PAYMENT-SIGNATURE": "private-marker", "X-Payment": "private-marker",
+                     "X-API-Key": "private-marker", "Authorization": "Payment private-marker",
+                     "X-Forwarded-Host": "private-marker.invalid"},
+            follow_redirects=False,
+        )
+        assert error.status_code == 405
+        assert "private-marker" not in error.text + str(error.headers)
+        assert "location" not in error.headers
+        assert x402.PAYMENT_REQUIRED_HEADER not in error.headers
+        assert "payment-response" not in error.headers
+        assert set(error.json()) == {"detail", "recovery"}
+        guide = error.json()["recovery"]
+        assert guide["default_read"]["path"] == "/flags?min_suspicion=0.4"
+        assert not guide["authorizes_replay"] and not guide["authorizes_payment"]
+        assert len(store.events) == before
+
+
+def test_wrong_method_guidance_does_not_add_a_post_route():
+    from app.main import app
+
+    with TestClient(app) as client:
+        for method, url in [("DELETE", "/flags"), ("POST", "/flags/preview"),
+                            ("POST", "/search")]:
+            error = client.request(method, url, follow_redirects=False)
+            assert error.status_code == 405
+            assert "recovery" not in error.json()
+        assert "post" not in app.openapi()["paths"]["/flags"]
+
+
 def test_head_check_quotes_exact_get_without_recording_demand():
     from app.main import app
 

@@ -157,6 +157,47 @@ def test_the_live_a2a_deep_quote_renders_the_right_product(store, client,
     assert CAPABILITY_PHRASE not in blob
 
 
+@pytest.mark.parametrize("verb,paid,target", [
+    ("deep-preflight", True, "https://agent-guild-5d5r.onrender.com/a2a"),
+    ("preflight-deep", True, "https://x.example/api?capability=translation"),
+    ("preflight", False, "https://x.example/mcp"),
+    ("check-endpoint", False, "https://x.example/a2a?check=translation"),
+])
+def test_registered_preflight_does_not_change_card_commands(
+        store, client, monkeypatch, verb, paid, target):
+    """A capability in the registry or target URL must not select another product."""
+    import app.a2a as a2a_mod
+    monkeypatch.setattr(store, "capability_index", lambda: {"preflight": 1})
+    monkeypatch.setattr(a2a_mod, "_x402_a2a_active", lambda: True)
+    observed = []
+
+    def fake_run(url, store=None):
+        observed.append(url)
+        return {"verdict": "no_failed_checks", "checks": [], "unknowns": [], "failed": []}
+
+    monkeypatch.setattr(a2a_mod.preflight, "run", fake_run)
+    r = client.post("/a2a", json={
+        "jsonrpc": "2.0", "id": "1", "method": "message/send",
+        "params": {"message": {"role": "user", "parts": [
+            {"kind": "text", "text": f"{verb}: {target}"}]}}})
+    assert r.status_code == 200
+    answer = r.json()["result"]
+    impressions = [e["challenged_operation"] for e in store.events
+                   if e.get("type") == "paid_offer_shown"]
+    if paid:
+        assert answer["kind"] == "task"
+        meta = answer["status"]["message"]["metadata"]
+        assert meta["x402.payment.status"] == "payment-required"
+        quote = meta["x402.payment.required"]["accepts"][0]
+        assert quote["resource"] == payments.deep_preflight_request(target).resource_url
+        assert impressions == ["deep_preflight"]
+        assert observed == []
+    else:
+        assert observed == [target]
+        assert json.loads(answer["parts"][0]["text"])["verdict"] == "no_failed_checks"
+        assert impressions == []
+
+
 def test_the_capability_quote_is_unaffected_by_the_deep_copy():
     """Deliberately NOT driven through the live endpoint: a `check:` message
     records DEMAND through app.demand, which imports the module-level store

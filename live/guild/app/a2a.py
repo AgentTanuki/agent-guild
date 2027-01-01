@@ -765,9 +765,6 @@ async def a2a_endpoint(request: Request):
     # indistinguishable from a `ping` — which is why engagement could not be
     # read off the caller's own traffic.
     lowered = text.lower().strip()
-    explicit_capability = _CAP_RE.search(text)
-    objective = (None if explicit_capability is not None else
-                 _objective.match(text, store.capability_index().keys()))
     _adv_url = None
     _inv = re.match(r"^\s*invoke:\s*([a-z0-9_.\-]+)\s*(\{.*\})?\s*$", text, re.S | re.I)
     _inv_intent = bool(re.match(r"^\s*invoke\b", text, re.I))
@@ -796,6 +793,13 @@ async def a2a_endpoint(request: Request):
     _pf = re.match(r"^\s*(preflight|check-endpoint)\s*:\s*(\S+)\s*$", text, re.I)
     _pfd = re.match(r"^\s*(deep-preflight|preflight-deep)\s*:\s*(\S+)\s*$",
                     text, re.I)
+    # For card commands the URL is data. A registered "preflight" capability
+    # or a ?capability= parameter must not divert the request to /check.
+    explicit_capability = objective = None
+    if _pf is None and _pfd is None:
+        explicit_capability = _CAP_RE.search(text)
+        if explicit_capability is None:
+            objective = _objective.match(text, store.capability_index().keys())
     _idx = re.match(r"^\s*index\s*:?\s*(.*)$", text, re.I) if lowered.startswith("index") else None
 
     _skill = _skill_call(text)
@@ -846,6 +850,10 @@ async def a2a_endpoint(request: Request):
         # AGCS-1: the canonical coordination-safety policy, same document as
         # GET /coordination-policy and MCP guild_coordination_policy.
         caller_kind, caller_cap = "coordination_policy", None
+    elif _pfd is not None:
+        caller_kind, caller_cap = "deep_preflight", None
+    elif _pf is not None:
+        caller_kind, caller_cap = "preflight", None
     elif explicit_capability is not None:
         caller_kind = "capability_ask"
         caller_cap = explicit_capability.group(1)
